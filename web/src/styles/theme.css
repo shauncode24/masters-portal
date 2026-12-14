@@ -1,0 +1,56 @@
+/*
+ * The only file in the project that may contain colour values.
+ * To change the colour theme, edit the values here. Everything else uses the variables.
+ * Import this after Tailwind: @import "tailwindcss"; @import "./styles/theme.css";
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --background: #f7f8fa;
+  --surface: #ffffff;
+  --text: #171a1f;
+  --text-muted: #5b6370;
+  --border: #e3e6eb;
+  --accent: #2f5bd3;
+  --on-accent: #ffffff;
+  --success: #1a7f4b;
+  --warning: #9a6200;
+  --danger: #b93333;
+  --overlay: rgb(15 17 21 / 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0f1115;
+    --surface: #181b21;
+    --text: #e8eaed;
+    --text-muted: #9aa2af;
+    --border: #2a2f38;
+    --accent: #7c9cf5;
+    --on-accent: #0f1115;
+    --success: #52c38a;
+    --warning: #e0ab4a;
+    --danger: #f07b7b;
+    --overlay: rgb(0 0 0 / 0.65);
+  }
+}
+
+/* Tailwind: remove the built-in palette so only theme colours have utility classes. */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-overlay: var(--overlay);
+}

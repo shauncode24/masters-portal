@@ -1,0 +1,218 @@
+# Project specification
+
+Version 1, 15 December 2026.
+
+## 1. Product
+
+One place to store and track a whole Master's journey to the US or Germany, from the first marksheet until departure.
+
+**Central idea:** enter once, reuse everywhere. The profile is the master record; comparisons, readiness checks and planning read from it.
+
+**Principles:** deterministic code owns logic, dates and calculations. The user approves every irreversible action. Every important value shows its source and can be corrected. Guidance is never presented as official authority.
+
+## 2. Users and accounts
+
+- Multi-user with open sign-up. The primary user is the owner; the app is designed around the owner's needs.
+- Sign-up with email verification and bot protection. Login by password or magic link, password reset, optional TOTP.
+- Each user sees only their own data. Nothing is shared between users, including universities and programmes.
+- Roles: **user** and **admin**. The admin manages accounts and sees system health and job failures. The app gives the admin no way to browse user data or documents.
+- Per-user rate limits, storage limits and AI limits.
+- Privacy policy and consent at sign-up (with separate consent for any AI processing), stated retention rules, self-service export of all data and files, and account deletion.
+- No organisations, teams, invitations or sharing.
+
+## 3. Country toggle
+
+A global **US / Germany** toggle filters universities, applications, deadlines, checklists, costs and the dashboard. The profile and documents are shared. Target intake (term and year) is chosen per country in the app and can be changed; it decides which deadlines matter, which programmes surface and how timelines are built.
+
+Country-specific workflows are configuration on a country-neutral core.
+
+## 4. Profile
+
+### 4.1 Onboarding
+One guided flow: personal, 10th, 12th, B.Tech semesters, syllabus, tests, APS, SOP/LOR, experience, projects, preferences. At each step the user types or uploads. Every upload and field is optional.
+
+### 4.2 Sections
+- **Personal:** legal and preferred name, date of birth, contact details, residence, nationality, passport data (only when needed).
+- **Education:** 10th, 12th, bachelor's. Grading scales are recorded as they are, with no assumed universal conversion.
+- **Tests:** IELTS, TOEFL, GRE, DMAT and user-configurable names. Multiple attempts, section scores, expiry dates, a "score to use" flag, attached score reports.
+- **APS:** its own section with the document.
+- **Experience and projects:** roles, dates, outcomes, GitHub and portfolio links, optional attachments.
+- **SOP/LOR:** storage only. Multiple files, each with a title and optional link to an application. No editor or version history.
+- **Preferences:** countries, field, intake, budget.
+
+### 4.3 Uploads and provenance
+- Each input group has its own upload control (10th, 12th, each semester, each test, APS, SOP/LOR). Single values such as a test date may have one.
+- Documents can be added or replaced at any time, including from the phone camera or photo library.
+- An overview shows what is uploaded and what is missing.
+- Each important value records its source: manual, extracted (with document and page) or external.
+- Extracted values fill the form directly, marked as extracted, with a validation indicator and a link to the source page.
+- Extraction never silently overwrites a value the user confirmed.
+- Originals are never modified. Extracted data is stored separately.
+- One document can serve many applications.
+
+## 5. Document extraction
+
+**OCR and rules only.** AI is used only if testing shows OCR is not good enough, and only after the owner approves.
+
+1. Read the PDF text layer when there is one.
+2. Otherwise run OCR (Tesseract), keeping confidence.
+3. Detect layout and tables.
+4. Classify the document by keywords and layout.
+5. Extract fields with declarative issuer templates (patterns and table parsers), not per-issuer code.
+6. Validate: marks do not exceed maximums, subject totals match the printed total, computed and printed percentage are compared, credits are summed, each semester GPA is recomputed.
+7. Review in the editable form with links to the source page.
+
+**Fallback:** the document is shown beside the form for manual entry, with a tool to box a region and OCR only that.
+
+**Templates:** only for the owner's documents (own board, university, IELTS, TOEFL, GRE, DMAT, APS). Other users' unrecognised documents use the fallback.
+
+**Files:** PDF and common image formats, HEIC converted on upload, size limits, private storage, encryption at rest, audit of uploads and replacements.
+
+## 6. Marks
+
+### 6.1 10th and 12th
+- Any number of subject rows; add, remove, correct. Marks and maximum, or a grade.
+- Percentage is computed automatically under a visible rule: all subjects, best of N, or excluding an additional or optional subject. The user marks which count.
+- Printed percentage is stored beside the computed one; mismatches are flagged.
+
+### 6.2 B.Tech
+- Each semester has its own upload and rows: course name, code, grade or marks, credits.
+- Each semester has a GPA field labelled by the university's convention (SGPA, SGPI or CGPA). Printed and computed values are both stored.
+- Overall CGPA = sum(grade points × credits) / total credits.
+- The grade-to-point scale is recorded once per user.
+- Mismatches, missing semesters and missing credits are flagged. Missing credits are asked for, never invented.
+
+## 7. Syllabus
+
+1. Upload a semester booklet or full-degree syllabus.
+2. Split into course sections by course-code headings, as a background job.
+3. Match to marksheet subjects: exact code, then name similarity.
+4. The user confirms anything below the threshold. Nothing is linked silently.
+5. The original wording is kept.
+6. It opens in an expandable view on the subject row and is evidence for prerequisite checks.
+7. Flag subjects without syllabus and unmatched sections.
+
+**Prerequisite areas** (for example, mathematics) are only suggestions showing source course and rationale: keyword rules first, the Research agent later.
+
+## 8. Universities and applications
+
+### 8.1 Programmes
+- Universities and programmes are separate records, private to each user.
+- A programme stores degree, discipline, specialization, duration, language, intake, tuition and fees, admission requirements, application route (direct or uni-assist), opening date, deadlines and official links.
+- Search and filter by country, university, programme, discipline, specialization, intake, duration, language and tuition.
+- Entry is manual, later also by the Research agent from official public pages. Agent results stay pending until accepted.
+
+### 8.2 Comparison
+- Side by side: academic fit, tests, cost, course fit, application process, evidence.
+- Eligibility comes only from explicit requirements: **Meets / Does not meet / Needs verification / Not specified**.
+- Academic fit uses subjects, credits and syllabus text.
+- Missing data is highlighted, never guessed. No admission-probability score and no separate academic-fit assessment.
+
+### 8.3 Application tracker
+- Configurable pipeline per programme: Interested, Shortlisted, Researching, Preparing, Submitted, Under review, Decision received, Archived.
+- Deadline, portal link, fee, submission date, application ID, notes, status history.
+- Status is updated by the user; agents may only propose changes.
+- A task or calendar item can be created from a deadline.
+- Offers are recorded with their conditions and deadlines.
+
+### 8.4 Data quality
+- Important requirements carry a source URL, last-verified date and ideally an evidence snippet.
+- Official, third-party and AI-interpreted information stay distinct.
+- The user can correct any value and flag it for rechecking.
+- External web content is untrusted input.
+
+### 8.5 Missing-document check
+Compares attached documents with a programme's requirements and flags missing, expired, unreadable and incomplete items. Programme-specific exceptions can be recorded.
+
+## 9. Calendar and tasks
+
+- Internal calendar.
+- Items: application deadlines, test dates, document milestones, LOR follow-ups, fee reminders, visa, accommodation and travel.
+- Tasks have priority, category, notes, recurrence and an application link. Complete, postpone, delete.
+- Backward preparation timeline from a deadline. Task dependencies (for example, a document must be attached before an application is ready).
+- Month, week and agenda views; agenda by default on phones. Filters by country, university, application and category.
+- In-app, timezone-aware reminders.
+
+## 10. Finance tracker
+
+- Currencies: INR, USD, EUR.
+- Stages: application, admission, visa and preparation, relocation, during study.
+- Expense: title, category, amount, currency, date, status (estimated, planned, due, paid), notes; one-time or recurring.
+- Linked to a university, application or country, with receipts (camera capture on phone).
+- Overall, per-country and per-university budgets.
+- Every conversion stores the rate and its date and is never presented as fixed.
+- Missing costs are flagged, not assumed. Totals by category, country, university and stage.
+
+## 11. Visa, pre-departure and arrival
+
+- Source-linked, configurable checklists per country.
+- **Germany:** enrollment, visa, blocked account, insurance, accommodation, registration.
+- **US:** deposit, I-20, SEVIS, DS-160, F-1 appointment, onboarding.
+- Each item: status, due date, notes, source, attachments. Custom items allowed.
+- A relocation workspace. This is organisational support, not immigration advice.
+
+## 12. AI agents (built after the core tracker)
+
+| Agent | Responsibility |
+| --- | --- |
+| Orchestrator / Copilot | Chat grounded in the user's records; breaks goals into steps, delegates, manages context, requests approvals |
+| Research | Finds programmes, extracts requirements from official pages, suggests prerequisite mappings |
+| Document | Runs the extraction pipeline, surfaces validation failures, checks consistency and missing documents. Does not extract anything itself |
+| Planning | Timelines, priorities, dependencies, deadline risk |
+| Application | Readiness checks and checklists |
+
+- Agents use the same permissioned tools as the UI, under the user's own access.
+- Long work is queued with visible progress.
+- Answers cite the record or official source behind them.
+- **Automatic:** summarise, classify, propose tasks. **Needs approval:** sending email, paying fees, submitting applications, legal or visa declarations.
+- Changes to important records are reviewable and logged. A submission is never claimed without reliable confirmation.
+- Inputs, actions, outputs, approvals and failures are recorded. Rate limit and spend cap apply.
+
+## 13. Later additions
+
+- **Email:** Gmail by OAuth, classification, per-application timelines, reviewed draft replies, Communication agent. Public use needs Google's verification and security assessment.
+- **Advanced applications:** per-application workspace, document bundles, uni-assist and VPD routes, portal submission tracked separately from readiness, optional browser automation.
+- **Offer comparison:** weighted and transparent, without unsupported rankings.
+- **Integrations:** Google Calendar sync, iPhone web push, cloud storage, currency data.
+- **Semantic search** with pgvector, if needed.
+
+## 14. Rules across modules
+
+- Status changes propagate to the tracker, dashboard and calendar.
+- Significant actions are logged.
+- Official pages are the primary reference links.
+- Clear empty states; optional fields are never forced.
+- The same data on every device: a change appears elsewhere after a refresh or live update (live updates optional).
+
+## 15. Screens
+
+Dashboard, My Profile, Universities, Calendar, Finance, AI Copilot, Settings. Sign-up, login and an admin screen. Global search.
+
+## 16. Acceptance criteria
+
+**Platform**
+- The public site requires login for every data route.
+- A request with no session, or another user's identity, reads nothing from database or storage.
+- A push to `main` deploys frontend and backend; schema changes apply through migrations; invalid tokens are rejected.
+- The same data appears on laptop, tablet and phone.
+- The app installs from Safari on iPhone, opens standalone and works after sign-in.
+- A backup restore has been rehearsed. Export and deletion work.
+
+**Profile and documents**
+- Onboarding works with or without documents; supported documents fill fields that can be reviewed and corrected.
+- Percentages, semester GPAs, credits and CGPA are correct and mismatches are flagged.
+- Syllabus sections are matched with confirmation and viewable on the subject.
+- A document photographed on a phone goes through the pipeline.
+
+**Universities, calendar, finance**
+- Programmes can be added or discovered, shortlisted, compared and tracked, with sources and verification dates.
+- Missing documents are identified per programme.
+- Calendar, tasks, dependencies and reminders work across timezones.
+- Expenses and budgets work in INR, USD and EUR with dated rates.
+
+**Agents**
+- They answer from the user's records, propose actions and require approval for sensitive ones, with a full audit log.
+
+## 17. Success measures
+
+Share of applications managed here; less re-entry; extraction accuracy and correction rate by document type; mismatches caught; syllabus match rate; missing items found before deadlines; tasks on time; requirements with source and date; time to add a programme; zero unauthorised access; share of use on the phone.

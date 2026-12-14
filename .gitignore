@@ -1,0 +1,27 @@
+# secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+
+# real documents and data
+samples/
+backups/
+exports/
+
+# dependencies and builds
+node_modules/
+dist/
+.wrangler/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+coverage/
+
+# local
+supabase/.temp/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+*.log

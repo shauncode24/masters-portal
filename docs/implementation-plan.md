@@ -1,0 +1,110 @@
+# Implementation plan
+
+Each phase ships to the live site and ends at a gate. Tick tasks as they are done. "Spec §" refers to [specification.md](specification.md).
+
+## Phase 0: accounts and setup (owner)
+
+- [ ] GitHub repository connected to this folder
+- [ ] Supabase project (choose plan)
+- [ ] Cloudflare account
+- [ ] Backend host account
+- [ ] Email provider for sign-up mail; Turnstile keys
+- [ ] Local tools: Node, Python, Docker, Tesseract, Supabase CLI
+
+**Gate:** accounts exist and keys are stored outside the repository.
+
+## Phase 1: foundation (spec §2, §3, §14, §15)
+
+- [ ] `web/`, `api/`, `supabase/` skeletons, `.env.example`, tests in GitHub Actions
+- [ ] First migration: user_profile, role, consent, usage_counter, job, activity_log, with RLS
+- [ ] Auth: sign-up, verification, login, magic link, reset, TOTP, bot protection
+- [ ] FastAPI: token check, per-request identity, health check, CORS, rate limit, typed client
+- [ ] Job table and worker
+- [ ] App shell: navigation, country toggle, light and dark, empty screens, using `web/src/styles/theme.css`
+- [ ] Check in GitHub Actions that fails on colour values outside `theme.css`; generate manifest and meta colours from it
+- [ ] PWA: manifest, icons, service worker, offline message, install hint
+- [ ] Settings: account and security; export and account deletion
+- [ ] Deploy frontend and backend from `main`
+- [ ] Backups, scheduled export, restore rehearsal
+
+**Gate:** installs on the phone; isolation tests pass; a restore has worked. Public sign-up stays switched off until the launch gate below.
+
+## Phase 2: profile, documents, marks (spec §4, §5, §6)
+
+- [ ] Profile tables and onboarding with all sections
+- [ ] Encrypted passport fields
+- [ ] Private storage, upload with camera, HEIC conversion, limits, audit
+- [ ] Percentage rules, semester GPA, CGPA, grading scale, mismatch flags (tests first)
+- [ ] Pipeline: text layer, OCR, tables, classification, templates, validation
+- [ ] Review form with provenance; manual and box-to-read fallback
+- [ ] Templates from the owner's real samples
+- [ ] Missing-upload overview
+
+**Gate:** measure accuracy on the owner's documents. If OCR is not good enough for a document type, propose AI for that type and get approval. Onboarding works with and without files.
+
+## Phase 3: universities, applications, calendar (spec §8, §9)
+
+- [ ] University, programme and requirement records; search and filters
+- [ ] Sources, verification dates, recheck flags
+- [ ] Comparison and eligibility labels
+- [ ] Application pipeline, status history, offers
+- [ ] Missing-document check
+- [ ] Tasks, recurrence, dependencies, backward timelines
+- [ ] Month, week, agenda; filters; reminders with timezones
+- [ ] Dashboard and global search
+
+**Gate:** the owner's real shortlist and deadlines are tracked end to end.
+
+## Phase 4: finance (spec §10)
+
+- [ ] Expenses, recurrence, links, receipts
+- [ ] Budgets and totals
+- [ ] Exchange rates stored with dates
+- [ ] Missing-cost flags; dashboard summary
+
+**Gate:** totals verified by hand in all three currencies.
+
+## Phase 5: syllabus (spec §7)
+
+- [ ] Upload and split job
+- [ ] Matching and confirmation screen
+- [ ] Expandable view, gap flags
+- [ ] Keyword-based prerequisite suggestions; use syllabus in academic fit
+
+**Gate:** the owner's syllabus is matched and checked.
+
+## Phase 6: visa, relocation, arrival (spec §11)
+
+- [ ] Germany and US checklist templates with sources
+- [ ] Items with status, dates, attachments, custom items
+- [ ] Relocation workspace; calendar and finance links
+
+**Gate:** both checklists reviewed against current official pages.
+
+## Launch gate: opening sign-up to others
+
+- [ ] Privacy policy, consent, retention rules published
+- [ ] Quotas, rate limits and bot protection tested
+- [ ] Admin screen
+- [ ] Security review and isolation tests pass
+
+## Phase 7: AI agents (spec §12)
+
+- [ ] Choose provider and spend cap; decide whether other users get AI
+- [ ] Internal tools, audit, approvals
+- [ ] Orchestrator and Copilot screen
+- [ ] Research (pending-review results), Document, Planning, Application agents
+
+**Gate:** answers cite records; sensitive actions cannot run without approval.
+
+## Phase 8: later additions (spec §13)
+
+- [ ] Gmail and Communication agent
+- [ ] Application workspace, bundles, uni-assist and VPD, submission tracking, optional browser automation
+- [ ] Weighted offer comparison
+- [ ] Google Calendar, web push, cloud storage, currency data
+- [ ] Semantic search if needed
+
+## Timing note
+
+If the target is a 2027 intake, many deadlines fall in the coming months. Phase 3 can be moved ahead of phase 2's extraction work if the owner needs tracking sooner.

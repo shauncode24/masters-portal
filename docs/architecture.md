@@ -1,0 +1,94 @@
+# Architecture
+
+## Stack
+
+| Layer | Choice |
+| --- | --- |
+| Frontend | React, Vite, TypeScript, Tailwind CSS, installable PWA |
+| Frontend hosting | Cloudflare Workers static assets with single-page-app fallback |
+| Backend | FastAPI (Python) in a container, API and worker from one image |
+| Database, auth, files | Supabase (Postgres, Auth, private Storage) |
+| Documents | pdfplumber (text and tables), pypdfium2 (page images), Tesseract (OCR), pillow-heif (HEIC) |
+| CI/CD | GitHub; push to `main` deploys |
+
+## Repository layout
+
+```
+web/                  React app
+api/app/routers/      one router per area
+api/app/services/     business logic (calculations, deadlines, status)
+api/app/pipeline/     extraction and syllabus
+api/app/worker/       job runner
+api/app/agents/       phase 7
+api/templates/        declarative issuer templates
+api/tests/
+supabase/migrations/
+docs/
+samples/              real documents, never committed
+```
+
+## Request flow
+
+The browser signs in with Supabase Auth and sends the access token to FastAPI. The backend verifies it against Supabase's signing keys, opens a transaction, and sets a restricted database role and the user's identity for that transaction, so Row Level Security applies. Queries also filter on `user_id`. Browser access to Supabase is limited to login and session.
+
+API models are Pydantic; the OpenAPI spec generates the typed frontend client. CORS allows only the app's origin. There is a health check.
+
+Routers: profile, documents, universities, applications, calendar, finance, checklists, agents, settings, admin.
+
+## Files
+
+Private buckets, object paths prefixed with the user id, storage policies on that prefix. Uploads and downloads use short-lived signed links issued by the backend. The backend checks real file type and size after upload.
+
+## Data model
+
+Every user-owned table has `user_id`, timestamps and Row Level Security.
+
+| Area | Tables |
+| --- | --- |
+| Account | user_profile, role, consent, usage_counter |
+| Education | education_record, subject_row, semester, academic_course, grading_scale, syllabus_section |
+| Tests and experience | test_record, experience_project |
+| Documents | document, extracted_field, field_provenance |
+| Universities | university, programme, programme_requirement, application, status_history, offer |
+| Planning and money | task_event, task_dependency, expense, budget, exchange_rate (shared, read-only) |
+| Checklists | country_workflow_template (shared, read-only), checklist_item |
+| System | job, activity_log, agent_run, approval_request |
+
+`user_profile` holds one row per user. Per-country intake lives in preferences. University, programme and application are separate entities; documents link to applications many-to-many. Owner notes and outdated flags are fields on their records.
+
+## Background jobs
+
+A Postgres `job` table. The worker claims rows with `FOR UPDATE SKIP LOCKED`, then processes each under that job owner's identity. Jobs run in small steps, report progress, retry with a limit and log every run. Used for OCR, syllabus splitting, exports and research.
+
+## Security
+
+- Row Level Security on every table and bucket, with automated tests for other-user and anonymous access.
+- Passport number and date of birth encrypted by the application (AES-GCM, key held only in backend secrets).
+- Frontend holds only the Supabase URL and publishable (anon) key. Service-role key, AI keys and other secrets are backend environment variables. The service-role key is used only for account administration, signed links and deletion.
+- Sign-up protected by email verification and CAPTCHA (Cloudflare Turnstile). Needs a real email provider, as Supabase's built-in sender is for testing.
+- Rate limits and quotas per user, stored in Postgres.
+- Audit of uploads, replacements, approved extracted values, agent actions and approvals.
+- Signed-in data is never cached by the service worker.
+- Limit of the design: whoever administers the Supabase project can technically reach stored data. The privacy policy must say so.
+
+## Deployment
+
+- Cloudflare builds the frontend on push; other branches are not used.
+- The backend host builds the container from the same repository on push to `main`.
+- Migrations are applied with the Supabase CLI.
+- Tests run in GitHub Actions on push.
+- No preview deployments from branches or pull requests, because the project uses only `main`.
+- Supabase Realtime is optional, for live updates between devices.
+
+## Backups
+
+A Supabase plan with backups and no inactivity pause, plus a scheduled export of database and files to a private location the owner controls. Rehearse one restore before real documents are uploaded. Check current plan terms when choosing.
+
+## Recommended choices for open items
+
+| Item | Recommendation |
+| --- | --- |
+| Backend host | Render or Fly.io, which can run an always-on worker. Cloud Run needs extra configuration for background work |
+| Exchange rates | Frankfurter (European Central Bank reference rates) |
+| Upload limit | 20 MB per file, adjustable |
+| AI provider | Decide at phase 7 |
