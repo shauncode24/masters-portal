@@ -18,7 +18,7 @@ from .storage import Storage
 _UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 _SLOT = re.compile(
     rf"^(school10|school12|semester:([1-9]|1[0-6])|test:{_UUID}|experience:{_UUID}"
-    r"|syllabus|aps|sop|lor|passport|other)$"
+    rf"|receipt:{_UUID}|syllabus|aps|sop|lor|passport|other)$"
 )
 # A whole-degree syllabus runs to a few hundred pages.
 MAX_PAGES = 500
@@ -55,7 +55,7 @@ def _check_slot(conn: Conn, user_id: UUID, slot: str) -> None:
     if not _SLOT.match(slot):
         raise api_error(400, "bad_slot", "That is not something a file can be attached to.")
     kind, _, part = slot.partition(":")
-    table = {"test": "test_record", "experience": "experience_project"}.get(kind)
+    table = {"test": "test_record", "experience": "experience_project", "receipt": "expense"}.get(kind)
     if table and not conn.execute(
         f"select 1 from app.{table} where id = %s and user_id = %s", [part, user_id]
     ).fetchone():

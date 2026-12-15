@@ -5,6 +5,7 @@ import { headButton, PageHead, Pill, Progress } from '../components/layout'
 import { buttonClass, ErrorState, Loading } from '../components/ui'
 import { attention, upcoming, type Attention } from '../lib/attention'
 import { countryName, termName } from '../lib/countries'
+import { formatMoney, useSummary as useFinanceSummary } from '../lib/finance'
 import { useAccount } from '../lib/me'
 import { formatDay, parseDay, STAGES, useSummary, type Summary } from '../lib/planner'
 import { useProfile, type Profile } from '../lib/profile'
@@ -37,6 +38,7 @@ const KIND_META: Record<Summary['upcoming'][number]['kind'], string> = {
   opens: 'Applications open',
   test: 'Test',
   offer: 'Offer reply',
+  expense: 'Payment',
 }
 
 function ComingUp({ profile, summary }: { profile: Profile; summary?: Summary }) {
@@ -174,13 +176,11 @@ function Attentions({
 
 function Budget() {
   const { preferences } = useAccount()
-  const amount = preferences.budget_amount
-  const money = (value: number) =>
-    new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: preferences.budget_currency ?? 'INR',
-      maximumFractionDigits: 0,
-    }).format(value)
+  const currency = preferences.budget_currency ?? 'INR'
+  const finance = useFinanceSummary(currency, 'sem1')
+  const data = finance.data
+  const budget = data?.budget ? Number(data.budget) : null
+  const estimate = data ? Number(data.total) : 0
 
   return (
     <section className="space-y-3">
@@ -192,11 +192,17 @@ function Budget() {
           </Link>
         }
       />
-      {amount ? (
+      {budget ? (
         <>
-          <p className="font-serif text-2xl tabular-nums">{money(amount)}</p>
-          <Progress value={0} />
-          <p className="text-xs text-text-muted">Total budget. Spending is not tracked yet.</p>
+          <p className="font-serif text-2xl tabular-nums">
+            {formatMoney(estimate, currency, true)}{' '}
+            <span className="text-[15px] text-text-muted">of {formatMoney(budget, currency, true)}</span>
+          </p>
+          <Progress value={(estimate / budget) * 100} />
+          <p className={`text-xs ${estimate > budget ? 'text-danger' : 'text-text-muted'}`}>
+            {estimate > budget ? 'Over budget for the first semester.' : 'First semester, paid, due, planned and estimated.'}
+            {data && data.unknown.length > 0 && ` ${data.unknown.length} costs have no amount yet.`}
+          </p>
         </>
       ) : (
         <p className="text-[13px] text-text-muted">

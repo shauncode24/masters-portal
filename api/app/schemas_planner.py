@@ -257,7 +257,7 @@ class TimelineOut(BaseModel):
 
 class CalendarItem(BaseModel):
     key: str
-    kind: Literal["task", "deadline", "opens", "test", "offer"]
+    kind: Literal["task", "deadline", "opens", "test", "offer", "expense"]
     title: str
     subtitle: str | None
     date: date

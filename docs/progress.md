@@ -4,6 +4,8 @@ Update this after any task that changes something.
 
 ## Current state (15 December 2026)
 
+**Phase 4 (finance) built, not committed (15 December 2026).** Migration `20261216010000_finance.sql` (expense, budget, exchange_rate; RLS; in export; isolation seeded). Backend: `services/finance.py`, `services/rates.py` (Frankfurter client, dated lookup, per-user store), `routers/finance.py`. Web: `/finance` with Overview, Expenses, Budgets, Programmes, Rates, and a real budget card on the dashboard. Rules: nothing converts without a stored rate; amounts left empty are flagged, never guessed; a paid expense keeps the rate of its payment date; typed rates are never overwritten by fetched ones; receipts use document slot `receipt:<id>`; starter costs carry no amounts. Due or planned payments show in the calendar and overdue ones in dashboard attention. Checked: 13 finance tests, typecheck, 29 web tests, colour check, Edge screenshots (desktop, 360 px, dark). Not checked: totals by hand (gate), real phone, Frankfurter outage in the browser.
+
 **Phase 1 is built and pushed (`a21043e`), not deployed. Phase 2 is built, tested on the local stack and committed and pushed (`c9df645`). Its templates and accuracy gate wait for the owner's samples.**
 
 Phase 1 (done): database with Row Level Security, sign-in and account features, job worker, app shell, installable PWA, CI, deployment and backup scripts.

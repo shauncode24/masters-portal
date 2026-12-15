@@ -10,9 +10,10 @@ from .auth import TokenVerifier
 from .config import Settings
 from .db import Database
 from .pipeline.templates import load_templates
-from .routers import documents, health, jobs, planner, profile, sections, universities
+from .routers import documents, finance, health, jobs, planner, profile, sections, universities
 from .routers import settings as settings_router
 from .services.crypto import FieldCipher
+from .services.rates import Frankfurter
 from .services.storage import Storage
 
 
@@ -43,6 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.database = Database(settings.database_url)
     app.state.storage = Storage(settings)
+    app.state.fx = Frankfurter(settings.frankfurter_url)
     app.state.cipher = FieldCipher(settings.field_encryption_key.get_secret_value())
     app.state.templates = load_templates(settings.templates_dir)
     app.state.verifier = TokenVerifier.for_supabase(settings.auth_url, settings.server_url)
@@ -68,7 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Authorization", "Content-Type"],
         expose_headers=["Content-Disposition"],
     )
-    routers = (health, profile, sections, documents, jobs, universities, planner, settings_router)
+    routers = (health, profile, sections, documents, jobs, universities, planner, finance, settings_router)
     for module in routers:
         app.include_router(module.router, prefix="/api")
     return app

@@ -3,7 +3,6 @@ import {
   Compass,
   IdCard,
   MessageSquare,
-  Wallet,
   type LucideIcon,
 } from 'lucide-react'
 import { Link } from 'react-router'
@@ -28,14 +27,6 @@ function Soon({
         {children}
       </EmptyState>
     </>
-  )
-}
-
-export function Finance() {
-  return (
-    <Soon page="Finance" icon={Wallet} title="No expenses yet">
-      The finance tracker is built after the application tracker.
-    </Soon>
   )
 }
 

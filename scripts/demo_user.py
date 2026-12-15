@@ -127,6 +127,38 @@ def planner(call) -> None:
     })
 
 
+def finance(call) -> None:
+    """Expenses in every status, budgets and today's rates, so the finance pages have something to show."""
+    today = date.today()
+    day = lambda n: str(today + timedelta(days=n))  # noqa: E731
+    call("POST", "/finance/rates/refresh")
+    call("POST", "/finance/import-application-fees")
+    items = [
+        ("IELTS Academic exam fee", "test", "INR", 17000, "paid", -40, "us"),
+        ("Official transcripts (6 copies)", "documents", "INR", 4200, "paid", -25, None),
+        ("GRE score reports", "test", "USD", 120, "due", -2, "us"),
+        ("Education credential evaluation", "documents", "USD", 205, "planned", 12, "us"),
+        ("Tuition deposit", "deposit", "USD", 1500, "planned", 95, "us"),
+        ("Visa application fee", "visa_fee", "USD", 185, "estimated", 150, "us"),
+        ("Blocked account", "blocked_account", "EUR", 11904, "estimated", 160, "de"),
+        ("Health insurance", "insurance", "EUR", 120, "estimated", 170, "de"),
+        ("Flight to the US", "flight", None, None, "estimated", 200, "us"),
+    ]
+    for title, category, currency, amount, status, offset, country in items:
+        body = {"title": title, "category": category, "currency": currency or "INR", "amount": amount,
+                "status": status, "expense_date": day(offset)}
+        if country:
+            body["country"] = country
+        call("POST", "/finance/expenses", json=body)
+    call("POST", "/finance/expenses", json={
+        "title": "Rent", "category": "housing", "currency": "USD", "amount": 900, "status": "estimated",
+        "expense_date": day(200), "recurrence": "monthly", "recurrence_until": day(380), "country": "us",
+    })
+    for scope, key, amount in (("overall", "", 4200000), ("stage", "application", 120000),
+                               ("stage", "relocation", 150000)):
+        call("PUT", "/finance/budgets", json={"scope": scope, "scope_key": key, "amount": amount, "currency": "INR"})
+
+
 def main() -> None:
     if not SUPABASE.startswith(("http://127.0.0.1", "http://localhost")):
         sys.exit("Refusing to run: SUPABASE_URL is not a local Supabase.")
@@ -310,6 +342,7 @@ def fill(api: httpx.Client) -> None:
     upload("lor", "Recommendation letter 2", ["Sample only"], "lor-2.png")
 
     planner(call)
+    finance(call)
 
     done = call("GET", "/profile")
     print("Sections:", ", ".join(f"{s['key']}={s['status']}" for s in done["sections"]))

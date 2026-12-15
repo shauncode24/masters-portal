@@ -28,7 +28,7 @@ const ACCEPT = 'application/pdf,image/*,.heic,.heif'
 const action = 'inline-flex min-h-9 items-center gap-1 px-2 text-[13px] font-medium text-accent'
 const path = (id: string) => ({ params: { path: { document_id: id } } })
 
-async function download(id: string) {
+export async function download(id: string) {
   const { url } = await call(api.GET('/api/documents/{document_id}/link', path(id)))
   const link = document.createElement('a')
   link.href = url

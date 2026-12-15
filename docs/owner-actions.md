@@ -44,7 +44,8 @@ The free database keeps no backups of its own, so these matter.
 
 - [ ] Phase 1: replace the placeholder app icons in `web/public/icons/` if you want your own
 - [ ] Phase 3: enter your real university shortlist and deadlines
-- [ ] Phase 4: check the finance totals by hand
+- [ ] Phase 4: check the finance totals by hand in INR, USD and EUR (gate)
+- [ ] Phase 4: enter real amounts for the starter costs (they are added with no amount) and check the typical-cost lists against official pages
 - [ ] Phase 5: provide your syllabus
 - [ ] Phase 6: check the visa checklists against current official pages
 - [ ] Before opening sign-up to others: approve the privacy policy

@@ -8,7 +8,8 @@ import { ResetPassword } from './pages/auth/ResetPassword'
 import { SignUp } from './pages/auth/SignUp'
 import { Dashboard } from './pages/Dashboard'
 import { Calendar } from './pages/calendar/Calendar'
-import { Copilot, Finance, NotFound, Visa } from './pages/placeholders'
+import { Copilot, NotFound, Visa } from './pages/placeholders'
+import { FinancePage } from './pages/finance/Finance'
 import { Compare } from './pages/universities/Compare'
 import { ProgrammeDetail } from './pages/universities/ProgrammeDetail'
 import { EditProgramme, NewProgramme } from './pages/universities/ProgrammeForm'
@@ -42,7 +43,7 @@ export function App() {
             <Route path="/universities/:id" element={<ProgrammeDetail />} />
             <Route path="/universities/:id/edit" element={<EditProgramme />} />
             <Route path="/calendar" element={<Calendar />} />
-            <Route path="/finance" element={<Finance />} />
+            <Route path="/finance/*" element={<FinancePage />} />
             <Route path="/visa" element={<Visa />} />
             <Route path="/copilot" element={<Copilot />} />
             <Route path="/search" element={<SearchPage />} />

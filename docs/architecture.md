@@ -57,7 +57,7 @@ Every user-owned table has `user_id`, timestamps and Row Level Security.
 | Tests and experience | test_record, aps_record, experience_project |
 | Documents | document, extracted_field, field_provenance |
 | Universities | university, programme, programme_requirement, application, status_history, offer |
-| Planning and money | task_event, task_dependency, expense, budget, exchange_rate (shared, read-only) |
+| Planning and money | task_event, task_dependency, expense, budget, exchange_rate (per user, dated, fetched from Frankfurter or typed) |
 | Checklists | country_workflow_template (shared, read-only), checklist_item |
 | System | job, activity_log, agent_run, approval_request |
 

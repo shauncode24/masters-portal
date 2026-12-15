@@ -63,10 +63,12 @@ Each phase ships to the live site and ends at a gate. Tick tasks as they are don
 
 ## Phase 4: finance (spec §10)
 
-- [ ] Expenses, recurrence, links, receipts
-- [ ] Budgets and totals
-- [ ] Exchange rates stored with dates
-- [ ] Missing-cost flags; dashboard summary
+- [x] Expenses, recurrence, links, receipts
+- [x] Budgets and totals
+- [x] Exchange rates stored with dates (Frankfurter, fetched automatically)
+- [x] Missing-cost flags; dashboard summary
+
+Built beyond the plan: period selector, month chart, insights, payments list with Mark paid, calendar and dashboard links, starter costs, fee import, programme cost comparison.
 
 **Gate:** totals verified by hand in all three currencies.
 

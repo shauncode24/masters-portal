@@ -37,6 +37,7 @@ const KIND_STYLE: Record<CalendarItem['kind'], string> = {
   opens: 'bg-success/12 text-success',
   test: 'bg-accent/12 text-accent',
   offer: 'bg-warning/15 text-warning',
+  expense: 'bg-warning/15 text-warning',
 }
 
 function Chip({ item, tasks, open }: { item: CalendarItem; tasks: Task[]; open: (task: Task) => void }) {

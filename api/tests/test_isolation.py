@@ -106,6 +106,13 @@ def seed_planner(admin_db, user_id):
         application["id"],
     )
     second = add("task (user_id, title, due_date) values (%s, 'T2', current_date)", user_id)
+    add("expense (user_id, title) values (%s, 'E')", user_id)
+    add("budget (user_id, scope, amount) values (%s, 'overall', 1)", user_id)
+    add(
+        "exchange_rate (user_id, rate_date, base, quote, rate, source)"
+        " values (%s, current_date, 'USD', 'INR', 84, 'manual')",
+        user_id,
+    )
     add(
         "task_dependency (user_id, task_id, depends_on_id) values (%s, %s, %s)",
         user_id,

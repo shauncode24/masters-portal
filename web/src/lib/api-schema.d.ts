@@ -688,6 +688,200 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/finance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Finance Summary */
+        get: operations["finance_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finance/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Expenses */
+        get: operations["list_expenses"];
+        put?: never;
+        /** Add Expense */
+        post: operations["add_expense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finance/expenses/{expense_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Expense */
+        delete: operations["remove_expense"];
+        options?: never;
+        head?: never;
+        /** Edit Expense */
+        patch: operations["edit_expense"];
+        trace?: never;
+    };
+    "/api/finance/expenses/{expense_id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay Expense */
+        post: operations["pay_expense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finance/starter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Starter */
+        post: operations["starter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finance/import-application-fees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Fees */
+        post: operations["import_fees"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finance/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Budgets */
+        get: operations["list_budgets"];
+        /** Save Budget */
+        put: operations["save_budget"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finance/budgets/{budget_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Budget */
+        delete: operations["remove_budget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finance/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rates */
+        get: operations["list_rates"];
+        /** Enter Rate */
+        put: operations["enter_rate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finance/rates/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Rates
+         * @description Fetch today's rates from Frankfurter. If it cannot be reached, the stored ones stay.
+         */
+        post: operations["refresh_rates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finance/programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Programme Costs */
+        get: operations["programme_costs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/export": {
         parameters: {
             query?: never;
@@ -820,6 +1014,62 @@ export interface components {
             /** Replaces */
             replaces?: string | null;
         };
+        /** BudgetIn */
+        BudgetIn: {
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "overall" | "stage" | "country" | "university";
+            /** Scope Key */
+            scope_key?: string | null;
+            /** Amount */
+            amount?: number | string | null;
+            /**
+             * Currency
+             * @default INR
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR";
+        };
+        /** BudgetList */
+        BudgetList: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR";
+            /** Budgets */
+            budgets: components["schemas"]["BudgetOut"][];
+        };
+        /** BudgetOut */
+        BudgetOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "overall" | "stage" | "country" | "university";
+            /** Scope Key */
+            scope_key: string;
+            /** Label */
+            label: string;
+            /** Amount */
+            amount: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR";
+            /** Converted */
+            converted: string | null;
+            /** Estimate */
+            estimate: string;
+        };
         /** Calc */
         Calc: {
             /** Value */
@@ -844,7 +1094,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "task" | "deadline" | "opens" | "test" | "offer";
+            kind: "task" | "deadline" | "opens" | "test" | "offer" | "expense";
             /** Title */
             title: string;
             /** Subtitle */
@@ -881,6 +1131,16 @@ export interface components {
             /** To */
             to: string;
         };
+        /** CategoryRow */
+        CategoryRow: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "application_fee" | "test" | "documents" | "deposit" | "tuition" | "visa_fee" | "blocked_account" | "insurance" | "housing" | "flight" | "living" | "books" | "other";
+            /** Total */
+            total: string;
+        };
         /** Check */
         Check: {
             /**
@@ -910,6 +1170,19 @@ export interface components {
         ConsentIn: {
             /** Version */
             version: string;
+        };
+        /** Converted */
+        Converted: {
+            /** Amount */
+            amount: string | null;
+            /** Rate */
+            rate: string | null;
+            /** Rate Date */
+            rate_date: string | null;
+            /** Source */
+            source: string | null;
+            /** Locked */
+            locked: boolean;
         };
         /** CourseIn */
         CourseIn: {
@@ -1086,6 +1359,102 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** ExpenseIn */
+        ExpenseIn: {
+            /** Title */
+            title?: string | null;
+            /** Category */
+            category?: ("application_fee" | "test" | "documents" | "deposit" | "tuition" | "visa_fee" | "blocked_account" | "insurance" | "housing" | "flight" | "living" | "books" | "other") | null;
+            /** Stage */
+            stage?: ("application" | "admission" | "visa" | "relocation" | "study") | null;
+            /** Amount */
+            amount?: number | string | null;
+            /** Currency */
+            currency?: ("INR" | "USD" | "EUR") | null;
+            /** Expense Date */
+            expense_date?: string | null;
+            /** Status */
+            status?: ("estimated" | "planned" | "due" | "paid") | null;
+            /** Notes */
+            notes?: string | null;
+            /** Recurrence */
+            recurrence?: ("none" | "monthly" | "quarterly" | "yearly") | null;
+            /** Recurrence Until */
+            recurrence_until?: string | null;
+            /** Country */
+            country?: ("us" | "de") | null;
+            /** University Id */
+            university_id?: string | null;
+            /** Application Id */
+            application_id?: string | null;
+        };
+        /** ExpenseList */
+        ExpenseList: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR";
+            /** Expenses */
+            expenses: components["schemas"]["ExpenseOut"][];
+            /** Unconverted */
+            unconverted: number;
+        };
+        /** ExpenseOut */
+        ExpenseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "application_fee" | "test" | "documents" | "deposit" | "tuition" | "visa_fee" | "blocked_account" | "insurance" | "housing" | "flight" | "living" | "books" | "other";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "application" | "admission" | "visa" | "relocation" | "study";
+            /** Amount */
+            amount: string | null;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR";
+            /**
+             * Expense Date
+             * Format: date
+             */
+            expense_date: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "estimated" | "planned" | "due" | "paid";
+            /** Notes */
+            notes: string | null;
+            /**
+             * Recurrence
+             * @enum {string}
+             */
+            recurrence: "none" | "monthly" | "quarterly" | "yearly";
+            /** Recurrence Until */
+            recurrence_until: string | null;
+            /** Country */
+            country: ("us" | "de") | null;
+            /** University Id */
+            university_id: string | null;
+            /** Application Id */
+            application_id: string | null;
+            /** University */
+            university: string | null;
+            converted: components["schemas"]["Converted"];
+        };
         /** ExperienceIn */
         ExperienceIn: {
             /**
@@ -1158,6 +1527,53 @@ export interface components {
             /** Message */
             message: string | null;
         };
+        /** FinanceSummary */
+        FinanceSummary: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR";
+            /**
+             * Horizon
+             * @enum {string}
+             */
+            horizon: "sem1" | "year1" | "all";
+            /** Horizon End */
+            horizon_end: string | null;
+            /** Country */
+            country: ("us" | "de") | null;
+            /** Total */
+            total: string;
+            /** Paid */
+            paid: string;
+            /** Committed */
+            committed: string;
+            /** Budget */
+            budget: string | null;
+            /** Budget From Preferences */
+            budget_from_preferences: boolean;
+            /** Stages */
+            stages: components["schemas"]["StageRow"][];
+            /** Categories */
+            categories: components["schemas"]["CategoryRow"][];
+            /** Months */
+            months: components["schemas"]["MonthRow"][];
+            /** Unknown */
+            unknown: components["schemas"]["Unknown"][];
+            /** Upcoming */
+            upcoming: components["schemas"]["Payment"][];
+            /** Scopes */
+            scopes: components["schemas"]["ScopeRow"][];
+            /** Insights */
+            insights: components["schemas"]["Insight"][];
+            /** Unconverted */
+            unconverted: number;
+            /** Rates Stale */
+            rates_stale: boolean;
+            /** Rates Date */
+            rates_date: string | null;
+        };
         /** GradeEntry */
         GradeEntry: {
             /** Grade */
@@ -1213,6 +1629,36 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** Imported */
+        Imported: {
+            /** Created */
+            created: number;
+        };
+        /** Insight */
+        Insight: {
+            /** Key */
+            key: string;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "good" | "warning" | "danger" | "neutral";
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "over_stage" | "over_total" | "budget_used" | "unknown" | "overdue" | "biggest" | "rates_missing" | "no_budget" | "empty";
+            /** Stage */
+            stage?: ("application" | "admission" | "visa" | "relocation" | "study") | null;
+            /** Category */
+            category?: ("application_fee" | "test" | "documents" | "deposit" | "tuition" | "visa_fee" | "blocked_account" | "insurance" | "housing" | "flight" | "living" | "books" | "other") | null;
+            /** Amount */
+            amount?: string | null;
+            /** Percent */
+            percent?: number | null;
+            /** Count */
+            count?: number | null;
         };
         /** Intake */
         Intake: {
@@ -1299,6 +1745,15 @@ export interface components {
             /** Onboarding Step */
             onboarding_step?: string | null;
         };
+        /** MonthRow */
+        MonthRow: {
+            /** Month */
+            month: string;
+            /** Paid */
+            paid: string;
+            /** Upcoming */
+            upcoming: string;
+        };
         /** OfferIn */
         OfferIn: {
             /** Decision */
@@ -1339,6 +1794,37 @@ export interface components {
              * @enum {string}
              */
             response: "pending" | "accepted" | "declined";
+        };
+        /** Payment */
+        Payment: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "estimated" | "planned" | "due" | "paid";
+            /** Amount */
+            amount: string | null;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR";
+            /** Converted */
+            converted: string | null;
+            /** Overdue */
+            overdue: boolean;
         };
         /** Personal */
         Personal: {
@@ -1444,6 +1930,48 @@ export interface components {
             sections: components["schemas"]["SectionStatus"][];
             /** Uploads */
             uploads: components["schemas"]["UploadSlot"][];
+        };
+        /** ProgrammeCost */
+        ProgrammeCost: {
+            /**
+             * Programme Id
+             * Format: uuid
+             */
+            programme_id: string;
+            /** Name */
+            name: string;
+            /** University */
+            university: string;
+            /** Status */
+            status: string;
+            /** Tuition Total */
+            tuition_total: string | null;
+            /** Application Fee */
+            application_fee: string | null;
+            /** Linked */
+            linked: string;
+            /** Living */
+            living: string;
+            /** Total */
+            total: string;
+            /** Missing */
+            missing: ("tuition" | "duration" | "fee" | "rate")[];
+            /** Cheapest */
+            cheapest: boolean;
+        };
+        /** ProgrammeCosts */
+        ProgrammeCosts: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR";
+            /** Living Monthly */
+            living_monthly: string;
+            /** Programmes */
+            programmes: components["schemas"]["ProgrammeCost"][];
+            /** Budget */
+            budget: string | null;
         };
         /** ProgrammeDetail */
         ProgrammeDetail: {
@@ -1698,6 +2226,53 @@ export interface components {
             /** Valid */
             valid: boolean;
         };
+        /** RateIn */
+        RateIn: {
+            /**
+             * Base
+             * @enum {string}
+             */
+            base: "INR" | "USD" | "EUR";
+            /**
+             * Quote
+             * @enum {string}
+             */
+            quote: "INR" | "USD" | "EUR";
+            /** Rate */
+            rate: number | string;
+            /** Rate Date */
+            rate_date?: string | null;
+        };
+        /** RateList */
+        RateList: {
+            /** Rates */
+            rates: components["schemas"]["RateOut"][];
+            /** Stale */
+            stale: boolean;
+            /** Latest */
+            latest: string | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** RateOut */
+        RateOut: {
+            /**
+             * Base
+             * @enum {string}
+             */
+            base: "INR" | "USD" | "EUR";
+            /**
+             * Quote
+             * @enum {string}
+             */
+            quote: "INR" | "USD" | "EUR";
+            /** Rate */
+            rate: string;
+            /** Rate Date */
+            rate_date: string | null;
+            /** Source */
+            source: string;
+        };
         /**
          * RegionIn
          * @description A box on a page, as fractions of its width and height.
@@ -1807,6 +2382,22 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** ScopeRow */
+        ScopeRow: {
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "overall" | "stage" | "country" | "university";
+            /** Scope Key */
+            scope_key: string;
+            /** Label */
+            label: string;
+            /** Estimate */
+            estimate: string;
+            /** Budget */
+            budget: string | null;
+        };
         /** Section */
         Section: {
             /** Name */
@@ -1869,6 +2460,32 @@ export interface components {
             count: number;
             /** Next Deadline */
             next_deadline: string | null;
+        };
+        /** StageRow */
+        StageRow: {
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "application" | "admission" | "visa" | "relocation" | "study";
+            /** Paid */
+            paid: string;
+            /** Committed */
+            committed: string;
+            /** Estimate */
+            estimate: string;
+            /** Budget */
+            budget: string | null;
+            /** Count */
+            count: number;
+        };
+        /** StarterIn */
+        StarterIn: {
+            /**
+             * Country
+             * @enum {string}
+             */
+            country: "us" | "de";
         };
         /** SubjectIn */
         SubjectIn: {
@@ -2076,6 +2693,24 @@ export interface components {
             city: string | null;
             /** Website */
             website: string | null;
+        };
+        /** Unknown */
+        Unknown: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "application" | "admission" | "visa" | "relocation" | "study";
+            /** Expense Id */
+            expense_id?: string | null;
+            /** Programme Id */
+            programme_id?: string | null;
         };
         /** UploadSlot */
         UploadSlot: {
@@ -3699,6 +4334,462 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Summary"];
+                };
+            };
+        };
+    };
+    finance_summary: {
+        parameters: {
+            query?: {
+                currency?: "INR" | "USD" | "EUR";
+                horizon?: "sem1" | "year1" | "all";
+                country?: ("us" | "de") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_expenses: {
+        parameters: {
+            query?: {
+                currency?: "INR" | "USD" | "EUR";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_expense: {
+        parameters: {
+            query?: {
+                currency?: "INR" | "USD" | "EUR";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_expense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_expense: {
+        parameters: {
+            query?: {
+                currency?: "INR" | "USD" | "EUR";
+            };
+            header?: never;
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_expense: {
+        parameters: {
+            query?: {
+                currency?: "INR" | "USD" | "EUR";
+            };
+            header?: never;
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    starter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StarterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Imported"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_fees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Imported"];
+                };
+            };
+        };
+    };
+    list_budgets: {
+        parameters: {
+            query?: {
+                currency?: "INR" | "USD" | "EUR";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_budget: {
+        parameters: {
+            query?: {
+                currency?: "INR" | "USD" | "EUR";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_budget: {
+        parameters: {
+            query?: {
+                currency?: "INR" | "USD" | "EUR";
+            };
+            header?: never;
+            path: {
+                budget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateList"];
+                };
+            };
+        };
+    };
+    enter_rate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_rates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateList"];
+                };
+            };
+        };
+    };
+    programme_costs: {
+        parameters: {
+            query?: {
+                currency?: "INR" | "USD" | "EUR";
+                living_monthly?: number | string;
+                country?: ("us" | "de") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeCosts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

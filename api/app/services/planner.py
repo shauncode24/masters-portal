@@ -94,6 +94,21 @@ def calendar_items(
                         done=field == "test_date" and t[field] < date.today(), blocked=False, task_id=None,
                         programme_id=None, country=None, to="/profile/tests"))
 
+    if not application_id and not university_id:
+        for e in conn.execute(
+            "select id, title, expense_date, status, amount, currency, country from app.expense "
+            "where user_id = %s and status in ('due', 'planned') and expense_date between %s and %s",
+            [user_id, start, end],
+        ).fetchall():
+            if country and e["country"] not in (country, None):
+                continue
+            amount = f"{e['amount']:,.0f} {e['currency']}" if e["amount"] is not None else "amount not entered"
+            items.append(CalendarItem(
+                key=f"expense:{e['id']}", kind="expense", title=f"Pay: {e['title']}", subtitle=amount,
+                date=e["expense_date"], time=None, timezone=None, category="fee",
+                priority="high" if e["status"] == "due" else "normal", done=False, blocked=False,
+                task_id=None, programme_id=None, country=e["country"], to="/finance/expenses"))
+
     if category:
         items = [i for i in items if i.category == category]
     items.sort(key=lambda i: (i.date, i.time is None, i.time or date.min, i.title))
@@ -143,6 +158,14 @@ def summary(conn: Conn, user_id: UUID, facts: Facts, today: date) -> Summary:
         attention.append(Attention(
             key=f"offer:{o['id']}", kind="clock", title=f"Reply to the offer from {o['name']}",
             detail=f"Answer by {o['response_deadline']:%d %b %Y}.", to=f"/universities/{o['programme_id']}", action="Open offer"))
+    for e in conn.execute(
+        "select id, title, expense_date from app.expense where user_id = %s "
+        "and status in ('due', 'planned') and expense_date < %s order by expense_date",
+        [user_id, today],
+    ).fetchall():
+        attention.append(Attention(
+            key=f"unpaid:{e['id']}", kind="clock", title=f"Payment overdue: {e['title']}",
+            detail=f"Was due {e['expense_date']:%d %b %Y}.", to="/finance/expenses", action="Open expenses"))
     if pending:
         attention.append(Attention(
             key="pending", kind="setup", title=f"{pending} programme{'s' if pending != 1 else ''} waiting from research",

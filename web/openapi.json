@@ -2537,6 +2537,821 @@
         ]
       }
     },
+    "/api/finance/summary": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Finance Summary",
+        "operationId": "finance_summary",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "INR",
+                "USD",
+                "EUR"
+              ],
+              "type": "string",
+              "default": "INR",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "horizon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "sem1",
+                "year1",
+                "all"
+              ],
+              "type": "string",
+              "default": "sem1",
+              "title": "Horizon"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "us",
+                    "de"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/expenses": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "List Expenses",
+        "operationId": "list_expenses",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "INR",
+                "USD",
+                "EUR"
+              ],
+              "type": "string",
+              "default": "INR",
+              "title": "Currency"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Add Expense",
+        "operationId": "add_expense",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "INR",
+                "USD",
+                "EUR"
+              ],
+              "type": "string",
+              "default": "INR",
+              "title": "Currency"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/expenses/{expense_id}": {
+      "patch": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Edit Expense",
+        "operationId": "edit_expense",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "expense_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Expense Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "INR",
+                "USD",
+                "EUR"
+              ],
+              "type": "string",
+              "default": "INR",
+              "title": "Currency"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Remove Expense",
+        "operationId": "remove_expense",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "expense_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Expense Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/expenses/{expense_id}/pay": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Pay Expense",
+        "operationId": "pay_expense",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "expense_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Expense Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "INR",
+                "USD",
+                "EUR"
+              ],
+              "type": "string",
+              "default": "INR",
+              "title": "Currency"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/starter": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Starter",
+        "operationId": "starter",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StarterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Imported"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/finance/import-application-fees": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Import Fees",
+        "operationId": "import_fees",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Imported"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/finance/budgets": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "List Budgets",
+        "operationId": "list_budgets",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "INR",
+                "USD",
+                "EUR"
+              ],
+              "type": "string",
+              "default": "INR",
+              "title": "Currency"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Save Budget",
+        "operationId": "save_budget",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "INR",
+                "USD",
+                "EUR"
+              ],
+              "type": "string",
+              "default": "INR",
+              "title": "Currency"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/budgets/{budget_id}": {
+      "delete": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Remove Budget",
+        "operationId": "remove_budget",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "budget_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Budget Id"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "INR",
+                "USD",
+                "EUR"
+              ],
+              "type": "string",
+              "default": "INR",
+              "title": "Currency"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/rates": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "List Rates",
+        "operationId": "list_rates",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Enter Rate",
+        "operationId": "enter_rate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/finance/rates/refresh": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Refresh Rates",
+        "description": "Fetch today's rates from Frankfurter. If it cannot be reached, the stored ones stay.",
+        "operationId": "refresh_rates",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/finance/programmes": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Programme Costs",
+        "operationId": "programme_costs",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "INR",
+                "USD",
+                "EUR"
+              ],
+              "type": "string",
+              "default": "INR",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "living_monthly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 100000000.0,
+                  "minimum": 0.0
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "default": "0",
+              "title": "Living Monthly"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "us",
+                    "de"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgrammeCosts"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings/export": {
       "get": {
         "tags": [
@@ -3008,6 +3823,157 @@
         ],
         "title": "Body_upload_document"
       },
+      "BudgetIn": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "overall",
+              "stage",
+              "country",
+              "university"
+            ],
+            "title": "Scope"
+          },
+          "scope_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Key"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR"
+            ],
+            "title": "Currency",
+            "default": "INR"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scope"
+        ],
+        "title": "BudgetIn"
+      },
+      "BudgetList": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR"
+            ],
+            "title": "Currency"
+          },
+          "budgets": {
+            "items": {
+              "$ref": "#/components/schemas/BudgetOut"
+            },
+            "type": "array",
+            "title": "Budgets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "budgets"
+        ],
+        "title": "BudgetList"
+      },
+      "BudgetOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "overall",
+              "stage",
+              "country",
+              "university"
+            ],
+            "title": "Scope"
+          },
+          "scope_key": {
+            "type": "string",
+            "title": "Scope Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR"
+            ],
+            "title": "Currency"
+          },
+          "converted": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Converted"
+          },
+          "estimate": {
+            "type": "string",
+            "title": "Estimate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "scope",
+          "scope_key",
+          "label",
+          "amount",
+          "currency",
+          "converted",
+          "estimate"
+        ],
+        "title": "BudgetOut"
+      },
       "Calc": {
         "properties": {
           "value": {
@@ -3078,7 +4044,8 @@
               "deadline",
               "opens",
               "test",
-              "offer"
+              "offer",
+              "expense"
             ],
             "title": "Kind"
           },
@@ -3221,6 +4188,39 @@
         ],
         "title": "CalendarItem"
       },
+      "CategoryRow": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "application_fee",
+              "test",
+              "documents",
+              "deposit",
+              "tuition",
+              "visa_fee",
+              "blocked_account",
+              "insurance",
+              "housing",
+              "flight",
+              "living",
+              "books",
+              "other"
+            ],
+            "title": "Category"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "total"
+        ],
+        "title": "CategoryRow"
+      },
       "Check": {
         "properties": {
           "code": {
@@ -3300,6 +4300,68 @@
           "version"
         ],
         "title": "ConsentIn"
+      },
+      "Converted": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          },
+          "rate_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Date"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "rate",
+          "rate_date",
+          "source",
+          "locked"
+        ],
+        "title": "Converted"
       },
       "CourseIn": {
         "properties": {
@@ -3968,6 +5030,425 @@
         ],
         "title": "Eligibility"
       },
+      "ExpenseIn": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "application_fee",
+                  "test",
+                  "documents",
+                  "deposit",
+                  "tuition",
+                  "visa_fee",
+                  "blocked_account",
+                  "insurance",
+                  "housing",
+                  "flight",
+                  "living",
+                  "books",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "application",
+                  "admission",
+                  "visa",
+                  "relocation",
+                  "study"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "INR",
+                  "USD",
+                  "EUR"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "expense_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expense Date"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "estimated",
+                  "planned",
+                  "due",
+                  "paid"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "recurrence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "monthly",
+                  "quarterly",
+                  "yearly"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurrence"
+          },
+          "recurrence_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurrence Until"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "us",
+                  "de"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "university_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "University Id"
+          },
+          "application_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ExpenseIn"
+      },
+      "ExpenseList": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR"
+            ],
+            "title": "Currency"
+          },
+          "expenses": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseOut"
+            },
+            "type": "array",
+            "title": "Expenses"
+          },
+          "unconverted": {
+            "type": "integer",
+            "title": "Unconverted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "expenses",
+          "unconverted"
+        ],
+        "title": "ExpenseList"
+      },
+      "ExpenseOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "application_fee",
+              "test",
+              "documents",
+              "deposit",
+              "tuition",
+              "visa_fee",
+              "blocked_account",
+              "insurance",
+              "housing",
+              "flight",
+              "living",
+              "books",
+              "other"
+            ],
+            "title": "Category"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "application",
+              "admission",
+              "visa",
+              "relocation",
+              "study"
+            ],
+            "title": "Stage"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR"
+            ],
+            "title": "Currency"
+          },
+          "expense_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Expense Date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "estimated",
+              "planned",
+              "due",
+              "paid"
+            ],
+            "title": "Status"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "recurrence": {
+            "type": "string",
+            "enum": [
+              "none",
+              "monthly",
+              "quarterly",
+              "yearly"
+            ],
+            "title": "Recurrence"
+          },
+          "recurrence_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurrence Until"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "us",
+                  "de"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "university_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "University Id"
+          },
+          "application_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
+          "university": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "University"
+          },
+          "converted": {
+            "$ref": "#/components/schemas/Converted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "category",
+          "stage",
+          "amount",
+          "currency",
+          "expense_date",
+          "status",
+          "notes",
+          "recurrence",
+          "recurrence_until",
+          "country",
+          "university_id",
+          "application_id",
+          "university",
+          "converted"
+        ],
+        "title": "ExpenseOut"
+      },
       "ExperienceIn": {
         "properties": {
           "kind": {
@@ -4230,6 +5711,174 @@
         ],
         "title": "ExtractedField"
       },
+      "FinanceSummary": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR"
+            ],
+            "title": "Currency"
+          },
+          "horizon": {
+            "type": "string",
+            "enum": [
+              "sem1",
+              "year1",
+              "all"
+            ],
+            "title": "Horizon"
+          },
+          "horizon_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horizon End"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "us",
+                  "de"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "paid": {
+            "type": "string",
+            "title": "Paid"
+          },
+          "committed": {
+            "type": "string",
+            "title": "Committed"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget"
+          },
+          "budget_from_preferences": {
+            "type": "boolean",
+            "title": "Budget From Preferences"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageRow"
+            },
+            "type": "array",
+            "title": "Stages"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryRow"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthRow"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "unknown": {
+            "items": {
+              "$ref": "#/components/schemas/Unknown"
+            },
+            "type": "array",
+            "title": "Unknown"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/Payment"
+            },
+            "type": "array",
+            "title": "Upcoming"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/ScopeRow"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "insights": {
+            "items": {
+              "$ref": "#/components/schemas/Insight"
+            },
+            "type": "array",
+            "title": "Insights"
+          },
+          "unconverted": {
+            "type": "integer",
+            "title": "Unconverted"
+          },
+          "rates_stale": {
+            "type": "boolean",
+            "title": "Rates Stale"
+          },
+          "rates_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rates Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "horizon",
+          "horizon_end",
+          "country",
+          "total",
+          "paid",
+          "committed",
+          "budget",
+          "budget_from_preferences",
+          "stages",
+          "categories",
+          "months",
+          "unknown",
+          "upcoming",
+          "scopes",
+          "insights",
+          "unconverted",
+          "rates_stale",
+          "rates_date"
+        ],
+        "title": "FinanceSummary"
+      },
       "GradeEntry": {
         "properties": {
           "grade": {
@@ -4398,6 +6047,136 @@
           "created_at"
         ],
         "title": "HistoryOut"
+      },
+      "Imported": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created"
+        ],
+        "title": "Imported"
+      },
+      "Insight": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "good",
+              "warning",
+              "danger",
+              "neutral"
+            ],
+            "title": "Tone"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "over_stage",
+              "over_total",
+              "budget_used",
+              "unknown",
+              "overdue",
+              "biggest",
+              "rates_missing",
+              "no_budget",
+              "empty"
+            ],
+            "title": "Code"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "application",
+                  "admission",
+                  "visa",
+                  "relocation",
+                  "study"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "application_fee",
+                  "test",
+                  "documents",
+                  "deposit",
+                  "tuition",
+                  "visa_fee",
+                  "blocked_account",
+                  "insurance",
+                  "housing",
+                  "flight",
+                  "living",
+                  "books",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "tone",
+          "code"
+        ],
+        "title": "Insight"
       },
       "Intake": {
         "properties": {
@@ -4680,6 +6459,29 @@
         "type": "object",
         "title": "MeUpdate"
       },
+      "MonthRow": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "paid": {
+            "type": "string",
+            "title": "Paid"
+          },
+          "upcoming": {
+            "type": "string",
+            "title": "Upcoming"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "paid",
+          "upcoming"
+        ],
+        "title": "MonthRow"
+      },
       "OfferIn": {
         "properties": {
           "decision": {
@@ -4850,6 +6652,81 @@
           "response"
         ],
         "title": "OfferOut"
+      },
+      "Payment": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "estimated",
+              "planned",
+              "due",
+              "paid"
+            ],
+            "title": "Status"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR"
+            ],
+            "title": "Currency"
+          },
+          "converted": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Converted"
+          },
+          "overdue": {
+            "type": "boolean",
+            "title": "Overdue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "date",
+          "status",
+          "amount",
+          "currency",
+          "converted",
+          "overdue"
+        ],
+        "title": "Payment"
       },
       "Personal": {
         "properties": {
@@ -5316,6 +7193,136 @@
           "uploads"
         ],
         "title": "Profile"
+      },
+      "ProgrammeCost": {
+        "properties": {
+          "programme_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Programme Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "university": {
+            "type": "string",
+            "title": "University"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "tuition_total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tuition Total"
+          },
+          "application_fee": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Fee"
+          },
+          "linked": {
+            "type": "string",
+            "title": "Linked"
+          },
+          "living": {
+            "type": "string",
+            "title": "Living"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "missing": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "tuition",
+                "duration",
+                "fee",
+                "rate"
+              ]
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "cheapest": {
+            "type": "boolean",
+            "title": "Cheapest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "programme_id",
+          "name",
+          "university",
+          "status",
+          "tuition_total",
+          "application_fee",
+          "linked",
+          "living",
+          "total",
+          "missing",
+          "cheapest"
+        ],
+        "title": "ProgrammeCost"
+      },
+      "ProgrammeCosts": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR"
+            ],
+            "title": "Currency"
+          },
+          "living_monthly": {
+            "type": "string",
+            "title": "Living Monthly"
+          },
+          "programmes": {
+            "items": {
+              "$ref": "#/components/schemas/ProgrammeCost"
+            },
+            "type": "array",
+            "title": "Programmes"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "living_monthly",
+          "programmes",
+          "budget"
+        ],
+        "title": "ProgrammeCosts"
       },
       "ProgrammeDetail": {
         "properties": {
@@ -6348,6 +8355,157 @@
         ],
         "title": "Provenance"
       },
+      "RateIn": {
+        "properties": {
+          "base": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR"
+            ],
+            "title": "Base"
+          },
+          "quote": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR"
+            ],
+            "title": "Quote"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Rate"
+          },
+          "rate_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "base",
+          "quote",
+          "rate"
+        ],
+        "title": "RateIn"
+      },
+      "RateList": {
+        "properties": {
+          "rates": {
+            "items": {
+              "$ref": "#/components/schemas/RateOut"
+            },
+            "type": "array",
+            "title": "Rates"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rates",
+          "stale",
+          "latest"
+        ],
+        "title": "RateList"
+      },
+      "RateOut": {
+        "properties": {
+          "base": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR"
+            ],
+            "title": "Base"
+          },
+          "quote": {
+            "type": "string",
+            "enum": [
+              "INR",
+              "USD",
+              "EUR"
+            ],
+            "title": "Quote"
+          },
+          "rate": {
+            "type": "string",
+            "title": "Rate"
+          },
+          "rate_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Date"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "base",
+          "quote",
+          "rate",
+          "rate_date",
+          "source"
+        ],
+        "title": "RateOut"
+      },
       "RegionIn": {
         "properties": {
           "page": {
@@ -6728,6 +8886,52 @@
         ],
         "title": "RequirementOut"
       },
+      "ScopeRow": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "overall",
+              "stage",
+              "country",
+              "university"
+            ],
+            "title": "Scope"
+          },
+          "scope_key": {
+            "type": "string",
+            "title": "Scope Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "estimate": {
+            "type": "string",
+            "title": "Estimate"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope",
+          "scope_key",
+          "label",
+          "estimate",
+          "budget"
+        ],
+        "title": "ScopeRow"
+      },
       "Section": {
         "properties": {
           "name": {
@@ -6923,6 +9127,76 @@
           "next_deadline"
         ],
         "title": "StageCount"
+      },
+      "StageRow": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "application",
+              "admission",
+              "visa",
+              "relocation",
+              "study"
+            ],
+            "title": "Stage"
+          },
+          "paid": {
+            "type": "string",
+            "title": "Paid"
+          },
+          "committed": {
+            "type": "string",
+            "title": "Committed"
+          },
+          "estimate": {
+            "type": "string",
+            "title": "Estimate"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stage",
+          "paid",
+          "committed",
+          "estimate",
+          "budget",
+          "count"
+        ],
+        "title": "StageRow"
+      },
+      "StarterIn": {
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "us",
+              "de"
+            ],
+            "title": "Country"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "country"
+        ],
+        "title": "StarterIn"
       },
       "SubjectIn": {
         "properties": {
@@ -7694,6 +9968,65 @@
           "website"
         ],
         "title": "UniversityOut"
+      },
+      "Unknown": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "application",
+              "admission",
+              "visa",
+              "relocation",
+              "study"
+            ],
+            "title": "Stage"
+          },
+          "expense_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expense Id"
+          },
+          "programme_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Programme Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "detail",
+          "stage"
+        ],
+        "title": "Unknown"
       },
       "UploadSlot": {
         "properties": {
