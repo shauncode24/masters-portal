@@ -1,15 +1,23 @@
 // Work experience and projects, which share a shape: a list, with an editor under each entry.
 import { ExternalLink, GitBranch } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Documents } from '../../components/profile/Documents'
 import { normalizeUrl } from '../../lib/url'
 import { Form, useDraft } from '../../components/form'
-import { AddButton, Panel, RowField, RowText } from '../../components/rows'
+import { AddButton, Panel, RowField, RowSelect, RowText } from '../../components/rows'
 import { Button } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import { asInput, text, useProfileChange, type Experience, type Profile } from '../../lib/profile'
 
 type Kind = Experience['kind']
+
+// The same choices as the setup wizard.
+const JOB_TYPES = [
+  { value: 'job', label: 'Job' },
+  { value: 'internship', label: 'Internship' },
+]
+const typeName = (value: string | null | undefined) =>
+  JOB_TYPES.find((t) => t.value === value)?.label ?? null
 
 const month = (iso: string | null | undefined) => {
   if (!iso) return null
@@ -39,30 +47,52 @@ function Editor({
 }) {
   const form = useDraft({
     title: text(item?.title),
+    employment_type: item?.employment_type ?? '',
     organisation: text(item?.organisation),
     role: text(item?.role),
     start_date: text(item?.start_date),
     end_date: text(item?.end_date),
     description: text(item?.description),
     outcomes: text(item?.outcomes),
+    readme: text(item?.readme),
     links: (item?.links ?? []).join('\n'),
   })
   const body = () =>
     asInput({
       ...form.draft,
       kind,
+      employment_type: kind === 'project' ? '' : form.draft.employment_type,
       links: form.draft.links.split(/\s+/).filter(Boolean).map((link) => normalizeUrl(link) ?? link),
     })
-  const save = useProfileChange(() =>
-    call(
+  // The same checks as the setup wizard, before anything is sent.
+  function validate() {
+    const { draft } = form
+    if (kind === 'experience' && !draft.employment_type) {
+      throw new Error('Choose whether this is a job or an internship.')
+    }
+    if (kind === 'project' && !draft.description.trim()) {
+      throw new Error('Add a short description of the project.')
+    }
+    for (const link of draft.links.split(/\s+/).filter(Boolean)) {
+      if (normalizeUrl(link) === null) {
+        throw new Error(`"${link}" does not look like a web address. Use something like github.com/you/project.`)
+      }
+    }
+    if (draft.start_date && draft.end_date && draft.end_date < draft.start_date) {
+      throw new Error('The end date is before the start date.')
+    }
+  }
+  const save = useProfileChange(() => {
+    validate()
+    return call(
       item
         ? api.PUT('/api/profile/experience/{item_id}', {
             params: { path: { item_id: item.id } },
             body: body(),
           })
         : api.POST('/api/profile/experience', { body: body() }),
-    ),
-  )
+    )
+  })
   const remove = useProfileChange(() =>
     call(
       api.DELETE('/api/profile/experience/{item_id}', {
@@ -78,7 +108,11 @@ function Editor({
       {...props}
     />
   )
-  const area = (name: 'description' | 'outcomes' | 'links', label: string, hint?: string) => (
+  const area = (
+    name: 'description' | 'outcomes' | 'readme' | 'links',
+    label: string,
+    hint?: ReactNode,
+  ) => (
     <RowText
       label={label}
       hint={hint}
@@ -118,6 +152,21 @@ function Editor({
         }
       >
         <div className="border-t border-border">
+          {kind === 'experience' && (
+            <RowSelect
+              label="Type"
+              required
+              value={form.draft.employment_type}
+              onChange={(event) => form.set({ employment_type: event.target.value })}
+            >
+              <option value="">Job or internship</option>
+              {JOB_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </RowSelect>
+          )}
           {field('title', 'Title', { required: true })}
           {field('organisation', kind === 'project' ? 'Made for' : 'Organisation')}
           {field('role', 'Your role')}
@@ -125,6 +174,24 @@ function Editor({
           {field('end_date', 'To', { type: 'date' })}
           {area('description', 'What you did')}
           {area('outcomes', 'Outcomes')}
+          {kind === 'project' &&
+            area(
+              'readme',
+              'README (optional)',
+              <label className="cursor-pointer font-medium text-accent">
+                Add a README file
+                <input
+                  type="file"
+                  hidden
+                  accept=".md,.markdown,.txt,text/markdown,text/plain"
+                  onChange={(event) => {
+                    const chosen = event.target.files?.[0]
+                    event.target.value = ''
+                    if (chosen) void chosen.text().then((t) => form.set({ readme: t.slice(0, 4000) }))
+                  }}
+                />
+              </label>,
+            )}
           {area('links', 'Links', 'One per line, such as github.com/you/project')}
         </div>
       </Form>
@@ -190,9 +257,11 @@ export function ExperienceSection({ profile, kind }: { profile: Profile; kind: K
                 <div className="min-w-0 space-y-1">
                   <h2 className="text-base font-medium">
                     {item.title}{' '}
-                    {(item.organisation || item.role) && (
+                    {(item.organisation || item.role || item.employment_type) && (
                       <span className="text-[13px] font-normal text-text-muted">
-                        {[item.organisation, item.role].filter(Boolean).join(' · ')}
+                        {[typeName(item.employment_type), item.organisation, item.role]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </span>
                     )}
                   </h2>

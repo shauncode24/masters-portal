@@ -9,13 +9,11 @@ import { AddButton, Cell, Panel, RowField, RowGroup } from '../../components/row
 import { Button, Notice } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import { asInput, text, useProfileChange, type Profile, type TestRecord } from '../../lib/profile'
+import { calculateOverall, isCalculated, kindOf, TEST_KINDS } from '../../lib/testScores'
+import { Dropdown, wizardControl } from '../onboarding/parts'
 
-const KNOWN: Record<string, string[]> = {
-  IELTS: ['Listening', 'Reading', 'Writing', 'Speaking'],
-  TOEFL: ['Reading', 'Listening', 'Speaking', 'Writing'],
-  GRE: ['Verbal', 'Quantitative', 'Analytical writing'],
-  DMAT: [],
-}
+// The same list as the setup wizard, so the two never differ.
+const TEST_OPTIONS = TEST_KINDS.map((k) => ({ value: k.label, label: k.label }))
 
 const day = (iso: string | null | undefined) => {
   if (!iso) return '—'
@@ -40,14 +38,36 @@ function Editor({ profile, test }: { profile: Profile; test: TestRecord }) {
     use_score: test.use_score,
   })
   const params = { path: { test_id: test.id } }
-  const save = useProfileChange(() =>
-    call(
+  // The same rules as the setup wizard: the overall score follows from the parts for the
+  // tests that define it, and each part has to be in range.
+  const kind = kindOf(form.draft.name)
+  const calculated = isCalculated(kind)
+  const overall = calculated ? calculateOverall(kind, form.draft.sections) : form.draft.score
+  function validate() {
+    for (const part of form.draft.sections) {
+      if (part.score.trim() === '') continue
+      const n = Number(part.score)
+      if (!Number.isFinite(n)) throw new Error(`${part.name} must be a number.`)
+      if (kind.range && (n < kind.range[0] || n > kind.range[1])) {
+        throw new Error(`${kind.label} ${part.name} must be between ${kind.range[0]} and ${kind.range[1]}.`)
+      }
+      if (kind.step && Math.abs(n / kind.step - Math.round(n / kind.step)) > 1e-9) {
+        throw new Error(`${kind.label} ${part.name} goes up in steps of ${kind.step}.`)
+      }
+    }
+    if (!calculated && overall.trim() !== '' && !Number.isFinite(Number(overall))) {
+      throw new Error('The overall score must be a number.')
+    }
+  }
+  const save = useProfileChange(() => {
+    validate()
+    return call(
       api.PUT('/api/profile/tests/{test_id}', {
         params,
-        body: asInput(form.draft),
+        body: asInput({ ...form.draft, score: overall }),
       }),
-    ),
-  )
+    )
+  })
   const remove = useProfileChange(() =>
     call(api.DELETE('/api/profile/tests/{test_id}', { params })),
   )
@@ -102,7 +122,10 @@ function Editor({ profile, test }: { profile: Profile; test: TestRecord }) {
       >
         <div>
           {field('name', 'Test', { required: true })}
-          {field('score', 'Overall score')}
+          {field('score', calculated ? 'Overall score (calculated)' : 'Overall score', {
+            readOnly: calculated,
+            value: overall,
+          })}
           {field('test_date', 'Test date', { type: 'date' })}
           {field('expiry_date', 'Valid until', { type: 'date' })}
           <RowGroup
@@ -156,27 +179,38 @@ function Editor({ profile, test }: { profile: Profile; test: TestRecord }) {
   )
 }
 
-function AddTest({ onDone }: { onDone: () => void }) {
-  const [name, setName] = useState('')
-  const add = useProfileChange(() => {
-    const known = Object.keys(KNOWN).find((k) => k.toLowerCase() === name.trim().toLowerCase())
-    const sections = (known ? KNOWN[known] : []).map((section) => ({
-      name: section,
-      score: '',
-    }))
-    return call(
+function AddTest({
+  existing,
+  onDone,
+}: {
+  /** Ids of the tests already there, to tell which one the server just made. */
+  existing: string[]
+  /** Called with the new test's id, or nothing when cancelled. */
+  onDone: (created?: string) => void
+}) {
+  const [label, setLabel] = useState('')
+  const [other, setOther] = useState('')
+  const kind = TEST_KINDS.find((k) => k.label === label)
+  const name = kind ? (kind.name || other).trim() : ''
+  const add = useProfileChange(() =>
+    call(
       api.POST('/api/profile/tests', {
-        body: asInput({ name: known ?? name, sections }),
+        body: asInput({
+          name,
+          sections: (kind?.sections ?? []).map((section) => ({ name: section, score: '' })),
+        }),
       }),
-    )
-  })
+    ),
+  )
 
   function submit(event: FormEvent) {
     event.preventDefault()
+    if (!name) return
     add.mutate(undefined, {
-      onSuccess: () => {
-        setName('')
-        onDone()
+      onSuccess: (profile) => {
+        setLabel('')
+        setOther('')
+        onDone(profile.tests.find((t) => !existing.includes(t.id))?.id)
       },
     })
   }
@@ -184,29 +218,32 @@ function AddTest({ onDone }: { onDone: () => void }) {
   return (
     <form onSubmit={submit} className="space-y-2 border-b border-border pb-3">
       <div className="flex flex-wrap items-end gap-2">
-        <label className="block min-w-48 flex-1">
-          <span className="text-xs text-text-muted">
-            Test name (IELTS, TOEFL, GRE, DMAT or any other)
-          </span>
-          <input
-            list="test-names"
-            required
-            autoFocus
-            aria-label="Test name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            className="min-h-9 w-full rounded-md border border-border-strong bg-surface px-2.5 text-base sm:text-sm hover:border-text-muted focus:border-accent"
-          />
-        </label>
-        <datalist id="test-names">
-          {Object.keys(KNOWN).map((known) => (
-            <option key={known} value={known} />
-          ))}
-        </datalist>
-        <Button type="submit" busy={add.isPending} className="min-h-9! px-3 text-[13px]">
+        <Dropdown
+          label="Test"
+          placeholder="Choose a test"
+          value={label}
+          options={TEST_OPTIONS}
+          onChange={setLabel}
+          className="min-w-48 flex-1"
+        />
+        {kind && !kind.name && (
+          <label className="block min-w-48 flex-1 space-y-1.5">
+            <span className="block text-xs text-text-muted">Test name</span>
+            <input
+              required
+              autoFocus
+              autoComplete="off"
+              placeholder="TestDaF, GMAT, …"
+              value={other}
+              onChange={(event) => setOther(event.target.value)}
+              className={wizardControl}
+            />
+          </label>
+        )}
+        <Button type="submit" busy={add.isPending} disabled={!name} className="min-h-9! px-3 text-[13px]">
           Add test
         </Button>
-        <Button variant="secondary" className="min-h-9! px-3 text-[13px]" onClick={onDone}>
+        <Button variant="secondary" className="min-h-9! px-3 text-[13px]" onClick={() => onDone()}>
           Cancel
         </Button>
       </div>
@@ -232,7 +269,16 @@ export function TestsSection({ profile }: { profile: Profile }) {
           Add test
         </AddButton>
       </div>
-      {adding && <AddTest onDone={() => setAdding(false)} />}
+      {adding && (
+        <AddTest
+          existing={profile.tests.map((t) => t.id)}
+          onDone={(created) => {
+            setAdding(false)
+            // A new test opens straight into its editor, ready for the scores.
+            if (created) setOpen(created)
+          }}
+        />
+      )}
       {!profile.tests.length && !adding && (
         <p className="text-[13px] text-text-muted">No test attempts yet.</p>
       )}
