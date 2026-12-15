@@ -7,7 +7,12 @@ import { Login } from './pages/auth/Login'
 import { ResetPassword } from './pages/auth/ResetPassword'
 import { SignUp } from './pages/auth/SignUp'
 import { Dashboard } from './pages/Dashboard'
-import { Calendar, Copilot, Finance, NotFound, Universities, Visa } from './pages/placeholders'
+import { Calendar } from './pages/calendar/Calendar'
+import { Copilot, Finance, NotFound, Visa } from './pages/placeholders'
+import { Compare } from './pages/universities/Compare'
+import { ProgrammeDetail } from './pages/universities/ProgrammeDetail'
+import { EditProgramme, NewProgramme } from './pages/universities/ProgrammeForm'
+import { Universities } from './pages/universities/Universities'
 import { Privacy } from './pages/Privacy'
 import { Onboarding, SectionPage, UploadsPage } from './pages/profile/ProfilePages'
 import { Profile } from './pages/profile/Profile'
@@ -32,6 +37,10 @@ export function App() {
             <Route path="/profile/uploads" element={<UploadsPage />} />
             <Route path="/profile/:section" element={<SectionPage />} />
             <Route path="/universities" element={<Universities />} />
+            <Route path="/universities/new" element={<NewProgramme />} />
+            <Route path="/universities/compare" element={<Compare />} />
+            <Route path="/universities/:id" element={<ProgrammeDetail />} />
+            <Route path="/universities/:id/edit" element={<EditProgramme />} />
             <Route path="/calendar" element={<Calendar />} />
             <Route path="/finance" element={<Finance />} />
             <Route path="/visa" element={<Visa />} />

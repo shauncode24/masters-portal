@@ -6,6 +6,7 @@ import { buttonClass, ErrorState, Loading } from '../components/ui'
 import { attention, upcoming, type Attention } from '../lib/attention'
 import { countryName, termName } from '../lib/countries'
 import { useAccount } from '../lib/me'
+import { formatDay, parseDay, STAGES, useSummary, type Summary } from '../lib/planner'
 import { useProfile, type Profile } from '../lib/profile'
 import { useWide } from '../lib/useWide'
 
@@ -30,8 +31,25 @@ function SectionTitle({ title, aside }: { title: string; aside?: React.ReactNode
   )
 }
 
-function ComingUp({ profile }: { profile: Profile }) {
-  const items = upcoming(profile)
+const KIND_META: Record<Summary['upcoming'][number]['kind'], string> = {
+  task: 'Task',
+  deadline: 'Application deadline',
+  opens: 'Applications open',
+  test: 'Test',
+  offer: 'Offer reply',
+}
+
+function ComingUp({ profile, summary }: { profile: Profile; summary?: Summary }) {
+  // Test dates come from the profile list already, so the calendar's copies are left out.
+  const planned = (summary?.upcoming ?? [])
+    .filter((item) => item.kind !== 'test')
+    .map((item) => ({
+      key: item.key,
+      date: parseDay(item.date),
+      title: item.title,
+      meta: [KIND_META[item.kind], item.subtitle].filter(Boolean).join(' · '),
+    }))
+  const items = [...upcoming(profile), ...planned].sort((a, b) => a.date.getTime() - b.date.getTime())
   const soon = new Date()
   soon.setDate(soon.getDate() + 90)
   const months = new Map<string, typeof items>()
@@ -70,16 +88,16 @@ function ComingUp({ profile }: { profile: Profile }) {
         </div>
       ) : (
         <p className="border-t border-border pt-3 text-[13px] text-text-muted">
-          Nothing dated yet. Test and passport dates show here; university deadlines and tasks follow
-          once the tracker and calendar are built.
+          Nothing dated yet. Deadlines, tasks, test and passport dates show here.
         </p>
       )}
     </section>
   )
 }
 
-function Pipeline() {
-  const stages = ['Interested', 'Shortlisted', 'Preparing', 'Submitted']
+const PIPELINE: Summary['pipeline'][number]['status'][] = ['interested', 'shortlisted', 'preparing', 'submitted']
+
+function Pipeline({ summary }: { summary?: Summary }) {
   return (
     <section className="space-y-3">
       <SectionTitle
@@ -91,21 +109,41 @@ function Pipeline() {
         }
       />
       <ul className="grid grid-cols-2 divide-x divide-border overflow-hidden rounded-lg border border-border bg-surface sm:grid-cols-4">
-        {stages.map((stage) => (
-          <li key={stage} className="space-y-1 p-3">
-            <p className="text-xs text-text-muted">{stage}</p>
-            <p className="font-serif text-xl tabular-nums">0</p>
-            <p className="text-xs text-text-muted">—</p>
-          </li>
-        ))}
+        {PIPELINE.map((status) => {
+          const stage = summary?.pipeline.find((s) => s.status === status)
+          return (
+            <li key={status} className="space-y-1 p-3">
+              <p className="text-xs text-text-muted">{STAGES.find((s) => s.value === status)!.label}</p>
+              <p className="font-serif text-xl tabular-nums">{stage?.count ?? 0}</p>
+              <p className="text-xs text-text-muted">
+                {stage?.next_deadline ? `Next: ${formatDay(stage.next_deadline)}` : '—'}
+              </p>
+            </li>
+          )
+        })}
       </ul>
-      <p className="text-xs text-text-muted">Programmes appear here once the university tracker is built.</p>
+      {summary && !summary.pipeline.some((s) => s.count) && (
+        <p className="text-xs text-text-muted">
+          <Link to="/universities/new" className="font-medium text-accent">
+            Add a programme
+          </Link>{' '}
+          to start tracking.
+        </p>
+      )}
     </section>
   )
 }
 
-function Attentions({ profile, resume }: { profile: Profile; resume?: string | null }) {
-  const items = attention(profile, resume).slice(0, 6)
+function Attentions({
+  profile,
+  resume,
+  summary,
+}: {
+  profile: Profile
+  resume?: string | null
+  summary?: Summary
+}) {
+  const items = [...(summary?.attention ?? []), ...attention(profile, resume)].slice(0, 6)
   return (
     <section className="space-y-3">
       <SectionTitle title="Needs attention" aside={items.length} />
@@ -175,6 +213,7 @@ function Budget() {
 function Content({ profile }: { profile: Profile }) {
   const me = useAccount()
   const wide = useWide()
+  const summary = useSummary().data
   const { preferences } = me
   const intake = preferences.intake?.[preferences.country]
   const sections = profile.sections.length
@@ -208,11 +247,11 @@ function Content({ profile }: { profile: Profile }) {
 
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-24">
         <div className="min-w-0 space-y-8">
-          <ComingUp profile={profile} />
-          <Pipeline />
+          <ComingUp profile={profile} summary={summary} />
+          <Pipeline summary={summary} />
         </div>
         <div className="min-w-0 space-y-8">
-          <Attentions profile={profile} resume={resume} />
+          <Attentions profile={profile} resume={resume} summary={summary} />
           <Budget />
         </div>
       </div>

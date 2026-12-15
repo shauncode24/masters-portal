@@ -69,6 +69,49 @@ def seed_profile(admin_db, user_id):
         user_id,
         education["id"],
     )
+    seed_planner(admin_db, user_id)
+
+
+def seed_planner(admin_db, user_id):
+    """One row in each university, application and task table."""
+
+    def add(statement, *values):
+        return admin_db.execute(f"insert into app.{statement} returning *", values).fetchone()
+
+    university = add("university (user_id, name, country) values (%s, 'U', 'us')", user_id)
+    programme = add(
+        "programme (user_id, university_id, name) values (%s, %s, 'P')", user_id, university["id"]
+    )
+    add(
+        "programme_requirement (user_id, programme_id, kind, label) values (%s, %s, 'other', 'R')",
+        user_id,
+        programme["id"],
+    )
+    application = add(
+        "application (user_id, programme_id) values (%s, %s)", user_id, programme["id"]
+    )
+    add(
+        "status_history (user_id, application_id, to_status) values (%s, %s, 'interested')",
+        user_id,
+        application["id"],
+    )
+    add(
+        "offer (user_id, application_id, decision) values (%s, %s, 'admitted')",
+        user_id,
+        application["id"],
+    )
+    first = add(
+        "task (user_id, application_id, title, due_date) values (%s, %s, 'T', current_date)",
+        user_id,
+        application["id"],
+    )
+    second = add("task (user_id, title, due_date) values (%s, 'T2', current_date)", user_id)
+    add(
+        "task_dependency (user_id, task_id, depends_on_id) values (%s, %s, %s)",
+        user_id,
+        first["id"],
+        second["id"],
+    )
 
 
 def app_tables(admin_db):

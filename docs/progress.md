@@ -43,7 +43,7 @@ Settings live in one `.env` at the repository root (template: `.env.example`), r
 
 1. Owner: check the Actions run for the latest push.
 2. Owner: put sample documents in `samples/`; then write templates and measure accuracy (phase 2 gate).
-3. Phase 3 (universities, applications, calendar) can be built meanwhile.
+3. Owner: enter the real shortlist and deadlines (phase 3 gate).
 4. Deployment is postponed by the owner; phase 1's gate stays open until then.
 5. Samples for the 10th, 12th and semester 1 marksheets are in `samples/`, so templates for them can be written now.
 6. `.\run` starts the whole app in Docker (`compose.yaml`); checked end to end on 15 December 2026.

@@ -68,6 +68,8 @@ beforeEach(() => {
       authorization: request.headers.get('Authorization'),
     })
     if (request.method === 'PATCH') me.preferences = { ...me.preferences, ...(body as object) }
+    if (path === '/api/programmes') return Response.json({ programmes: [], pending: 0 })
+    if (path === '/api/calendar/reminders') return Response.json([])
     return Response.json(path === '/api/profile' ? profile : me)
   })
 })
@@ -130,7 +132,7 @@ describe('shell', () => {
 
     fireEvent.click(germany)
 
-    expect(await screen.findByText('No universities for Germany yet')).toBeTruthy()
+    expect(await screen.findByText('No programmes in Germany yet')).toBeTruthy()
     await waitFor(() =>
       expect(requests).toContainEqual(
         expect.objectContaining({ method: 'PATCH', path: '/api/me', body: { country: 'de' } }),

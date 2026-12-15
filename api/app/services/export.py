@@ -40,6 +40,14 @@ USER_TABLES: dict[str, set[str]] = {
     "document": {"storage_path", "view_path"},
     "extracted_field": set(),
     "field_provenance": set(),
+    "university": set(),
+    "programme": set(),
+    "programme_requirement": set(),
+    "application": set(),
+    "status_history": set(),
+    "offer": set(),
+    "task": set(),
+    "task_dependency": set(),
 }
 
 # Stored encrypted. The job result keeps them that way; they are opened on download.

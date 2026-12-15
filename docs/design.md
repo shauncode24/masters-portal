@@ -43,8 +43,8 @@ Places that cannot read CSS variables (the PWA manifest, the `theme-color` meta 
 | Onboarding | Stepper through profile sections without the sidebar, skip on every step, resume later |
 | Dashboard | Date line and headline (profile percentage), Coming up (dates from the profile; deadlines and tasks later), Needs attention, Budget, Pipeline (empty until universities exist) |
 | My Profile | Same header rules as the dashboard (serif title, divider, full width). Tabs along the top with status dots. All tabs use label-and-box rows with boxes always visible, grouped into separate titled cards (foldable where long). The upload that fills a tab comes first, in a tinted card. 10th/12th have a large computed percentage and a segmented percentage rule; B.Tech has a CGPA hero, grade-scale strip and an expandable semester table; Tests are grouped by test with a starred attempt; Experience and Projects are lists with an edit panel. SOP and LOR are separate tabs (frontend only; the backend keeps one `letters` section). Upload overview page |
-| Universities | List with filters, programme detail, comparison, application board |
-| Calendar | Month, week, agenda; task sheet |
+| Universities | Same header as dashboard and profile. Status tabs with counts, Filters button with removable chips, Compare (2 to 4 ticked rows), table of programme, tuition, route, deadline with days left, status and an eligibility bar (cards on phones). Programme page: stage, requirements, missing documents, tasks, offers, application details; at-a-glance column |
+| Calendar | Month, week, agenda (default on phones); filters for country, university and category; task sheet; in-app reminders above the page |
 | Finance | Totals, budgets, expense list, quick add with receipt |
 | Checklists | Visa and pre-departure steps for the selected country (under Dashboard and each application) |
 | Copilot | Chat, job progress, approval cards |

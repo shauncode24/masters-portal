@@ -392,6 +392,302 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Programmes */
+        get: operations["list_programmes"];
+        put?: never;
+        /** Add Programme */
+        post: operations["add_programme"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/programmes/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare */
+        get: operations["compare"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/programmes/{programme_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Programme */
+        get: operations["read_programme"];
+        put?: never;
+        post?: never;
+        /** Remove Programme */
+        delete: operations["remove_programme"];
+        options?: never;
+        head?: never;
+        /** Edit Programme */
+        patch: operations["edit_programme"];
+        trace?: never;
+    };
+    "/api/programmes/{programme_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Programme */
+        post: operations["accept_programme"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/programmes/{programme_id}/requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Requirement */
+        post: operations["add_requirement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requirements/{requirement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Requirement */
+        delete: operations["remove_requirement"];
+        options?: never;
+        head?: never;
+        /** Edit Requirement */
+        patch: operations["edit_requirement"];
+        trace?: never;
+    };
+    "/api/applications/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit Application */
+        patch: operations["edit_application"];
+        trace?: never;
+    };
+    "/api/applications/{application_id}/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Offer */
+        post: operations["add_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/offers/{offer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Offer */
+        delete: operations["remove_offer"];
+        options?: never;
+        head?: never;
+        /** Edit Offer */
+        patch: operations["edit_offer"];
+        trace?: never;
+    };
+    "/api/applications/{application_id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Timeline */
+        post: operations["timeline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tasks */
+        get: operations["list_tasks"];
+        put?: never;
+        /** Add Task */
+        post: operations["add_task"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Task */
+        delete: operations["remove_task"];
+        options?: never;
+        head?: never;
+        /** Edit Task */
+        patch: operations["edit_task"];
+        trace?: never;
+    };
+    "/api/tasks/{task_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Task */
+        post: operations["complete_task"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/{task_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen Task */
+        post: operations["reopen_task"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calendar */
+        get: operations["calendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reminders */
+        get: operations["reminders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/export": {
         parameters: {
             query?: never;
@@ -453,6 +749,25 @@ export interface components {
             /** Confirm Email */
             confirm_email: string;
         };
+        /** ApplicationIn */
+        ApplicationIn: {
+            /** Status */
+            status?: ("interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "archived") | null;
+            /** Status Note */
+            status_note?: string | null;
+            /** Portal Url */
+            portal_url?: string | null;
+            /** Fee Amount */
+            fee_amount?: number | string | null;
+            /** Fee Currency */
+            fee_currency?: ("INR" | "USD" | "EUR") | null;
+            /** Submitted On */
+            submitted_on?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
         /** Aps */
         Aps: {
             /** Status */
@@ -474,6 +789,24 @@ export interface components {
             issued_on?: string | null;
             /** Certificate Number */
             certificate_number?: string | null;
+        };
+        /** Attention */
+        Attention: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "warning" | "upload" | "clock" | "setup";
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** To */
+            to: string;
+            /** Action */
+            action: string;
         };
         /** Body_upload_document */
         Body_upload_document: {
@@ -502,6 +835,63 @@ export interface components {
             code: string;
             /** Message */
             message: string;
+        };
+        /** CalendarItem */
+        CalendarItem: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "task" | "deadline" | "opens" | "test" | "offer";
+            /** Title */
+            title: string;
+            /** Subtitle */
+            subtitle: string | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Time */
+            time: string | null;
+            /** Timezone */
+            timezone: string | null;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "application" | "document" | "test" | "lor" | "fee" | "visa" | "accommodation" | "travel" | "other";
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "low" | "normal" | "high";
+            /** Done */
+            done: boolean;
+            /** Blocked */
+            blocked: boolean;
+            /** Task Id */
+            task_id: string | null;
+            /** Programme Id */
+            programme_id: string | null;
+            /** Country */
+            country: ("us" | "de") | null;
+            /** To */
+            to: string;
+        };
+        /** Check */
+        Check: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "missing" | "expired" | "unreadable" | "incomplete";
+            /** Message */
+            message: string;
+            /** Requirement Id */
+            requirement_id?: string | null;
         };
         /** ConfirmIn */
         ConfirmIn: {
@@ -683,6 +1073,19 @@ export interface components {
             subjects: components["schemas"]["SubjectOut"][];
             percentage: components["schemas"]["Calc"] | null;
         };
+        /** Eligibility */
+        Eligibility: {
+            /** Met */
+            met: number;
+            /** Not Met */
+            not_met: number;
+            /** Verify */
+            verify: number;
+            /** Unspecified */
+            unspecified: number;
+            /** Total */
+            total: number;
+        };
         /** ExperienceIn */
         ExperienceIn: {
             /**
@@ -789,6 +1192,28 @@ export interface components {
             /** Database */
             database: boolean;
         };
+        /** HistoryOut */
+        HistoryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** From Status */
+            from_status: ("interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "archived") | null;
+            /**
+             * To Status
+             * @enum {string}
+             */
+            to_status: "interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "archived";
+            /** Note */
+            note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** Intake */
         Intake: {
             /**
@@ -873,6 +1298,47 @@ export interface components {
             budget_currency?: ("INR" | "USD" | "EUR") | null;
             /** Onboarding Step */
             onboarding_step?: string | null;
+        };
+        /** OfferIn */
+        OfferIn: {
+            /** Decision */
+            decision?: ("admitted" | "waitlisted" | "rejected") | null;
+            /** Received On */
+            received_on?: string | null;
+            /** Conditions */
+            conditions?: string | null;
+            /** Response Deadline */
+            response_deadline?: string | null;
+            /** Scholarship */
+            scholarship?: string | null;
+            /** Response */
+            response?: ("pending" | "accepted" | "declined") | null;
+        };
+        /** OfferOut */
+        OfferOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "admitted" | "waitlisted" | "rejected";
+            /** Received On */
+            received_on: string | null;
+            /** Conditions */
+            conditions: string | null;
+            /** Response Deadline */
+            response_deadline: string | null;
+            /** Scholarship */
+            scholarship: string | null;
+            /**
+             * Response
+             * @enum {string}
+             */
+            response: "pending" | "accepted" | "declined";
         };
         /** Personal */
         Personal: {
@@ -979,6 +1445,234 @@ export interface components {
             /** Uploads */
             uploads: components["schemas"]["UploadSlot"][];
         };
+        /** ProgrammeDetail */
+        ProgrammeDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            university: components["schemas"]["UniversityOut"];
+            /** Name */
+            name: string;
+            /** Degree */
+            degree: string | null;
+            /** Discipline */
+            discipline: string | null;
+            /** Specialization */
+            specialization: string | null;
+            /** Duration Months */
+            duration_months: number | null;
+            /** Language */
+            language: string | null;
+            /** Intake Term */
+            intake_term: ("spring" | "summer" | "fall" | "winter") | null;
+            /** Intake Year */
+            intake_year: number | null;
+            /** Tuition Amount */
+            tuition_amount: string | null;
+            /**
+             * Tuition Currency
+             * @enum {string}
+             */
+            tuition_currency: "INR" | "USD" | "EUR";
+            /**
+             * Tuition Period
+             * @enum {string}
+             */
+            tuition_period: "year" | "semester" | "total";
+            /**
+             * Route
+             * @enum {string}
+             */
+            route: "direct" | "uni_assist";
+            /** Opens On */
+            opens_on: string | null;
+            /** Deadline */
+            deadline: string | null;
+            /** Days Left */
+            days_left: number | null;
+            /** Recheck */
+            recheck: boolean;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "manual" | "research";
+            /** Accepted */
+            accepted: boolean;
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "archived";
+            eligibility: components["schemas"]["Eligibility"];
+            /** Fees Note */
+            fees_note: string | null;
+            /** Official Url */
+            official_url: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Portal Url */
+            portal_url: string | null;
+            /** Fee Amount */
+            fee_amount: string | null;
+            /**
+             * Fee Currency
+             * @enum {string}
+             */
+            fee_currency: "INR" | "USD" | "EUR";
+            /** Submitted On */
+            submitted_on: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Application Notes */
+            application_notes: string | null;
+            /** Requirements */
+            requirements: components["schemas"]["RequirementOut"][];
+            /** Checks */
+            checks: components["schemas"]["Check"][];
+            /** History */
+            history: components["schemas"]["HistoryOut"][];
+            /** Offers */
+            offers: components["schemas"]["OfferOut"][];
+            /** Tasks */
+            tasks: components["schemas"]["TaskOut"][];
+            /** Ready */
+            ready: boolean;
+        };
+        /**
+         * ProgrammeIn
+         * @description Used to create a programme, and, with only the fields to change, to edit one.
+         */
+        ProgrammeIn: {
+            /** University Name */
+            university_name?: string | null;
+            /** Country */
+            country?: ("us" | "de") | null;
+            /** City */
+            city?: string | null;
+            /** Website */
+            website?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Degree */
+            degree?: string | null;
+            /** Discipline */
+            discipline?: string | null;
+            /** Specialization */
+            specialization?: string | null;
+            /** Duration Months */
+            duration_months?: number | null;
+            /** Language */
+            language?: string | null;
+            /** Intake Term */
+            intake_term?: ("spring" | "summer" | "fall" | "winter") | null;
+            /** Intake Year */
+            intake_year?: number | null;
+            /** Tuition Amount */
+            tuition_amount?: number | string | null;
+            /** Tuition Currency */
+            tuition_currency?: ("INR" | "USD" | "EUR") | null;
+            /** Tuition Period */
+            tuition_period?: ("year" | "semester" | "total") | null;
+            /** Fees Note */
+            fees_note?: string | null;
+            /** Route */
+            route?: ("direct" | "uni_assist") | null;
+            /** Opens On */
+            opens_on?: string | null;
+            /** Deadline */
+            deadline?: string | null;
+            /** Official Url */
+            official_url?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Recheck */
+            recheck?: boolean | null;
+            /** Status */
+            status?: ("interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "archived") | null;
+        };
+        /** ProgrammeList */
+        ProgrammeList: {
+            /** Programmes */
+            programmes: components["schemas"]["ProgrammeRow"][];
+            /** Pending */
+            pending: number;
+        };
+        /** ProgrammeRow */
+        ProgrammeRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            university: components["schemas"]["UniversityOut"];
+            /** Name */
+            name: string;
+            /** Degree */
+            degree: string | null;
+            /** Discipline */
+            discipline: string | null;
+            /** Specialization */
+            specialization: string | null;
+            /** Duration Months */
+            duration_months: number | null;
+            /** Language */
+            language: string | null;
+            /** Intake Term */
+            intake_term: ("spring" | "summer" | "fall" | "winter") | null;
+            /** Intake Year */
+            intake_year: number | null;
+            /** Tuition Amount */
+            tuition_amount: string | null;
+            /**
+             * Tuition Currency
+             * @enum {string}
+             */
+            tuition_currency: "INR" | "USD" | "EUR";
+            /**
+             * Tuition Period
+             * @enum {string}
+             */
+            tuition_period: "year" | "semester" | "total";
+            /**
+             * Route
+             * @enum {string}
+             */
+            route: "direct" | "uni_assist";
+            /** Opens On */
+            opens_on: string | null;
+            /** Deadline */
+            deadline: string | null;
+            /** Days Left */
+            days_left: number | null;
+            /** Recheck */
+            recheck: boolean;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "manual" | "research";
+            /** Accepted */
+            accepted: boolean;
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "archived";
+            eligibility: components["schemas"]["Eligibility"];
+        };
         /** Provenance */
         Provenance: {
             /** Record Type */
@@ -1024,6 +1718,94 @@ export interface components {
         RegionText: {
             /** Text */
             text: string;
+        };
+        /** Reminder */
+        Reminder: {
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Due Time */
+            due_time: string | null;
+            /** Timezone */
+            timezone: string;
+            /**
+             * Remind At
+             * Format: date-time
+             */
+            remind_at: string;
+        };
+        /** RequirementIn */
+        RequirementIn: {
+            /** Kind */
+            kind?: ("cgpa" | "test" | "document" | "other") | null;
+            /** Label */
+            label?: string | null;
+            /** Test Name */
+            test_name?: string | null;
+            /** Min Value */
+            min_value?: number | string | null;
+            /** Document Slot */
+            document_slot?: string | null;
+            /** Waived */
+            waived?: boolean | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** Source Kind */
+            source_kind?: ("official" | "third_party" | "ai") | null;
+            /** Verified On */
+            verified_on?: string | null;
+            /** Evidence */
+            evidence?: string | null;
+        };
+        /** RequirementOut */
+        RequirementOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cgpa" | "test" | "document" | "other";
+            /** Label */
+            label: string;
+            /** Test Name */
+            test_name: string | null;
+            /** Min Value */
+            min_value: string | null;
+            /** Document Slot */
+            document_slot: string | null;
+            /** Waived */
+            waived: boolean;
+            /** Source Url */
+            source_url: string | null;
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "official" | "third_party" | "ai";
+            /** Verified On */
+            verified_on: string | null;
+            /** Evidence */
+            evidence: string | null;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "met" | "not_met" | "verify" | "unspecified";
+            /** Message */
+            message: string;
         };
         /** Section */
         Section: {
@@ -1076,6 +1858,18 @@ export interface components {
             courses: components["schemas"]["CourseOut"][];
             gpa: components["schemas"]["Calc"];
         };
+        /** StageCount */
+        StageCount: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "archived";
+            /** Count */
+            count: number;
+            /** Next Deadline */
+            next_deadline: string | null;
+        };
         /** SubjectIn */
         SubjectIn: {
             /** Id */
@@ -1115,6 +1909,94 @@ export interface components {
             grade: string | null;
             /** Counts */
             counts: boolean;
+        };
+        /** Summary */
+        Summary: {
+            /** Pipeline */
+            pipeline: components["schemas"]["StageCount"][];
+            /** Upcoming */
+            upcoming: components["schemas"]["CalendarItem"][];
+            /** Attention */
+            attention: components["schemas"]["Attention"][];
+            /** Open Tasks */
+            open_tasks: number;
+        };
+        /** TaskIn */
+        TaskIn: {
+            /** Title */
+            title?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Due Date */
+            due_date?: string | null;
+            /** Due Time */
+            due_time?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+            /** Remind Minutes */
+            remind_minutes?: number | null;
+            /** Priority */
+            priority?: ("low" | "normal" | "high") | null;
+            /** Category */
+            category?: ("application" | "document" | "test" | "lor" | "fee" | "visa" | "accommodation" | "travel" | "other") | null;
+            /** Recurrence */
+            recurrence?: ("none" | "daily" | "weekly" | "monthly") | null;
+            /** Recurrence Until */
+            recurrence_until?: string | null;
+            /** Application Id */
+            application_id?: string | null;
+            /** Depends On */
+            depends_on?: string[] | null;
+        };
+        /** TaskOut */
+        TaskOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Application Id */
+            application_id: string | null;
+            /** Title */
+            title: string;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Due Time */
+            due_time: string | null;
+            /** Timezone */
+            timezone: string;
+            /** Remind Minutes */
+            remind_minutes: number | null;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "low" | "normal" | "high";
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "application" | "document" | "test" | "lor" | "fee" | "visa" | "accommodation" | "travel" | "other";
+            /**
+             * Recurrence
+             * @enum {string}
+             */
+            recurrence: "none" | "daily" | "weekly" | "monthly";
+            /** Recurrence Until */
+            recurrence_until: string | null;
+            /** Done */
+            done: boolean;
+            /** Depends On */
+            depends_on: string[];
+            /** Blocked By */
+            blocked_by: string[];
+            /** Programme */
+            programme?: string | null;
         };
         /** TestIn */
         TestIn: {
@@ -1158,6 +2040,42 @@ export interface components {
             use_score: boolean;
             /** Expired */
             expired: boolean;
+        };
+        /** TimelineIn */
+        TimelineIn: {
+            /**
+             * Full
+             * @default true
+             */
+            full: boolean;
+        };
+        /** TimelineOut */
+        TimelineOut: {
+            /** Created */
+            created: number;
+            /** Skipped */
+            skipped: number;
+            /** Tasks */
+            tasks: components["schemas"]["TaskOut"][];
+        };
+        /** UniversityOut */
+        UniversityOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Country
+             * @enum {string}
+             */
+            country: "us" | "de";
+            /** City */
+            city: string | null;
+            /** Website */
+            website: string | null;
         };
         /** UploadSlot */
         UploadSlot: {
@@ -2033,6 +2951,754 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_programmes: {
+        parameters: {
+            query?: {
+                country?: ("us" | "de") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_programme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgrammeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare: {
+        parameters: {
+            query: {
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_programme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_programme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_programme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgrammeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_programme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_requirement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequirementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_requirement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requirement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_requirement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requirement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequirementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_application: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    timeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimelineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"][];
+                };
+            };
+        };
+    };
+    add_task: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_task: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_task: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_task: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_task: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calendar: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+                country?: ("us" | "de") | null;
+                university_id?: string | null;
+                application_id?: string | null;
+                category?: ("application" | "document" | "test" | "lor" | "fee" | "visa" | "accommodation" | "travel" | "other") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reminders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reminder"][];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Summary"];
                 };
             };
         };

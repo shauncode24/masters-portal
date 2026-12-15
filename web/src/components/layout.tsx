@@ -78,6 +78,7 @@ const TONES = {
   success: 'bg-success/12 text-success',
   warning: 'bg-warning/15 text-warning',
   danger: 'bg-danger/12 text-danger',
+  accent: 'bg-accent/12 text-accent',
   neutral: 'bg-surface-muted text-text-muted',
 }
 

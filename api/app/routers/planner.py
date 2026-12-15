@@ -1,0 +1,76 @@
+"""Tasks, the calendar, reminders and the dashboard summary."""
+
+from datetime import date, datetime, timezone
+from uuid import UUID
+
+from fastapi import APIRouter, Request
+
+from ..deps import User, UserDb
+from ..errors import api_error
+from ..schemas_planner import CalendarItem, Category, Country, Reminder, Summary, TaskIn, TaskOut
+from ..services import planner, tasks
+from .universities import facts_for
+
+router = APIRouter(tags=["planner"])
+
+MAX_RANGE_DAYS = 400
+
+
+@router.get("/tasks")
+def list_tasks(user: User, db: UserDb) -> list[TaskOut]:
+    return tasks.list_tasks(db, user.id)
+
+
+@router.post("/tasks", status_code=201)
+def add_task(data: TaskIn, user: User, db: UserDb) -> TaskOut:
+    return tasks.create_task(db, user.id, data)
+
+
+@router.patch("/tasks/{task_id}")
+def edit_task(task_id: UUID, data: TaskIn, user: User, db: UserDb) -> TaskOut:
+    return tasks.update_task(db, user.id, task_id, data)
+
+
+@router.delete("/tasks/{task_id}", status_code=204)
+def remove_task(task_id: UUID, user: User, db: UserDb) -> None:
+    tasks.delete_task(db, user.id, task_id)
+
+
+@router.post("/tasks/{task_id}/complete")
+def complete_task(task_id: UUID, user: User, db: UserDb) -> TaskOut:
+    return tasks.complete_task(db, user.id, task_id)
+
+
+@router.post("/tasks/{task_id}/reopen")
+def reopen_task(task_id: UUID, user: User, db: UserDb) -> TaskOut:
+    return tasks.reopen_task(db, user.id, task_id)
+
+
+@router.get("/calendar")
+def calendar(
+    user: User,
+    db: UserDb,
+    start: date,
+    end: date,
+    country: Country | None = None,
+    university_id: UUID | None = None,
+    application_id: UUID | None = None,
+    category: Category | None = None,
+) -> list[CalendarItem]:
+    if end < start or (end - start).days > MAX_RANGE_DAYS:
+        raise api_error(422, "bad_range", "Ask for a range of up to about a year.")
+    return planner.calendar_items(
+        db, user.id, start, end, country=country, university_id=university_id,
+        application_id=application_id, category=category,
+    )
+
+
+@router.get("/calendar/reminders")
+def reminders(user: User, db: UserDb) -> list[Reminder]:
+    return tasks.due_reminders(db, user.id, datetime.now(timezone.utc))
+
+
+@router.get("/planner/summary")
+def summary(request: Request, user: User, db: UserDb) -> Summary:
+    return planner.summary(db, user.id, facts_for(request, db, user), date.today())
+

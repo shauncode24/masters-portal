@@ -1,8 +1,6 @@
 // Screens built in later phases. Each has an empty state, so navigation works now.
 import {
-  CalendarDays,
   Compass,
-  GraduationCap,
   IdCard,
   MessageSquare,
   Wallet,
@@ -11,8 +9,6 @@ import {
 import { Link } from 'react-router'
 import { PageHeader } from '../components/layout'
 import { buttonClass, EmptyState } from '../components/ui'
-import { countryName } from '../lib/countries'
-import { useAccount } from '../lib/me'
 
 function Soon({
   page,
@@ -32,23 +28,6 @@ function Soon({
         {children}
       </EmptyState>
     </>
-  )
-}
-
-export function Universities() {
-  const country = countryName(useAccount().preferences.country)
-  return (
-    <Soon page="Universities" icon={GraduationCap} title={`No universities for ${country} yet`}>
-      Adding programmes and tracking applications comes in the next part of the build.
-    </Soon>
-  )
-}
-
-export function Calendar() {
-  return (
-    <Soon page="Calendar" icon={CalendarDays} title="Nothing scheduled">
-      Deadlines and tasks arrive with the application tracker.
-    </Soon>
   )
 }
 

@@ -98,6 +98,7 @@ beforeEach(() => {
     const type = request.headers.get('Content-Type') ?? ''
     const body = request.method === 'GET' ? '' : await request.clone().text()
     sent.push({ method: request.method, path, type, body })
+    if (path === '/api/calendar/reminders') return Response.json([])
     return Response.json(path === '/api/me' ? me : empty)
   })
 })

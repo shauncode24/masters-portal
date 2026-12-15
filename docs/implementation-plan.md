@@ -48,16 +48,18 @@ Each phase ships to the live site and ends at a gate. Tick tasks as they are don
 
 ## Phase 3: universities, applications, calendar (spec §8, §9)
 
-- [ ] University, programme and requirement records; search and filters
-- [ ] Sources, verification dates, recheck flags
-- [ ] Comparison and eligibility labels
-- [ ] Application pipeline, status history, offers
-- [ ] Missing-document check
-- [ ] Tasks, recurrence, dependencies, backward timelines
-- [ ] Month, week, agenda; filters; reminders with timezones
-- [ ] Dashboard and global search
+- [x] University, programme and requirement records; search and filters
+- [x] Sources, verification dates, recheck flags
+- [x] Comparison and eligibility labels
+- [x] Application pipeline, status history, offers
+- [x] Missing-document check
+- [x] Tasks, recurrence, dependencies, backward timelines
+- [x] Month, week, agenda; filters; reminders with timezones
+- [x] Dashboard and global search
 
 **Gate:** the owner's real shortlist and deadlines are tracked end to end.
+
+**Gate status:** built and tested locally with invented data. Waiting for the owner to enter the real shortlist.
 
 ## Phase 4: finance (spec §10)
 

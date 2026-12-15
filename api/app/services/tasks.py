@@ -1,0 +1,286 @@
+"""Tasks: recurrence, dependencies, reminders and backward timelines."""
+
+import calendar
+from datetime import date, datetime, time, timedelta
+from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from ..db import Conn
+from ..errors import api_error
+from ..schemas_planner import Reminder, TaskIn, TaskOut
+from .profile import insert_row, update_row
+
+# Reminders for a task without a time count from this hour.
+DEFAULT_HOUR = time(9, 0)
+
+# Steps counted back from the deadline: (days before, title, category, template key).
+TIMELINE = [
+    (60, "Confirm requirements against the official page", "application", "confirm"),
+    (49, "Ask recommenders for letters", "lor", "lor"),
+    (35, "Draft the statement of purpose", "document", "sop"),
+    (21, "Attach every required document", "document", "documents"),
+    (14, "Final review of the whole application", "application", "review"),
+    (7, "Pay the application fee", "fee", "fee"),
+    (0, "Submit the application", "application", "deadline"),
+]
+# Each step waits for the one before it that matters.
+TIMELINE_CHAIN = {"review": "documents", "fee": "review", "deadline": "fee"}
+
+
+def valid_timezone(name: str) -> str:
+    try:
+        ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise api_error(422, "bad_timezone", "That time zone is not known.") from None
+    return name
+
+
+def next_date(current: date, recurrence: str) -> date:
+    if recurrence == "daily":
+        return current + timedelta(days=1)
+    if recurrence == "weekly":
+        return current + timedelta(days=7)
+    year, month = (current.year + (current.month // 12), current.month % 12 + 1)
+    return date(year, month, min(current.day, calendar.monthrange(year, month)[1]))
+
+
+# Reading ------------------------------------------------------------------------------
+
+
+def list_tasks(
+    conn: Conn, user_id: UUID, task_id: UUID | None = None, application_id: UUID | None = None
+) -> list[TaskOut]:
+    rows = conn.execute(
+        """
+        select t.*, u.name || ' · ' || p.name as programme
+        from app.task t
+        left join app.application a on a.id = t.application_id
+        left join app.programme p on p.id = a.programme_id
+        left join app.university u on u.id = p.university_id
+        where t.user_id = %s and (%s::uuid is null or t.id = %s)
+          and (%s::uuid is null or t.application_id = %s)
+        order by t.done, t.due_date, t.due_time nulls last, t.created_at
+        """,
+        [user_id, task_id, task_id, application_id, application_id],
+    ).fetchall()
+    links = conn.execute(
+        "select d.task_id, d.depends_on_id, w.title, w.done from app.task_dependency d "
+        "join app.task w on w.id = d.depends_on_id where d.user_id = %s",
+        [user_id],
+    ).fetchall()
+    out = []
+    for r in rows:
+        mine = [link for link in links if link["task_id"] == r["id"]]
+        out.append(
+            TaskOut(
+                **{k: r[k] for k in TaskOut.model_fields if k in r and k not in ("depends_on", "blocked_by")},
+                depends_on=[link["depends_on_id"] for link in mine],
+                blocked_by=[link["title"] for link in mine if not link["done"]],
+            )
+        )
+    return out
+
+
+def get_task(conn: Conn, user_id: UUID, task_id: UUID) -> TaskOut:
+    found = list_tasks(conn, user_id, task_id=task_id)
+    if not found:
+        raise api_error(404, "task_not_found", "That task no longer exists.")
+    return found[0]
+
+
+# Writing ------------------------------------------------------------------------------
+
+
+def _check_application(conn: Conn, user_id: UUID, application_id: UUID | None) -> None:
+    if application_id and not conn.execute(
+        "select 1 from app.application where id = %s and user_id = %s", [application_id, user_id]
+    ).fetchone():
+        raise api_error(404, "application_not_found", "That application no longer exists.")
+
+
+def _set_dependencies(conn: Conn, user_id: UUID, task_id: UUID, depends_on: list[UUID]) -> None:
+    wanted = set(depends_on)
+    if task_id in wanted:
+        raise api_error(422, "bad_dependency", "A task cannot wait for itself.")
+    if wanted:
+        found = conn.execute(
+            "select id from app.task where user_id = %s and id = any(%s)", [user_id, list(wanted)]
+        ).fetchall()
+        if len(found) != len(wanted):
+            raise api_error(404, "task_not_found", "A task you depend on no longer exists.")
+        # Following the chain from each one must never come back to this task.
+        pending, seen = list(wanted), set()
+        while pending:
+            current = pending.pop()
+            if current in seen:
+                continue
+            seen.add(current)
+            for row in conn.execute(
+                "select depends_on_id from app.task_dependency where task_id = %s", [current]
+            ).fetchall():
+                if row["depends_on_id"] == task_id:
+                    raise api_error(422, "dependency_loop", "Those tasks would wait for each other.")
+                pending.append(row["depends_on_id"])
+    conn.execute("delete from app.task_dependency where task_id = %s and user_id = %s", [task_id, user_id])
+    for dep in wanted:
+        insert_row(conn, "task_dependency", {"user_id": user_id, "task_id": task_id, "depends_on_id": dep})
+
+
+def create_task(conn: Conn, user_id: UUID, data: TaskIn, template_key: str | None = None) -> TaskOut:
+    if not data.title or not data.due_date:
+        raise api_error(422, "task_incomplete", "A task needs a title and a date.")
+    _check_application(conn, user_id, data.application_id)
+    values = {
+        "user_id": user_id,
+        "application_id": data.application_id,
+        "title": data.title,
+        "notes": data.notes,
+        "due_date": data.due_date,
+        "due_time": data.due_time,
+        "timezone": valid_timezone(data.timezone or "UTC"),
+        "remind_minutes": data.remind_minutes,
+        "priority": data.priority or "normal",
+        "category": data.category or "other",
+        "recurrence": data.recurrence or "none",
+        "recurrence_until": data.recurrence_until,
+        "template_key": template_key,
+    }
+    row = insert_row(conn, "task", values)
+    _set_dependencies(conn, user_id, row["id"], data.depends_on or [])
+    return get_task(conn, user_id, row["id"])
+
+
+def update_task(conn: Conn, user_id: UUID, task_id: UUID, data: TaskIn) -> TaskOut:
+    current = get_task(conn, user_id, task_id)
+    changed = data.model_fields_set
+    values = {}
+    for name in (
+        "title", "notes", "due_date", "due_time", "remind_minutes", "priority", "category",
+        "recurrence", "recurrence_until", "application_id",
+    ):
+        if name in changed:
+            value = getattr(data, name)
+            if value is None and name in ("title", "due_date", "priority", "category", "recurrence"):
+                raise api_error(422, "task_incomplete", f"{name.replace('_', ' ').capitalize()} cannot be empty.")
+            values[name] = value
+    if "timezone" in changed:
+        values["timezone"] = valid_timezone(data.timezone or "UTC")
+    if "application_id" in values:
+        _check_application(conn, user_id, values["application_id"])
+    update_row(conn, "task", task_id, user_id, values)
+    if "depends_on" in changed:
+        _set_dependencies(conn, user_id, task_id, data.depends_on or [])
+    del current
+    return get_task(conn, user_id, task_id)
+
+
+def delete_task(conn: Conn, user_id: UUID, task_id: UUID) -> None:
+    deleted = conn.execute(
+        "delete from app.task where id = %s and user_id = %s returning id", [task_id, user_id]
+    ).fetchone()
+    if not deleted:
+        raise api_error(404, "task_not_found", "That task no longer exists.")
+
+
+def complete_task(conn: Conn, user_id: UUID, task_id: UUID) -> TaskOut:
+    task = get_task(conn, user_id, task_id)
+    if task.blocked_by:
+        raise api_error(
+            409, "task_blocked", "Finish this first: " + "; ".join(task.blocked_by) + "."
+        )
+    if task.done:
+        return task
+    conn.execute(
+        "update app.task set done = true, done_at = now() where id = %s and user_id = %s",
+        [task_id, user_id],
+    )
+    if task.recurrence != "none":
+        following = next_date(task.due_date, task.recurrence)
+        if task.recurrence_until is None or following <= task.recurrence_until:
+            insert_row(
+                conn,
+                "task",
+                {
+                    "user_id": user_id, "application_id": task.application_id, "title": task.title,
+                    "notes": task.notes, "due_date": following, "due_time": task.due_time,
+                    "timezone": task.timezone, "remind_minutes": task.remind_minutes,
+                    "priority": task.priority, "category": task.category,
+                    "recurrence": task.recurrence, "recurrence_until": task.recurrence_until,
+                },
+            )
+    return get_task(conn, user_id, task_id)
+
+
+def reopen_task(conn: Conn, user_id: UUID, task_id: UUID) -> TaskOut:
+    get_task(conn, user_id, task_id)
+    conn.execute(
+        "update app.task set done = false, done_at = null where id = %s and user_id = %s",
+        [task_id, user_id],
+    )
+    return get_task(conn, user_id, task_id)
+
+
+def make_timeline(
+    conn: Conn, user_id: UUID, application_id: UUID, deadline: date, today: date, full: bool,
+) -> tuple[int, int]:
+    """Tasks counted back from the deadline. Steps that already passed, or exist, are skipped."""
+    made: dict[str, UUID] = {}
+    created = skipped = 0
+    for days, title, category, key in TIMELINE:
+        if not full and key != "deadline":
+            continue
+        due = deadline - timedelta(days=days)
+        existing = conn.execute(
+            "select id from app.task where application_id = %s and template_key = %s",
+            [application_id, key],
+        ).fetchone()
+        if existing:
+            made[key] = existing["id"]
+            skipped += 1
+            continue
+        if due < today and key != "deadline":
+            skipped += 1
+            continue
+        row = insert_row(
+            conn,
+            "task",
+            {
+                "user_id": user_id, "application_id": application_id,
+                "title": title,
+                "due_date": due, "category": category, "template_key": key,
+                "priority": "high" if key in ("deadline", "fee") else "normal",
+            },
+        )
+        made[key] = row["id"]
+        created += 1
+        needs = TIMELINE_CHAIN.get(key) if full else None
+        if needs and needs in made:
+            insert_row(conn, "task_dependency", {"user_id": user_id, "task_id": row["id"], "depends_on_id": made[needs]})
+    return created, skipped
+
+
+# Reminders ----------------------------------------------------------------------------
+
+
+def due_reminders(conn: Conn, user_id: UUID, now: datetime) -> list[Reminder]:
+    """Open tasks whose reminder time has come and whose due moment has not passed."""
+    out = []
+    rows = conn.execute(
+        "select id, title, due_date, due_time, timezone, remind_minutes from app.task "
+        "where user_id = %s and not done and remind_minutes is not null "
+        "and due_date between %s and %s order by due_date, due_time nulls last",
+        [user_id, now.date() - timedelta(days=2), now.date() + timedelta(days=70)],
+    ).fetchall()
+    for r in rows:
+        zone = ZoneInfo(r["timezone"])
+        due = datetime.combine(r["due_date"], r["due_time"] or DEFAULT_HOUR, zone)
+        end = due if r["due_time"] else datetime.combine(r["due_date"], time(23, 59), zone)
+        remind_at = due - timedelta(minutes=r["remind_minutes"])
+        if remind_at <= now < end:
+            out.append(
+                Reminder(
+                    task_id=r["id"], title=r["title"], due_date=r["due_date"],
+                    due_time=r["due_time"], timezone=r["timezone"], remind_at=remind_at,
+                )
+            )
+    return out

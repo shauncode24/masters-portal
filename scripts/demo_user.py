@@ -12,6 +12,7 @@ user and builds it afresh. Sign in with the email and password printed at the en
 
 import io
 import sys
+from datetime import date, timedelta
 from decimal import Decimal
 
 import httpx
@@ -80,6 +81,50 @@ def page(title: str, lines: list[str]) -> bytes:
     out = io.BytesIO()
     image.save(out, "PNG")
     return out.getvalue()
+
+
+# University, stage, intake deadline in days from today, yearly tuition, requirements. Invented figures:
+# check the real ones on each official page before relying on them.
+PROGRAMMES = [
+    ("University of Illinois Urbana-Champaign", "Master of Computer Science", "preparing", 31, 24300),
+    ("Georgia Institute of Technology", "MS Computer Science", "preparing", 48, 31370),
+    ("Arizona State University", "MS Computer Science", "submitted", 31, 33900),
+    ("University of Texas at Dallas", "MS Computer Science", "shortlisted", 76, 17600),
+]
+REQUIREMENTS = [
+    {"kind": "cgpa", "label": "Minimum CGPA 8.0", "min_value": "8"},
+    {"kind": "test", "label": "IELTS overall 6.5", "test_name": "IELTS", "min_value": "6.5"},
+    {"kind": "test", "label": "GRE total 310", "test_name": "GRE", "min_value": "310"},
+    {"kind": "document", "label": "Statement of purpose", "document_slot": "sop"},
+    {"kind": "document", "label": "Recommendation letters", "document_slot": "lor"},
+    {"kind": "document", "label": "Semester marksheets", "document_slot": "transcripts"},
+    {"kind": "document", "label": "Passport copy", "document_slot": "passport"},
+    {"kind": "other", "label": "Resume", "source_kind": "third_party"},
+]
+
+
+def planner(call) -> None:
+    """Programmes with requirements and tasks, so the tracker and calendar have something to show."""
+    today = date.today()
+    for index, (university, name, stage, days, tuition) in enumerate(PROGRAMMES):
+        programme = call("POST", "/programmes", json={
+            "university_name": university, "country": "us", "name": name, "degree": "MS",
+            "discipline": "Computer Science", "duration_months": 24, "language": "English",
+            "intake_term": "fall", "intake_year": 2027, "tuition_amount": tuition,
+            "tuition_currency": "USD", "route": "direct",
+            "deadline": str(today + timedelta(days=days)), "official_url": "https://example.com/program",
+        })
+        count = 8 if index < 2 else 6 if index == 2 else 7
+        for requirement in REQUIREMENTS[:count]:
+            programme = call("POST", f"/programmes/{programme['id']}/requirements", json=requirement)
+        if stage != "interested":
+            call("PATCH", f"/applications/{programme['application_id']}", json={"status": stage})
+        if stage == "preparing":
+            call("POST", f"/applications/{programme['application_id']}/timeline", json={})
+    call("POST", "/tasks", json={
+        "title": "Book the IELTS retake", "due_date": str(today + timedelta(days=9)), "category": "test",
+        "priority": "high", "remind_minutes": 1440, "timezone": "Asia/Kolkata",
+    })
 
 
 def main() -> None:
@@ -263,6 +308,8 @@ def fill(api: httpx.Client) -> None:
                         ("passport", "Passport"), ("other", "Birth certificate")]:
         upload(slot, title, ["Sample only"], f"{slot}.png")
     upload("lor", "Recommendation letter 2", ["Sample only"], "lor-2.png")
+
+    planner(call)
 
     done = call("GET", "/profile")
     print("Sections:", ", ".join(f"{s['key']}={s['status']}" for s in done["sections"]))

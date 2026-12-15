@@ -22,6 +22,7 @@ import { supabase } from '../lib/supabase'
 import { useWide } from '../lib/useWide'
 import { CountryToggle } from './CountryToggle'
 import { InstallHint } from './InstallHint'
+import { Reminders } from './Reminders'
 import { ThemeToggle } from './ThemeToggle'
 
 interface Destination {
@@ -279,13 +280,18 @@ export function AppShell() {
       </header>
 
       {/* Bottom padding keeps content clear of the phone tab bar. */}
-      {/* The dashboard and the profile use the full width, with a small margin at each end. */}
+      {/* The dashboard, profile, universities and calendar use the full width, with a small margin at each end. */}
       <main
         className={`mx-auto px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10 ${
-          pathname === '/' ? 'space-y-6 lg:px-5' : pathname.startsWith('/profile') ? 'space-y-3 lg:px-5' : 'max-w-6xl space-y-6 lg:px-8'
+          pathname === '/' || pathname.startsWith('/universities') || pathname.startsWith('/calendar')
+            ? 'space-y-6 lg:px-5'
+            : pathname.startsWith('/profile')
+              ? 'space-y-3 lg:px-5'
+              : 'max-w-6xl space-y-6 lg:px-8'
         }`}
       >
         <InstallHint />
+        <Reminders />
         <Outlet />
       </main>
 
