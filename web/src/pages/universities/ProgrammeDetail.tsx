@@ -5,7 +5,7 @@ import { Select, TextArea } from '../../components/form'
 import { headButton, PageHead, Pill } from '../../components/layout'
 import { EligibilityBar, StatusPill, VerdictLabel } from '../../components/planner'
 import { TaskSheet } from '../../components/TaskSheet'
-import { Button, ErrorState, Field, Loading, Notice } from '../../components/ui'
+import { Button, ErrorState, Field, Loading, Notice, UrlField } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import { termName } from '../../lib/countries'
 import { asInput } from '../../lib/profile'
@@ -125,7 +125,7 @@ function RequirementForm({ p, onDone }: { p: Detail; onDone: () => void }) {
           {DOCUMENTS.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
         </Select>
       )}
-      <Field label="Source link" type="url" inputMode="url" {...field('source_url')} />
+      <UrlField label="Source link" {...field('source_url')} />
       <Select label="Source type" {...field('source_kind')}>
         <option value="official">Official page</option>
         <option value="third_party">Third party</option>
@@ -163,7 +163,7 @@ function Requirements({ p }: { p: Detail }) {
         </button>
       }
     >
-      {p.recheck && <Notice tone="danger">Flagged: confirm these on the official page. Passed requirements show as “needs verification” until you clear the flag.</Notice>}
+      {p.recheck && <Notice tone="danger" persistent>Flagged: confirm these on the official page. Passed requirements show as “needs verification” until you clear the flag.</Notice>}
       {p.requirements.length ? (
         <ul className="divide-y divide-border border-y border-border">
           {p.requirements.map((r) => (
@@ -399,7 +399,7 @@ function ApplicationDetails({ p }: { p: Detail }) {
           save.mutate(draft)
         }}
       >
-        <Field label="Portal link" type="url" inputMode="url" {...field('portal_url')} />
+        <UrlField label="Portal link" {...field('portal_url')} />
         <Field label="Application ID" {...field('reference')} />
         <Field label="Application fee" type="number" min={0} step="any" inputMode="decimal" {...field('fee_amount')} />
         <Select label="Fee currency" {...field('fee_currency')}>

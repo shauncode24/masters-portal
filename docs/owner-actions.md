@@ -60,3 +60,7 @@ The free database keeps no backups of its own, so these matter.
 ## Decisions waiting for you
 
 - [ ] Should other users get AI features? (Suggested: off unless you enable them.)
+
+- **Email verification is off (sign-up signs in at once).** Local: restart Supabase (`npx supabase@3.6.0 stop` then `npx supabase@3.6.0 start`, or just stop it and run `.\run`) to apply `enable_confirmations = false`. Hosted project: Authentication > Providers > Email > turn off "Confirm email". Turn it back on before opening sign-up to the public.
+
+- **Rebuild the API for the new experience fields.** Stop `.\run` (Ctrl+C) and run `.\run` again so the API image has `employment_type` and `readme`; the migration is already applied to the local database (`npx supabase@3.6.0 migration up` on any other database).

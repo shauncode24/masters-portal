@@ -130,12 +130,16 @@ class ApsIn(Input):
 class ExperienceIn(Input):
     kind: ExperienceKind
     title: Text
+    # Only for work experience.
+    employment_type: Literal["job", "internship"] | None = None
     organisation: Text | None = None
     role: Text | None = None
     start_date: date | None = None
     end_date: date | None = None
     description: LongText | None = None
     outcomes: LongText | None = None
+    # The text of a project's README, if kept.
+    readme: LongText | None = None
     # Only web addresses: these are shown as links.
     links: Annotated[
         list[Annotated[str, Field(max_length=500, pattern=r"^https?://\S+$")]], Field(max_length=10)
@@ -256,12 +260,14 @@ class ExperienceOut(BaseModel):
     id: UUID
     kind: ExperienceKind
     title: str
+    employment_type: Literal["job", "internship"] | None
     organisation: str | None
     role: str | None
     start_date: date | None
     end_date: date | None
     description: str | None
     outcomes: str | None
+    readme: str | None
     links: list[str]
 
 

@@ -58,9 +58,128 @@ export async function call<T>(request: Promise<Result<T>>): Promise<T> {
   throw new ApiError(
     result.response.status,
     known?.code ?? 'error',
-    known?.message ??
-      (result.response.status === 422
-        ? 'Check the values you entered.'
-        : 'Something went wrong. Try again.'),
+    known?.message ?? fallbackMessage(result.response.status, detail),
   )
+}
+
+/** Names the person would use for the fields the API validates. */
+const FIELD_NAMES: Record<string, string> = {
+  legal_name: 'Legal name',
+  preferred_name: 'Preferred name',
+  date_of_birth: 'Date of birth',
+  contact_email: 'Email',
+  residence_country: 'Country of residence',
+  passport_number: 'Passport number',
+  passport_issue_date: 'Passport issue date',
+  passport_expiry_date: 'Passport expiry date',
+  end_year: 'Year',
+  start_year: 'Start year',
+  printed_percentage: 'Printed percentage',
+  printed_gpa: 'Printed SGPI',
+  printed_cgpa: 'Printed CGPA',
+  total_semesters: 'Number of semesters',
+  best_n: 'Number of subjects that count',
+  test_date: 'Test date',
+  expiry_date: 'Expiry date',
+  score: 'Score',
+  certificate_number: 'Certificate number',
+  applied_on: 'Applied on',
+  issued_on: 'Issued on',
+  title: 'Name',
+  organisation: 'Organisation',
+  role: 'Role',
+  employment_type: 'Type',
+  start_date: 'From date',
+  end_date: 'To date',
+  description: 'Description',
+  outcomes: 'Outcomes',
+  readme: 'README',
+  links: 'Link',
+  study_field: 'Field of study',
+  budget_amount: 'Budget',
+  budget_currency: 'Currency',
+  display_name: 'Name',
+}
+
+const humanise = (name: string) => {
+  const spaced = name.replace(/_/g, ' ')
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
+}
+
+interface Problem {
+  loc?: (string | number)[]
+  type?: string
+  msg?: string
+  ctx?: Record<string, unknown>
+}
+
+/** One validation problem from the API, said the way a person would say it. */
+function describeProblem(problem: Problem): string {
+  const field = [...(problem.loc ?? [])].reverse().find((part) => typeof part === 'string' && part !== 'body')
+  const named = typeof field === 'string' ? (FIELD_NAMES[field] ?? humanise(field)) : 'A value'
+  const ctx = problem.ctx ?? {}
+  switch (problem.type) {
+    case 'missing':
+    case 'string_too_short':
+      return `${named} is required.`
+    case 'string_too_long':
+      return `${named} is too long (at most ${ctx.max_length} characters).`
+    case 'string_pattern_mismatch':
+      return field === 'links'
+        ? 'The link is not a web address. Use something like https://github.com/you/project.'
+        : `${named} is not in the expected form.`
+    case 'date_parsing':
+    case 'date_from_datetime_parsing':
+    case 'date_type':
+      return `${named} is not a valid date. Pick it from the calendar or type it as day-month-year.`
+    case 'int_parsing':
+    case 'int_from_float':
+    case 'decimal_parsing':
+    case 'decimal_type':
+    case 'float_parsing':
+      return `${named} must be a number.`
+    case 'greater_than_equal':
+    case 'greater_than':
+      return `${named} must be at least ${ctx.ge ?? ctx.gt}.`
+    case 'less_than_equal':
+    case 'less_than':
+      return `${named} must be at most ${ctx.le ?? ctx.lt}.`
+    case 'literal_error':
+    case 'enum':
+      return `${named}: choose one of the options.`
+    case 'too_long':
+      return `${named} has too many entries (at most ${ctx.max_length}).`
+    case 'extra_forbidden':
+      return 'This page and the server are out of step. Reload the page and try again.'
+    default:
+      return problem.msg ? `${named}: ${problem.msg}` : `${named} is not valid.`
+  }
+}
+
+/** For an error the API gave no message for, from its status or its validation details. */
+function fallbackMessage(status: number, detail: unknown): string {
+  if (status === 422 && Array.isArray(detail) && detail.length > 0) {
+    const messages = [...new Set((detail as Problem[]).slice(0, 3).map(describeProblem))]
+    return messages.join(' ')
+  }
+  switch (status) {
+    case 400:
+      return 'The server could not understand that request. Reload the page and try again.'
+    case 403:
+      return 'You do not have access to that.'
+    case 404:
+      return 'That item no longer exists. Reload the page to see what is there now.'
+    case 409:
+      return 'That clashes with something already saved. Reload the page and check.'
+    case 413:
+      return 'That file is too large. The limit is 20 MB per file.'
+    case 422:
+      return 'Some of the values are not valid. Check each field and try again.'
+    case 429:
+      return 'Too many attempts. Wait a minute and try again.'
+    default:
+      return status >= 500
+        ? 'The server had a problem, not you. Try again in a moment.'
+        : 'Something went wrong. Try again.'
+  }
 }

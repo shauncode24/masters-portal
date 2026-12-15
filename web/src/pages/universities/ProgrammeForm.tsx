@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Select, TextArea } from '../../components/form'
 import { headButton, PageHead } from '../../components/layout'
-import { Button, Field, Notice, ErrorState, Loading } from '../../components/ui'
+import { Button, Field, Notice, ErrorState, Loading, UrlField } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import { COUNTRIES, TERMS, termName } from '../../lib/countries'
 import { useAccount } from '../../lib/me'
@@ -119,7 +119,7 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
             {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
           </Select>
           <Field label="City" {...field('city')} />
-          <Field label="Website" type="url" inputMode="url" {...field('website')} />
+          <UrlField label="Website" {...field('website')} />
         </Section>
 
         <Section title="Programme">
@@ -160,7 +160,7 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
           <span />
           <Field label="Applications open" type="date" {...field('opens_on')} />
           <Field label="Deadline" type="date" {...field('deadline')} />
-          <div className="sm:col-span-2"><Field label="Official page" type="url" inputMode="url" {...field('official_url')} /></div>
+          <div className="sm:col-span-2"><UrlField label="Official page" {...field('official_url')} /></div>
           <div className="sm:col-span-2"><TextArea label="Notes" {...field('notes')} /></div>
         </Section>
       </div>

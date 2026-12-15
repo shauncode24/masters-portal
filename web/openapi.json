@@ -5952,6 +5952,21 @@
             "maxLength": 200,
             "title": "Title"
           },
+          "employment_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "job",
+                  "internship"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employment Type"
+          },
           "organisation": {
             "anyOf": [
               {
@@ -6023,6 +6038,18 @@
               }
             ],
             "title": "Outcomes"
+          },
+          "readme": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readme"
           },
           "links": {
             "items": {
@@ -6063,6 +6090,21 @@
             "type": "string",
             "title": "Title"
           },
+          "employment_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "job",
+                  "internship"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employment Type"
+          },
           "organisation": {
             "anyOf": [
               {
@@ -6131,6 +6173,17 @@
             ],
             "title": "Outcomes"
           },
+          "readme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readme"
+          },
           "links": {
             "items": {
               "type": "string"
@@ -6144,12 +6197,14 @@
           "id",
           "kind",
           "title",
+          "employment_type",
           "organisation",
           "role",
           "start_date",
           "end_date",
           "description",
           "outcomes",
+          "readme",
           "links"
         ],
         "title": "ExperienceOut"

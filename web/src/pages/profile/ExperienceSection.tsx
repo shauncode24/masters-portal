@@ -2,6 +2,7 @@
 import { ExternalLink, GitBranch } from 'lucide-react'
 import { useState } from 'react'
 import { Documents } from '../../components/profile/Documents'
+import { normalizeUrl } from '../../lib/url'
 import { Form, useDraft } from '../../components/form'
 import { AddButton, Panel, RowField, RowText } from '../../components/rows'
 import { Button } from '../../components/ui'
@@ -50,7 +51,7 @@ function Editor({
     asInput({
       ...form.draft,
       kind,
-      links: form.draft.links.split(/\s+/).filter(Boolean),
+      links: form.draft.links.split(/\s+/).filter(Boolean).map((link) => normalizeUrl(link) ?? link),
     })
   const save = useProfileChange(() =>
     call(
@@ -124,7 +125,7 @@ function Editor({
           {field('end_date', 'To', { type: 'date' })}
           {area('description', 'What you did')}
           {area('outcomes', 'Outcomes')}
-          {area('links', 'Links', 'One per line, starting with https://')}
+          {area('links', 'Links', 'One per line, such as github.com/you/project')}
         </div>
       </Form>
       {item && <Documents profile={profile} slot={`experience:${item.id}`} title="Attachments" />}

@@ -1,6 +1,15 @@
 // Small shared building blocks. Colours come only from theme.css classes.
 import { CircleAlert, CircleCheck, LoaderCircle, type LucideIcon } from 'lucide-react'
-import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useState,
+  type ButtonHTMLAttributes,
+  type ChangeEvent,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from 'react'
+import { normalizeUrl } from '../lib/url'
 
 const buttonStyles = {
   primary: 'bg-accent text-on-accent shadow-card',
@@ -66,6 +75,45 @@ export function Field({
   )
 }
 
+/**
+ * A web address field that takes it as people type it ("example.com", "www.example.com/a") and
+ * writes the full https:// form when the field is left.
+ */
+export function UrlField({
+  value,
+  onChange,
+  onBlur,
+  hint,
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string; hint?: string }) {
+  const typed = String(value ?? '')
+  const invalid = typed.trim() !== '' && normalizeUrl(typed) === null
+  return (
+    <Field
+      {...props}
+      type="text"
+      inputMode="url"
+      autoCapitalize="none"
+      spellCheck={false}
+      value={value}
+      aria-invalid={invalid || undefined}
+      hint={
+        invalid
+          ? 'This does not look like a web address. Try example.com or https://example.com/page.'
+          : hint
+      }
+      onChange={onChange}
+      onBlur={(event) => {
+        const full = normalizeUrl(event.target.value)
+        if (full && full !== event.target.value) {
+          onChange?.({ target: { value: full } } as ChangeEvent<HTMLInputElement>)
+        }
+        onBlur?.(event)
+      }}
+    />
+  )
+}
+
 export function Card({
   title,
   children,
@@ -85,8 +133,38 @@ export function Card({
   )
 }
 
-/** Status is carried by the icon and the words, not by colour alone. */
-export function Notice({ tone, children }: { tone: 'success' | 'danger'; children: ReactNode }) {
+/**
+ * Status is carried by the icon and the words, not by colour alone.
+ * An error goes away as soon as the person changes something on the page (types, picks an
+ * option, chooses a file), because it was about what they had entered before. `persistent`
+ * keeps a warning that is a fact about the data, not about an attempt.
+ */
+export function Notice({
+  tone,
+  persistent,
+  children,
+}: {
+  tone: 'success' | 'danger'
+  persistent?: boolean
+  children: ReactNode
+}) {
+  const [hidden, setHidden] = useState(false)
+  useEffect(() => {
+    if (tone !== 'danger' || persistent) return
+    const edit = (event: Event) => {
+      // A click only counts when it picks something, not when it presses a button.
+      const target = event.target as Element | null
+      if (event.type === 'click' && !target?.closest?.('[role="option"], [aria-pressed]')) return
+      setHidden(true)
+    }
+    const events = ['input', 'change', 'click'] as const
+    for (const name of events) document.addEventListener(name, edit, true)
+    return () => {
+      for (const name of events) document.removeEventListener(name, edit, true)
+    }
+  }, [tone, persistent])
+  if (hidden) return null
+
   const Icon = tone === 'success' ? CircleCheck : CircleAlert
   return (
     <p role={tone === 'danger' ? 'alert' : 'status'} className="flex items-start gap-2 text-sm">

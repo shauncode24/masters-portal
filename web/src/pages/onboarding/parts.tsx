@@ -1,7 +1,8 @@
 // The pieces of the setup wizard: the frame with its footer, the upload box and the fields.
 // Colours come only from theme.css classes.
-import { Camera, FileText, LoaderCircle, Upload } from 'lucide-react'
+import { Camera, Check, ChevronDown, FileText, LoaderCircle, Upload, X } from 'lucide-react'
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -11,10 +12,9 @@ import {
   type InputHTMLAttributes,
   type KeyboardEvent,
   type ReactNode,
-  type SelectHTMLAttributes,
 } from 'react'
 import { Notice } from '../../components/ui'
-import { uploadDocument, useProfileChange, type Profile, type RecordType } from '../../lib/profile'
+import { fileProblem, uploadDocument, useProfileChange, type Profile, type RecordType } from '../../lib/profile'
 
 const ACCEPT = 'application/pdf,image/*,.heic,.heif'
 
@@ -72,21 +72,23 @@ export function StepFrame({
   return (
     <form
       onSubmit={submit}
+      // Any edit (typing, choosing a file) withdraws the last error.
+      onChange={() => failed && setFailed(null)}
       data-dirty={dirty}
-      className="mx-auto w-full max-w-[506px] px-5 pt-10 pb-16 sm:pt-12"
+      className="mx-auto w-full max-w-[506px] px-5 pt-5 pb-6 sm:pt-6"
     >
-      <p className="text-xs text-text-muted">{eyebrow}</p>
-      <h1 className="mt-1 font-serif text-[30px] leading-tight font-medium tracking-tight">
+      <p className="mb-2 text-xs text-text-muted">{eyebrow}</p>
+      <h1 className="font-serif text-[28px] leading-tight font-medium tracking-tight">
         {title}
       </h1>
-      <p className="mt-3 text-sm leading-relaxed text-text-muted">{note}</p>
-      <div className="mt-6 space-y-6">{children}</div>
+      <p className="mt-1.5 text-[13px] leading-snug text-text-muted">{note}</p>
+      <div className="mt-4 space-y-4">{children}</div>
       {shown && (
         <div className="mt-5">
           <Notice tone="danger">{shown.message}</Notice>
         </div>
       )}
-      <div className="mt-10 flex items-center justify-between gap-3 border-t border-border pt-6">
+      <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
         {nav.first ? (
           <span />
         ) : (
@@ -132,11 +134,17 @@ export function DropZone({
   ensure,
   label,
   hidden,
+  onPick,
+  picked,
 }: {
   profile: Profile
   slot: string | null
   ensure?: () => Promise<string>
   label: string
+  /** Hands the chosen file to the caller instead of uploading it. */
+  onPick?: (file: File) => void
+  /** The file chosen so far, in that mode. */
+  picked?: File | null
   /** Hide the chosen files' lines, when the caller shows them in its own way. */
   hidden?: boolean
 }) {
@@ -153,13 +161,21 @@ export function DropZone({
   const pick = (event: ChangeEvent<HTMLInputElement>) => {
     const chosen = event.target.files?.[0]
     event.target.value = ''
-    if (chosen) add.mutate(chosen)
+    if (chosen) take(chosen)
+  }
+  const [problem, setProblem] = useState<string | null>(null)
+  const take = (chosen: File) => {
+    const wrong = fileProblem(chosen)
+    setProblem(wrong)
+    if (wrong) return
+    if (onPick) onPick(chosen)
+    else add.mutate(chosen)
   }
   const drop = (event: DragEvent) => {
     event.preventDefault()
     setOver(false)
     const chosen = event.dataTransfer.files[0]
-    if (chosen) add.mutate(chosen)
+    if (chosen) take(chosen)
   }
   const press = (event: KeyboardEvent) => {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -199,7 +215,7 @@ export function DropZone({
         }}
         onDragLeave={() => setOver(false)}
         onDrop={drop}
-        className={`flex min-h-[139px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed px-4 py-6 text-center ${
+        className={`flex min-h-[108px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed px-4 py-3 text-center ${
           over ? 'border-accent bg-accent/10' : 'border-border-strong bg-surface'
         }`}
       >
@@ -208,7 +224,7 @@ export function DropZone({
         ) : (
           <Upload aria-hidden className="size-4 text-text-muted" />
         )}
-        <p className="mt-1 text-xs font-medium">{add.isPending ? 'Uploading…' : label}</p>
+        <p className="text-xs font-medium">{add.isPending ? 'Uploading…' : label}</p>
         <p className="text-[10px] text-text-muted">PDF, JPG, PNG or HEIC · up to 20 MB</p>
         <button
           type="button"
@@ -222,10 +238,17 @@ export function DropZone({
           Use phone camera
         </button>
       </div>
-      {add.error && (
+      {(problem || add.error) && (
         <div className="mt-2">
-          <Notice tone="danger">{add.error.message}</Notice>
+          <Notice tone="danger">{problem ?? add.error?.message}</Notice>
         </div>
+      )}
+      {picked && (
+        <p className="mt-2 flex min-w-0 items-center gap-2 text-xs text-text-muted">
+          <FileText aria-hidden className="size-3.5 shrink-0" />
+          <span className="truncate text-text">{picked.name}</span>
+          <span className="shrink-0 text-accent">· ready to add</span>
+        </p>
       )}
       {!hidden &&
         docs.map((doc) => {
@@ -234,7 +257,7 @@ export function DropZone({
             <p
               key={doc.id}
               role={doc.extraction === 'queued' ? 'status' : undefined}
-              className="mt-3 flex min-w-0 items-center gap-2 text-xs text-text-muted"
+              className="mt-2 flex min-w-0 items-center gap-2 text-xs text-text-muted"
             >
               <FileText aria-hidden className="size-3.5 shrink-0" />
               <span className="truncate text-text">{doc.filename}</span>
@@ -321,31 +344,164 @@ export function WField({
         {label}
       </label>
       <input id={id} autoComplete="off" className={wizardControl} {...props} />
-      {note && <div className="min-h-3">{note}</div>}
-    </div>
-  )
-}
-
-export function WSelect({
-  label,
-  className = '',
-  children,
-  ...props
-}: SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
-  const id = useId()
-  return (
-    <div className={`min-w-0 space-y-1.5 ${className}`}>
-      <label htmlFor={id} className="block text-xs text-text-muted">
-        {label}
-      </label>
-      <select id={id} className={wizardControl} {...props}>
-        {children}
-      </select>
+      {note && <div className="empty:hidden">{note}</div>}
     </div>
   )
 }
 
 /** Fields in two columns from small screens up. */
-export function Fields({ children }: { children: ReactNode }) {
-  return <div className="grid gap-x-3.5 gap-y-4 sm:grid-cols-2">{children}</div>
+export function Fields({ children, three }: { children: ReactNode; three?: boolean }) {
+  return (
+    <div className={`grid gap-x-3.5 gap-y-3 ${three ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+      {children}
+    </div>
+  )
+}
+
+export interface Option {
+  value: string
+  label: string
+}
+
+/** A select drawn to match the fields: a button that opens a list of options. */
+export function Dropdown({
+  label,
+  value,
+  options,
+  onChange,
+  placeholder = 'Choose',
+  className = '',
+  hideLabel,
+}: {
+  label: string
+  value: string
+  options: Option[]
+  onChange: (value: string) => void
+  placeholder?: string
+  className?: string
+  hideLabel?: boolean
+}) {
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(0)
+  const box = useRef<HTMLDivElement>(null)
+  const chosen = options.find((o) => o.value === value)
+
+  useEffect(() => {
+    if (!open) return
+    const away = (event: PointerEvent) => !box.current?.contains(event.target as Node) && setOpen(false)
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [open])
+
+  function press(event: KeyboardEvent) {
+    if (event.key === 'Escape') return setOpen(false)
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      if (!open) {
+        setActive(Math.max(0, options.findIndex((o) => o.value === value)))
+        return setOpen(true)
+      }
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      setActive((active + step + options.length) % options.length)
+    } else if ((event.key === 'Enter' || event.key === ' ') && open) {
+      event.preventDefault()
+      onChange(options[active].value)
+      setOpen(false)
+    }
+  }
+
+  return (
+    <div ref={box} className={`relative min-w-0 space-y-1.5 ${className}`}>
+      <span id={`${id}-label`} className={hideLabel ? 'sr-only' : 'block text-xs text-text-muted'}>
+        {label}
+      </span>
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-labelledby={`${id}-label ${id}`}
+        id={id}
+        onClick={() => {
+          setActive(Math.max(0, options.findIndex((o) => o.value === value)))
+          setOpen(!open)
+        }}
+        onKeyDown={press}
+        className={`${wizardControl} flex items-center justify-between gap-2 text-left`}
+      >
+        <span className={`truncate ${chosen ? '' : 'text-text-muted/70'}`}>
+          {chosen?.label ?? placeholder}
+        </span>
+        <ChevronDown aria-hidden className={`size-3.5 shrink-0 text-text-muted ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <ul
+          role="listbox"
+          aria-labelledby={`${id}-label`}
+          className="absolute z-20 mt-1 max-h-60 w-full min-w-40 overflow-auto rounded-md border border-border-strong bg-surface py-1 shadow-card"
+        >
+          {options.map((option, i) => (
+            <li
+              key={option.value}
+              role="option"
+              aria-selected={option.value === value}
+              onPointerEnter={() => setActive(i)}
+              onClick={() => {
+                onChange(option.value)
+                setOpen(false)
+              }}
+              className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-[13px] ${
+                i === active ? 'bg-surface-muted' : ''
+              }`}
+            >
+              <span className="truncate">{option.label}</span>
+              {option.value === value && <Check aria-hidden className="size-3.5 shrink-0 text-accent" />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/** A saved entry in a list, with its details and what can be done to it. */
+export function EntryRow({
+  title,
+  detail,
+  active,
+  onEdit,
+  onRemove,
+}: {
+  title: string
+  detail?: string
+  active?: boolean
+  onEdit?: () => void
+  onRemove: () => void
+}) {
+  return (
+    <li
+      className={`flex items-center gap-3 rounded-lg border bg-surface px-3 py-2 ${
+        active ? 'border-accent' : 'border-border'
+      }`}
+    >
+      <Check aria-hidden className="size-3.5 shrink-0 text-success" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[13px] font-medium">{title}</p>
+        {detail && <p className="truncate text-[11px] text-text-muted">{detail}</p>}
+      </div>
+      {onEdit && (
+        <button type="button" onClick={onEdit} className="text-xs font-medium text-accent">
+          Edit
+        </button>
+      )}
+      <button
+        type="button"
+        aria-label={`Remove ${title}`}
+        onClick={onRemove}
+        className="inline-flex size-7 items-center justify-center rounded-md text-text-muted hover:text-danger"
+      >
+        <X aria-hidden className="size-3.5" />
+      </button>
+    </li>
+  )
 }

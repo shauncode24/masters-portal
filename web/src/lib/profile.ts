@@ -48,7 +48,27 @@ export const text = (value: string | number | null | undefined) =>
 export const twoPlaces = (value: string | null | undefined) =>
   value ? Number(value).toFixed(2) : null
 
+const MAX_BYTES = 20 * 1024 * 1024
+
+/** Why a file cannot be uploaded, said before it is sent; null when it can. */
+export function fileProblem(file: File): string | null {
+  const name = file.name.toLowerCase()
+  const known =
+    file.type === 'application/pdf' ||
+    file.type.startsWith('image/') ||
+    /\.(pdf|jpe?g|png|webp|heic|heif)$/.test(name)
+  if (!known) return `"${file.name}" is not a PDF or an image. Use a PDF, JPG, PNG, WebP or HEIC file.`
+  if (file.size === 0) return `"${file.name}" is empty. Choose the file again.`
+  if (file.size > MAX_BYTES) {
+    const mb = (file.size / (1024 * 1024)).toFixed(1)
+    return `"${file.name}" is ${mb} MB. The limit is 20 MB per file.`
+  }
+  return null
+}
+
 export function uploadDocument(file: File, slot: string, replaces?: string) {
+  const problem = fileProblem(file)
+  if (problem) return Promise.reject(new Error(problem))
   const form = new FormData()
   form.append('file', file)
   form.append('slot', slot)

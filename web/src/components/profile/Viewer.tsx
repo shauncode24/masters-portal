@@ -207,7 +207,7 @@ export function Viewer({
       <div aria-live="polite" className="space-y-2">
         {read.isPending && <Loading label="Reading the area" />}
         {read.error && <Notice tone="danger">{read.error.message}</Notice>}
-        {text === '' && <Notice tone="danger">No text was found there.</Notice>}
+        {text === '' && <Notice tone="danger" persistent>No text was found there.</Notice>}
         {text && (
           <div className="space-y-2 rounded-lg border border-border p-2">
             <p className="whitespace-pre-wrap break-words text-sm">{text}</p>

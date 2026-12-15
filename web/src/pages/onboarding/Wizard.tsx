@@ -77,8 +77,8 @@ function Header({
   const percent = Math.round((index / STEPS.length) * 100)
   return (
     <header className="sticky top-0 z-10 border-b border-border bg-surface">
-      <div className="mx-auto w-full max-w-[854px] px-5 pt-3 pb-3">
-        <div className="mb-2.5 flex items-center justify-between gap-3 text-xs text-text-muted">
+      <div className="mx-auto w-full max-w-[1040px] px-5 pt-2.5 pb-2.5">
+        <div className="mb-2 flex items-center justify-between gap-3 text-xs text-text-muted">
           <p className="flex items-center gap-3">
             <span>
               Step {index + 1} of {STEPS.length} ·{' '}
@@ -92,7 +92,7 @@ function Header({
             {percent}% done
           </span>
         </div>
-        <ol aria-label="Setup steps" className="grid grid-cols-11 gap-1">
+        <ol aria-label="Setup steps" className="grid grid-cols-11 gap-2">
           {STEPS.map((step, i) => {
             const done = i < index
             const current = i === index
@@ -111,7 +111,7 @@ function Header({
                     }`}
                   />
                   <span
-                    className={`mt-2 hidden items-center gap-1 text-[11px] whitespace-nowrap md:flex ${
+                    className={`mt-1.5 hidden items-center gap-1 text-[11px] whitespace-nowrap md:flex ${
                       current ? 'font-semibold text-text' : done ? 'text-accent' : 'text-text-muted'
                     }`}
                   >

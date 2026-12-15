@@ -1,7 +1,7 @@
 // The eleven steps of the setup wizard. Each reads and writes through the same API calls as the
 // profile tabs, so nothing here has a rule of its own.
-import { Check, LoaderCircle, Upload } from 'lucide-react'
-import { useState } from 'react'
+import { Check, LoaderCircle, Plus, Upload } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { useDraft } from '../../components/form'
 import { api, call, type MeUpdate } from '../../lib/api'
 import { COUNTRIES, TERMS, termName } from '../../lib/countries'
@@ -12,20 +12,31 @@ import {
   text,
   useProfileChange,
   type Education,
+  type Experience,
+  uploadDocument,
+  type TestRecord,
   type Level,
   type Profile,
   type Semester,
 } from '../../lib/profile'
-import { useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Notice } from '../../components/ui'
+import { normalizeUrl } from '../../lib/url'
+import {
+  calculateOverall,
+  isCalculated,
+  kindOf,
+  TEST_KINDS,
+} from '../../lib/testScores'
 import {
   DropZone,
+  Dropdown,
+  EntryRow,
   Extracted,
   Fields,
   OrType,
   StepFrame,
   WField,
-  WSelect,
-  wizardControl,
   type Nav,
 } from './parts'
 
@@ -64,7 +75,7 @@ export function PersonalStep({ profile, nav }: StepProps) {
     >
       <DropZone profile={profile} slot="passport" label="Upload passport photo page" />
       <OrType />
-      <div className="space-y-4">
+      <div className="space-y-3">
         {field('legal_name', 'Legal name', { placeholder: 'As in your passport' })}
         <Fields>
           {field('date_of_birth', 'Date of birth', { type: 'date' })}
@@ -283,12 +294,12 @@ export function BachelorStep({ profile, nav }: StepProps) {
               type="button"
               aria-pressed={chosen === n}
               onClick={() => setChosen(chosen === n ? null : n)}
-              className={`flex min-h-[76px] flex-col justify-between rounded-lg border px-3 py-3 text-left ${
+              className={`flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-3 text-center ${
                 started ? 'border-border bg-surface' : 'border-dashed border-border-strong'
               } ${chosen === n ? 'ring-1 ring-accent' : ''}`}
             >
               <span className="text-xs font-medium">Semester {n}</span>
-              <span className="flex items-center gap-1.5 text-[11px] text-text-muted">
+              <span className="flex items-center justify-center gap-1.5 text-[11px] whitespace-nowrap text-text-muted">
                 {reading ? (
                   <span className="inline-flex items-center gap-1.5 text-accent">
                     <LoaderCircle aria-hidden className="size-3 animate-spin" />
@@ -349,48 +360,111 @@ export function SyllabusStep({ profile, nav }: StepProps) {
   )
 }
 
-export function TestsStep({ profile, nav }: StepProps) {
+const TEST_OPTIONS = TEST_KINDS.map((k) => ({ value: k.label, label: k.label }))
+
+/** One attempt at a test, with the parts that test is made of. */
+function TestForm({
+  profile,
+  nav,
+  start,
+  list,
+  onSaved,
+}: StepProps & {
+  start: TestRecord | undefined
+  list: ReactNode
+  /** Called after "Save and add another", to open a blank form. */
+  onSaved: () => void
+}) {
   const queries = useQueryClient()
-  const test = profile.tests[profile.tests.length - 1]
+  const [id, setId] = useState(start?.id)
+  const test = profile.tests.find((t) => t.id === id)
+  const [kindLabel, setKindLabel] = useState<string | null>(
+    start ? kindOf(start.name).label : null,
+  )
+  const kind = TEST_KINDS.find((k) => k.label === kindLabel)
   const form = useDraft({
     name: text(test?.name),
     test_date: text(test?.test_date),
     score: text(test?.score),
+    sections: (test?.sections ?? []).map((x) => ({ name: x.name, score: text(x.score) })),
   })
+  const { draft } = form
+  const calculated = kind && isCalculated(kind)
+  const overall = calculated ? calculateOverall(kind, draft.sections) : draft.score
+  const name = kind ? (kind.name || draft.name).trim() : ''
 
-  /** The attempt being filled in; created the first time something needs it. */
-  async function ensureTest(): Promise<string> {
-    if (test) return test.id
-    const before = new Set(profile.tests.map((t) => t.id))
-    const next = await call(
-      api.POST('/api/profile/tests', {
-        body: asInput({ name: form.draft.name.trim() || 'Test', sections: [] }),
-      }),
-    )
-    queries.setQueryData(profileKey, next)
-    const made = next.tests.find((t) => !before.has(t.id))
-    if (!made) throw new Error('Could not start the test record.')
-    return made.id
+  function choose(label: string) {
+    const next = TEST_KINDS.find((k) => k.label === label)!
+    setKindLabel(label)
+    form.set({
+      name: next.name || (kindOf(draft.name).name ? '' : draft.name),
+      sections: next.sections.map((section) => ({
+        name: section,
+        score: draft.sections.find((x) => x.name === section)?.score ?? '',
+      })),
+    })
   }
+  const setPart = (part: string, score: string) =>
+    form.set({ sections: draft.sections.map((x) => (x.name === part ? { ...x, score } : x)) })
 
-  const save = useProfileChange(async () => {
-    const id = await ensureTest()
-    const current = (test?.id === id ? test : undefined) ?? profile.tests.find((t) => t.id === id)
-    return call(
+  /** Saves what is typed; creates the record first if it is new. Returns its id. */
+  async function persist(): Promise<string> {
+    let target = id
+    if (!target) {
+      const before = new Set(profile.tests.map((t) => t.id))
+      const created = await call(
+        api.POST('/api/profile/tests', {
+          body: asInput({ name: name || 'Test', sections: draft.sections }),
+        }),
+      )
+      queries.setQueryData(profileKey, created)
+      target = created.tests.find((t) => !before.has(t.id))?.id
+      if (!target) throw new Error('Could not start the test record.')
+      setId(target)
+    }
+    const next = await call(
       api.PUT('/api/profile/tests/{test_id}', {
-        params: { path: { test_id: id } },
+        params: { path: { test_id: target } },
         body: asInput({
-          name: form.draft.name.trim() || current?.name || 'Test',
-          test_date: form.draft.test_date,
-          expiry_date: text(current?.expiry_date),
-          score: form.draft.score,
-          sections: (current?.sections ?? []).map((s) => ({ name: s.name, score: text(s.score) })),
-          use_score: current?.use_score ?? true,
+          name: name || test?.name || 'Test',
+          test_date: draft.test_date,
+          expiry_date: text(test?.expiry_date),
+          score: overall,
+          sections: draft.sections,
+          use_score: test?.use_score ?? true,
         }),
       }),
     )
+    queries.setQueryData(profileKey, next)
+    return target
+  }
+
+  /** Says what is wrong, in the person's words, before anything is sent. */
+  function validate() {
+    if (!kind) throw new Error('Choose which test this is.')
+    if (!kind.name && !draft.name.trim()) throw new Error('Enter the name of the test.')
+    for (const part of draft.sections) {
+      if (part.score.trim() === '') continue
+      const n = Number(part.score)
+      if (!Number.isFinite(n)) throw new Error(`${part.name} must be a number.`)
+      if (kind.range && (n < kind.range[0] || n > kind.range[1])) {
+        throw new Error(`${kind.label} ${part.name} must be between ${kind.range[0]} and ${kind.range[1]}.`)
+      }
+      if (kind.step && Math.abs(n / kind.step - Math.round(n / kind.step)) > 1e-9) {
+        throw new Error(`${kind.label} ${part.name} goes up in steps of ${kind.step}.`)
+      }
+    }
+    if (!calculated && draft.score.trim() !== '' && !Number.isFinite(Number(draft.score))) {
+      throw new Error('The overall score must be a number.')
+    }
+  }
+  const save = useMutation({
+    mutationFn: async () => {
+      validate()
+      return persist()
+    },
   })
-  const note = (name: string) => <Extracted profile={profile} type="test" id={test?.id} field={name} />
+  const note = (field: string) => <Extracted profile={profile} type="test" id={id} field={field} />
 
   return (
     <StepFrame
@@ -401,44 +475,119 @@ export function TestsStep({ profile, nav }: StepProps) {
       saving={save.isPending}
       onSave={() => save.mutateAsync().then(form.accept)}
     >
+      {list}
       <DropZone
         profile={profile}
-        slot={test ? `test:${test.id}` : null}
-        ensure={() => ensureTest().then((id) => `test:${id}`)}
+        slot={id ? `test:${id}` : null}
+        ensure={() => persist().then((made) => `test:${made}`)}
         label="Upload a score report"
       />
       <OrType />
       <Fields>
-        <WField
+        <Dropdown
           label="Test"
-          placeholder="GRE General"
-          list="wizard-tests"
-          value={form.draft.name}
-          onChange={(event) => form.set({ name: event.target.value })}
-          note={note('name')}
+          placeholder="Choose a test"
+          value={kindLabel ?? ''}
+          options={TEST_OPTIONS}
+          onChange={choose}
         />
         <WField
           label="Date"
           type="date"
-          value={form.draft.test_date}
+          value={draft.test_date}
           onChange={(event) => form.set({ test_date: event.target.value })}
           note={note('test_date')}
         />
-        <WField
-          label="Overall score"
-          {...number}
-          value={form.draft.score}
-          onChange={(event) => form.set({ score: event.target.value })}
-          note={note('score')}
-        />
       </Fields>
-      <datalist id="wizard-tests">
-        {['IELTS', 'TOEFL', 'GRE', 'DMAT'].map((name) => (
-          <option key={name} value={name} />
-        ))}
-      </datalist>
-      <p className="text-[11px] text-text-muted">More attempts can be added on the Tests tab.</p>
+      {kind && !kind.name && (
+        <WField
+          label="Test name"
+          placeholder="TestDaF, GMAT, …"
+          value={draft.name}
+          onChange={(event) => form.set({ name: event.target.value })}
+          note={note('name')}
+        />
+      )}
+      {kind && kind.sections.length > 0 && (
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-x-3.5 gap-y-3 sm:grid-cols-4">
+            {draft.sections.map((part) => (
+              <WField
+                key={part.name}
+                label={part.name}
+                inputMode="decimal"
+                pattern="[0-9]*\.?[0-9]*"
+                min={kind.range?.[0]}
+                max={kind.range?.[1]}
+                value={part.score}
+                onChange={(event) => setPart(part.name, event.target.value)}
+              />
+            ))}
+          </div>
+          {kind.hint && <p className="text-[11px] text-text-muted">{kind.hint}</p>}
+        </div>
+      )}
+      {kind && (
+        <div className="grid gap-x-3.5 sm:grid-cols-2">
+          <WField
+            label={calculated ? 'Overall score (calculated)' : 'Overall score'}
+            inputMode="decimal"
+            readOnly={calculated}
+            placeholder={calculated ? 'Fills in automatically' : ''}
+            value={overall}
+            onChange={(event) => form.set({ score: event.target.value })}
+            note={note('score')}
+          />
+        </div>
+      )}
+      {form.dirty && (
+        <AddAnother
+          busy={save.isPending}
+          label="Save and add another test"
+          onClick={() => save.mutateAsync().then(onSaved)}
+        />
+      )}
+      {save.error && <Notice tone="danger">{save.error.message}</Notice>}
     </StepFrame>
+  )
+}
+
+export function TestsStep({ profile, nav }: StepProps) {
+  const [editing, setEditing] = useState<string | null>(null)
+  const [round, setRound] = useState(0)
+  const remove = useProfileChange((id: string) =>
+    call(api.DELETE('/api/profile/tests/{test_id}', { params: { path: { test_id: id } } })),
+  )
+  const list = profile.tests.length > 0 && (
+    <ul className="space-y-2" aria-label="Added tests">
+      {profile.tests.map((t) => (
+        <EntryRow
+          key={t.id}
+          title={`${t.name}${t.score ? ` · ${t.score}` : ''}`}
+          detail={t.test_date ?? undefined}
+          active={editing === t.id}
+          onEdit={() => setEditing(t.id)}
+          onRemove={() => {
+            if (!window.confirm(`Remove ${t.name}?`)) return
+            if (editing === t.id) setEditing(null)
+            remove.mutate(t.id)
+          }}
+        />
+      ))}
+    </ul>
+  )
+  return (
+    <TestForm
+      key={`${editing ?? 'new'}-${round}`}
+      profile={profile}
+      nav={nav}
+      start={profile.tests.find((t) => t.id === editing)}
+      list={list}
+      onSaved={() => {
+        setEditing(null)
+        setRound(round + 1)
+      }}
+    />
   )
 }
 
@@ -491,34 +640,84 @@ export function ApsStep({ profile, nav }: StepProps) {
   )
 }
 
+/** A button under a form that saves it and opens a blank one. */
+function AddAnother({ label, busy, onClick }: { label: string; busy?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={onClick}
+      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 text-[13px] font-medium hover:bg-surface-muted disabled:opacity-60"
+    >
+      {busy ? <LoaderCircle aria-hidden className="size-3.5 animate-spin" /> : <Plus aria-hidden className="size-3.5" />}
+      {label}
+    </button>
+  )
+}
+
+const areaClass =
+  'min-h-[72px] w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-base text-text sm:text-[13px] ' +
+  'placeholder:text-text-muted/70 hover:border-text-muted focus:border-accent'
+
 export function LettersStep({ profile, nav }: StepProps) {
   const [kind, setKind] = useState<'sop' | 'lor'>('sop')
   const [title, setTitle] = useState('')
-  const docs = profile.documents.filter((d) => d.slot === kind && !d.superseded)
-  const latest = docs[docs.length - 1]
-  const rename = useProfileChange(() =>
-    call(
+  const [file, setFile] = useState<File | null>(null)
+  const letters = profile.documents.filter((d) => (d.slot === 'sop' || d.slot === 'lor') && !d.superseded)
+
+  const add = useProfileChange(async () => {
+    const before = new Set(profile.documents.map((d) => d.id))
+    const uploaded = await uploadDocument(file!, kind)
+    const made = uploaded.documents.find((d) => d.slot === kind && !before.has(d.id))
+    if (!made) return uploaded
+    return call(
       api.PATCH('/api/documents/{document_id}', {
-        params: { path: { document_id: latest!.id } },
+        params: { path: { document_id: made.id } },
         body: asInput({ title: title.trim() }),
       }),
-    ),
+    )
+  })
+  const remove = useProfileChange((id: string) =>
+    call(api.DELETE('/api/documents/{document_id}', { params: { path: { document_id: id } } })),
   )
-  const dirty = title.trim() !== '' && title.trim() !== latest?.title
+  const clear = () => {
+    setFile(null)
+    setTitle('')
+  }
+  const submit = async () => {
+    if (!file) throw new Error('Choose the file first.')
+    if (!title.trim()) throw new Error('Give the letter a title.')
+    await add.mutateAsync()
+    clear()
+  }
+  const dirty = Boolean(file || title.trim())
+
   return (
     <StepFrame
       title="SOPs and recommendation letters"
-      note="Stored only. Give each a title; link it to applications later."
+      note="Stored only. Every letter needs a title; link them to applications later."
       nav={nav}
       dirty={dirty}
-      saving={rename.isPending}
-      onSave={async () => {
-        if (!latest) throw new Error('Upload the file first, then give it a title.')
-        await rename.mutateAsync()
-        setTitle('')
-      }}
+      saving={add.isPending}
+      onSave={submit}
     >
-      <div role="group" aria-label="Kind of document" className="inline-flex rounded-md border border-border-strong p-0.5 text-[12px]">
+      {letters.length > 0 && (
+        <ul className="space-y-2" aria-label="Added letters">
+          {letters.map((d) => (
+            <EntryRow
+              key={d.id}
+              title={d.title}
+              detail={`${d.slot === 'sop' ? 'Statement of purpose' : 'Recommendation letter'} · ${d.filename}`}
+              onRemove={() => window.confirm(`Remove "${d.title}"?`) && remove.mutate(d.id)}
+            />
+          ))}
+        </ul>
+      )}
+      <div
+        role="group"
+        aria-label="Kind of document"
+        className="inline-flex rounded-md border border-border-strong p-0.5 text-[12px]"
+      >
         {(
           [
             ['sop', 'SOP'],
@@ -529,10 +728,7 @@ export function LettersStep({ profile, nav }: StepProps) {
             key={value}
             type="button"
             aria-pressed={kind === value}
-            onClick={() => {
-              setKind(value)
-              setTitle('')
-            }}
+            onClick={() => setKind(value)}
             className={`h-7 rounded px-3 font-medium ${
               kind === value ? 'bg-text text-surface' : 'text-text-muted'
             }`}
@@ -541,34 +737,65 @@ export function LettersStep({ profile, nav }: StepProps) {
           </button>
         ))}
       </div>
-      <DropZone profile={profile} slot={kind} label="Upload SOP or LOR" />
-      <OrType />
+      <DropZone
+        profile={profile}
+        slot={null}
+        picked={file}
+        onPick={setFile}
+        hidden
+        label={`Upload ${kind === 'sop' ? 'an SOP' : 'a recommendation letter'}`}
+      />
       <WField
-        label="Title"
+        label="Title (required)"
         placeholder={kind === 'sop' ? 'SOP — general' : 'LOR — Prof. Name'}
         value={title}
         onChange={(event) => setTitle(event.target.value)}
       />
+      {file && title.trim() && (
+        <AddAnother
+          busy={add.isPending}
+          label="Add this and another"
+          onClick={() => void submit().catch(() => undefined)}
+        />
+      )}
+      {add.error && <Notice tone="danger">{add.error.message}</Notice>}
     </StepFrame>
   )
 }
 
-/** Work experience (kind experience) or a project (kind project). */
-export function EntryStep({
+const JOB_TYPES = [
+  { value: 'job', label: 'Job' },
+  { value: 'internship', label: 'Internship' },
+]
+
+/** One job, internship or project, with its own attachment. */
+function EntryForm({
   profile,
   nav,
   kind,
-}: StepProps & { kind: 'experience' | 'project' }) {
+  start,
+  list,
+  onSaved,
+}: StepProps & {
+  kind: 'experience' | 'project'
+  start: Experience | undefined
+  list: ReactNode
+  onSaved: () => void
+}) {
   const queries = useQueryClient()
   const project = kind === 'project'
-  const item = profile.experiences.find((e) => e.kind === kind)
+  const [id, setId] = useState(start?.id)
+  const item = profile.experiences.find((e) => e.id === id)
   const form = useDraft({
+    employment_type: item?.employment_type ?? '',
     role: text(item?.role),
     organisation: text(item?.organisation),
     start_date: text(item?.start_date),
     end_date: text(item?.end_date),
     title: text(item?.title),
     link: item?.links[0] ?? '',
+    description: text(item?.description),
+    readme: text(item?.readme),
   })
   const { draft } = form
   const heading = project ? draft.title.trim() : draft.role.trim() || draft.organisation.trim()
@@ -577,34 +804,59 @@ export function EntryStep({
     asInput({
       kind,
       title: heading || (project ? 'Project' : 'Experience'),
+      employment_type: project ? '' : draft.employment_type,
       organisation: draft.organisation,
       role: draft.role,
       start_date: draft.start_date,
       end_date: draft.end_date,
-      description: text(item?.description),
+      description: draft.description,
       outcomes: text(item?.outcomes),
-      links: [...(draft.link ? [draft.link.trim()] : []), ...(item?.links.slice(1) ?? [])],
+      readme: draft.readme,
+      links: [...(draft.link ? [normalizeUrl(draft.link) ?? draft.link.trim()] : []), ...(item?.links.slice(1) ?? [])],
     })
 
-  const save = useProfileChange(() =>
-    call(
-      item
-        ? api.PUT('/api/profile/experience/{item_id}', {
-            params: { path: { item_id: item.id } },
-            body: body(),
-          })
-        : api.POST('/api/profile/experience', { body: body() }),
-    ),
-  )
-
-  async function ensureItem(): Promise<string> {
-    if (item) return item.id
+  async function persist(): Promise<string> {
+    if (id) {
+      const next = await call(
+        api.PUT('/api/profile/experience/{item_id}', { params: { path: { item_id: id } }, body: body() }),
+      )
+      queries.setQueryData(profileKey, next)
+      return id
+    }
     const before = new Set(profile.experiences.map((e) => e.id))
     const next = await call(api.POST('/api/profile/experience', { body: body() }))
     queries.setQueryData(profileKey, next)
     const made = next.experiences.find((e) => !before.has(e.id))
     if (!made) throw new Error('Could not start the record.')
+    setId(made.id)
     return made.id
+  }
+  function validate() {
+    if (!heading) {
+      throw new Error(project ? 'Give the project a name.' : 'Enter a role or an organisation for this entry.')
+    }
+    if (!project && !draft.employment_type) {
+      throw new Error('Choose whether this is a job or an internship.')
+    }
+    if (project && !draft.description.trim()) throw new Error('Add a short description of the project.')
+    if (draft.link && normalizeUrl(draft.link) === null) {
+      throw new Error('The link does not look like a web address. Use something like github.com/you/project.')
+    }
+    if (draft.start_date && draft.end_date && draft.end_date < draft.start_date) {
+      throw new Error('The end date is before the start date.')
+    }
+  }
+  const save = useMutation({
+    mutationFn: async () => {
+      validate()
+      return persist()
+    },
+  })
+
+  async function readmeFile(chosen: File | undefined) {
+    if (!chosen) return
+    const content = await chosen.text()
+    form.set({ readme: content.slice(0, 4000) })
   }
 
   return (
@@ -612,41 +864,92 @@ export function EntryStep({
       title={project ? 'Projects' : 'Work experience'}
       note={
         project
-          ? 'Link GitHub or a portfolio; attachments are optional.'
-          : 'Roles, dates and what came of them.'
+          ? 'Add each project with a short description. Link GitHub or a portfolio; a README and attachments are optional.'
+          : 'Add each job or internship, with its offer or completion letter.'
       }
       nav={nav}
-      dirty={form.dirty && heading !== ''}
+      dirty={form.dirty}
       saving={save.isPending}
       onSave={() => save.mutateAsync().then(form.accept)}
-      finishLabel="Continue"
     >
+      {list}
       <DropZone
         profile={profile}
-        slot={item ? `experience:${item.id}` : null}
-        ensure={() => ensureItem().then((id) => `experience:${id}`)}
-        label={project ? 'Upload a project report' : 'Upload offer or experience letter'}
+        slot={id ? `experience:${id}` : null}
+        ensure={() => persist().then((made) => `experience:${made}`)}
+        label={project ? 'Upload a project report' : 'Upload offer or completion letter'}
       />
       <OrType />
       {project ? (
-        <Fields>
-          <WField
-            label="Project"
-            placeholder="Name"
-            value={draft.title}
-            onChange={(event) => form.set({ title: event.target.value })}
-          />
-          <WField
-            label="Link"
-            type="url"
-            placeholder="https://github.com/…"
-            value={draft.link}
-            onChange={(event) => form.set({ link: event.target.value })}
-          />
-        </Fields>
-      ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           <Fields>
+            <WField
+              label="Project"
+              placeholder="Name"
+              value={draft.title}
+              onChange={(event) => form.set({ title: event.target.value })}
+            />
+            <WField
+              label="Link"
+              inputMode="url"
+              placeholder="github.com/you/project"
+              value={draft.link}
+              onChange={(event) => form.set({ link: event.target.value })}
+              onBlur={() => {
+                const full = normalizeUrl(draft.link)
+                if (full && full !== draft.link) form.set({ link: full })
+              }}
+            />
+          </Fields>
+          <div className="space-y-1.5">
+            <label htmlFor="project-description" className="block text-xs text-text-muted">
+              Description
+            </label>
+            <textarea
+              id="project-description"
+              className={areaClass}
+              placeholder="What it does, what you built and what you used."
+              value={draft.description}
+              onChange={(event) => form.set({ description: event.target.value })}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="project-readme" className="block text-xs text-text-muted">
+                README (optional)
+              </label>
+              <label className="cursor-pointer text-[11px] font-medium text-accent">
+                Add a README file
+                <input
+                  type="file"
+                  hidden
+                  accept=".md,.markdown,.txt,text/markdown,text/plain"
+                  onChange={(event) => {
+                    void readmeFile(event.target.files?.[0])
+                    event.target.value = ''
+                  }}
+                />
+              </label>
+            </div>
+            <textarea
+              id="project-readme"
+              className={areaClass}
+              placeholder="Paste the README text, or add the file."
+              value={draft.readme}
+              onChange={(event) => form.set({ readme: event.target.value })}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <Fields>
+            <Dropdown
+              label="Type"
+              placeholder="Job or internship"
+              value={draft.employment_type}
+              options={JOB_TYPES}
+              onChange={(value) => form.set({ employment_type: value })}
+            />
             <WField
               label="Role"
               placeholder="Software Engineer"
@@ -654,6 +957,7 @@ export function EntryStep({
               onChange={(event) => form.set({ role: event.target.value })}
             />
             <WField
+              className="sm:col-span-2"
               label="Organisation"
               placeholder="Company"
               value={draft.organisation}
@@ -674,10 +978,62 @@ export function EntryStep({
           </Fields>
         </div>
       )}
-      <p className="text-[11px] text-text-muted">
-        More can be added on the {project ? 'Projects' : 'Experience'} tab.
-      </p>
+      {form.dirty && (
+        <AddAnother
+          busy={save.isPending}
+          label={project ? 'Save and add another project' : 'Save and add another'}
+          onClick={() => save.mutateAsync().then(onSaved)}
+        />
+      )}
+      {save.error && <Notice tone="danger">{save.error.message}</Notice>}
     </StepFrame>
+  )
+}
+
+export function EntryStep({ profile, nav, kind }: StepProps & { kind: 'experience' | 'project' }) {
+  const [editing, setEditing] = useState<string | null>(null)
+  const [round, setRound] = useState(0)
+  const items = profile.experiences.filter((e) => e.kind === kind)
+  const remove = useProfileChange((id: string) =>
+    call(api.DELETE('/api/profile/experience/{item_id}', { params: { path: { item_id: id } } })),
+  )
+  const list = items.length > 0 && (
+    <ul className="space-y-2" aria-label={kind === 'project' ? 'Added projects' : 'Added experience'}>
+      {items.map((e) => (
+        <EntryRow
+          key={e.id}
+          title={e.title}
+          detail={
+            kind === 'project'
+              ? (e.links[0] ?? undefined)
+              : [e.employment_type === 'internship' ? 'Internship' : e.employment_type === 'job' ? 'Job' : null, e.organisation, e.start_date]
+                  .filter(Boolean)
+                  .join(' · ')
+          }
+          active={editing === e.id}
+          onEdit={() => setEditing(e.id)}
+          onRemove={() => {
+            if (!window.confirm(`Remove "${e.title}"? Its files move to "other".`)) return
+            if (editing === e.id) setEditing(null)
+            remove.mutate(e.id)
+          }}
+        />
+      ))}
+    </ul>
+  )
+  return (
+    <EntryForm
+      key={`${editing ?? 'new'}-${round}`}
+      profile={profile}
+      nav={nav}
+      kind={kind}
+      start={items.find((e) => e.id === editing)}
+      list={list}
+      onSaved={() => {
+        setEditing(null)
+        setRound(round + 1)
+      }}
+    />
   )
 }
 
@@ -728,32 +1084,24 @@ export function PreferencesStep({ nav }: { nav: Nav }) {
       <div className="min-w-0 space-y-1.5">
         <span className="block text-xs text-text-muted">{label}</span>
         <div className="flex gap-2">
-          <select
-            aria-label={`${label} term`}
-            required={Boolean(value.year)}
+          <Dropdown
+            hideLabel
+            className="flex-1"
+            label={`${label} term`}
+            placeholder="Term"
             value={value.term}
-            onChange={(event) => set({ term: event.target.value as typeof value.term })}
-            className={wizardControl}
-          >
-            <option value="">Term</option>
-            {TERMS.map((term) => (
-              <option key={term} value={term}>
-                {termName(term)}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label={`${label} year`}
-            required={Boolean(value.term)}
+            options={[{ value: '', label: 'Not set' }, ...TERMS.map((t) => ({ value: t, label: termName(t) }))]}
+            onChange={(term) => set({ term: term as typeof value.term })}
+          />
+          <Dropdown
+            hideLabel
+            className="flex-1"
+            label={`${label} year`}
+            placeholder="Year"
             value={value.year}
-            onChange={(event) => set({ year: event.target.value })}
-            className={wizardControl}
-          >
-            <option value="">Year</option>
-            {years.map((year) => (
-              <option key={year}>{year}</option>
-            ))}
-          </select>
+            options={[{ value: '', label: 'Not set' }, ...years.map((y) => ({ value: y, label: y }))]}
+            onChange={(year) => set({ year })}
+          />
         </div>
       </div>
     )
@@ -818,17 +1166,15 @@ export function PreferencesStep({ nav }: { nav: Nav }) {
           value={draft.budget_amount}
           onChange={(event) => form.set({ budget_amount: event.target.value })}
         />
-        <WSelect
+        <Dropdown
           label="Currency"
+          className="w-24"
           value={draft.budget_currency}
-          onChange={(event) =>
-            form.set({ budget_currency: event.target.value as typeof draft.budget_currency })
+          options={['INR', 'USD', 'EUR'].map((c) => ({ value: c, label: c }))}
+          onChange={(currency) =>
+            form.set({ budget_currency: currency as typeof draft.budget_currency })
           }
-        >
-          {['INR', 'USD', 'EUR'].map((currency) => (
-            <option key={currency}>{currency}</option>
-          ))}
-        </WSelect>
+        />
       </div>
     </StepFrame>
   )

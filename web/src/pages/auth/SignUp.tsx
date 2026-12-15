@@ -14,7 +14,8 @@ export function SignUp() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [accepted, setAccepted] = useState(false)
-  const [sent, setSent] = useState(false)
+  // Email verification is switched off for now (see supabase/config.jsonc).
+  // const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -37,16 +38,16 @@ export function SignUp() {
     )
   }
 
-  if (sent) {
-    return (
-      <AuthLayout
-        title="Check your email"
-        subtitle={`Open the link we sent to ${email} to confirm your account.`}
-      >
-        {signIn}
-      </AuthLayout>
-    )
-  }
+//   if (sent) {
+//     return (
+//       <AuthLayout
+//         title="Check your email"
+//         subtitle={`Open the link we sent to ${email} to confirm your account.`}
+//       >
+//         {signIn}
+//       </AuthLayout>
+//     )
+//   }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -64,7 +65,7 @@ export function SignUp() {
     captcha.reset()
     setBusy(false)
     if (failed) setError(failed.message)
-    else setSent(true)
+    // else setSent(true)  // Without email verification the new session signs the user in.
   }
 
   return (
@@ -121,9 +122,7 @@ export function SignUp() {
         <button type="submit" disabled={busy || !captcha.ready} className={authPrimary}>
           Create account
         </button>
-        <p className="text-center text-[11px] text-text-muted">
-          We’ll email a link to verify your address.
-        </p>
+        {/* <p className="text-center text-[11px] text-text-muted">           We’ll email a link to verify your address.         </p> */}
       </form>
       {signIn}
     </AuthLayout>

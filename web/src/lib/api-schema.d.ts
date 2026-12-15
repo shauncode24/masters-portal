@@ -1645,6 +1645,8 @@ export interface components {
             kind: "experience" | "project";
             /** Title */
             title: string;
+            /** Employment Type */
+            employment_type?: ("job" | "internship") | null;
             /** Organisation */
             organisation?: string | null;
             /** Role */
@@ -1657,6 +1659,8 @@ export interface components {
             description?: string | null;
             /** Outcomes */
             outcomes?: string | null;
+            /** Readme */
+            readme?: string | null;
             /**
              * Links
              * @default []
@@ -1677,6 +1681,8 @@ export interface components {
             kind: "experience" | "project";
             /** Title */
             title: string;
+            /** Employment Type */
+            employment_type: ("job" | "internship") | null;
             /** Organisation */
             organisation: string | null;
             /** Role */
@@ -1689,6 +1695,8 @@ export interface components {
             description: string | null;
             /** Outcomes */
             outcomes: string | null;
+            /** Readme */
+            readme: string | null;
             /** Links */
             links: string[];
         };
