@@ -1,0 +1,31 @@
+name: IELTS, test report form
+kind: test
+test_name: IELTS
+
+match:
+  all: ["test report form"]
+  any: ["ielts"]
+
+fields:
+  # "Test Date 19/NOV/2026" or just "Date 29/AUG/2015": the month is letters, which tells it
+  # apart from the issue date and the date of birth.
+  - field: test_date
+    pattern: "\\bdate\\s+\\W{0,2}(\\d{2}/(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)/\\d{4})"
+    date_format: "%d/%b/%Y"
+  # Official PDF: "... 7.5 Band 8.5 Level C2". Scanned copy: "Overall Band Score ... 5.0".
+  - field: score
+    pattern: "\\bband\\s+\\W{0,2}(\\d\\.[05])(?!\\d)"
+  - field: score
+    pattern: "\\boverall\\b.*?(?<![\\d.])(\\d[.,:;]?[05])(?![\\d.])"
+
+# Two layouts: the four scores in a row under the headings (official PDF), or each score
+# right after its heading (scanned copies). A score has one decimal, .0 or .5.
+sections:
+  - { name: Listening, pattern: "^(\\d\\.[05])\\s+\\d\\.[05]\\s+\\d\\.[05]\\s+\\d\\.[05](?:\\s|$)", repair: "\\d\\.[05]" }
+  - { name: Reading, pattern: "^\\d\\.[05]\\s+(\\d\\.[05])\\s+\\d\\.[05]\\s+\\d\\.[05](?:\\s|$)", repair: "\\d\\.[05]" }
+  - { name: Writing, pattern: "^\\d\\.[05]\\s+\\d\\.[05]\\s+(\\d\\.[05])\\s+\\d\\.[05](?:\\s|$)", repair: "\\d\\.[05]" }
+  - { name: Speaking, pattern: "^\\d\\.[05]\\s+\\d\\.[05]\\s+\\d\\.[05]\\s+(\\d\\.[05])(?:\\s|$)", repair: "\\d\\.[05]" }
+  - { name: Listening, pattern: "\\blistening\\b\\W{0,12}(\\d[.,:;]?[05])(?![\\d.])", repair: "\\d\\.[05]" }
+  - { name: Reading, pattern: "\\breading\\b\\W{0,12}(\\d[.,:;]?[05])(?![\\d.])", repair: "\\d\\.[05]" }
+  - { name: Writing, pattern: "\\bwriting\\b\\W{0,12}(\\d[.,:;]?[05])(?![\\d.])", repair: "\\d\\.[05]" }
+  - { name: Speaking, pattern: "\\bspeaking\\b\\W{0,12}(\\d[.,:;]?[05])(?![\\d.])", repair: "\\d\\.[05]" }

@@ -1,0 +1,26 @@
+name: GRE, test taker score report
+kind: test
+test_name: GRE
+
+match:
+  all: ["test taker score report"]
+  any: ["gre"]
+
+fields:
+  - field: test_date
+    pattern: "most recent test date:?\\s+([A-Za-z]+\\s+\\d{1,2},?\\s+\\d{4})"
+    date_format: "%B %d, %Y"
+
+# The history row: "<date> <verbal> <percentile> <quant> <percentile> <writing> <percentile>".
+# Scaled scores are 130 to 170. Writing is 0 to 6 in half points; OCR often drops its point
+# ("45"), which `repair` puts back. Only the first row (the most recent test) is read.
+sections:
+  - name: Verbal Reasoning
+    pattern: "^[A-Za-z]+\\s+\\d{1,2},?\\s+\\d{4}\\s+(\\d{3})\\s+\\d{1,3}\\s+\\d{3}\\s+\\d{1,3}\\s+\\d(?:\\.?\\d)?\\s+\\d{1,3}\\b"
+    repair: "1[3-6]\\d|170"
+  - name: Quantitative Reasoning
+    pattern: "^[A-Za-z]+\\s+\\d{1,2},?\\s+\\d{4}\\s+\\d{3}\\s+\\d{1,3}\\s+(\\d{3})\\s+\\d{1,3}\\s+\\d(?:\\.?\\d)?\\s+\\d{1,3}\\b"
+    repair: "1[3-6]\\d|170"
+  - name: Analytical Writing
+    pattern: "^[A-Za-z]+\\s+\\d{1,2},?\\s+\\d{4}\\s+\\d{3}\\s+\\d{1,3}\\s+\\d{3}\\s+\\d{1,3}\\s+(\\d(?:\\.?\\d)?)\\s+\\d{1,3}\\b"
+    repair: "[0-5](?:\\.[05])?|6(?:\\.0)?"

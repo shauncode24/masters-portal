@@ -1,0 +1,26 @@
+name: CBSE, senior school certificate (class 12)
+kind: school12
+
+match:
+  all: ["central board of secondary education", "senior school certificate"]
+
+fields:
+  - field: board
+    pattern: "(Central Board of Secondary Education)"
+  - field: end_year
+    pattern: "certificate examination,?\\s*((?:19|20)\\d{2})"
+  # "School <centre code> <name in capitals>"; stops before lowercase noise, and the last word
+  # has two letters or more because a lone letter there is noise from the printed border.
+  - field: institution
+    pattern: "\\bSchool\\s+\\d+\\s+(?-i:((?:[A-Z][A-Z0-9&.-]* )*[A-Z][A-Z0-9&.-]+))(?!\\S)"
+
+rows:
+  start: "sub\\.?\\s*code|subject"
+  end: "result"
+  # Code, subject, then either theory, practical, total and total in words, or only a grade.
+  # A stray mark before the code or before the grade is OCR noise from the printed border.
+  pattern: "^\\W*(?:[A-Za-z]{1,4}\\s+)?(?P<code>\\d{3})\\s+(?P<name>[A-Za-z&][A-Za-z& ]*?)(?:\\s+\\d{3}\\s+\\d{3}\\s+\\W?(?P<marks>\\d{3})\\W?(?:\\s+[A-Za-z]+){0,4}?)?(?:\\s+\\W{1,2})?\\s+(?P<grade>[A-E]\\S)(?!\\S)"
+  repair:
+    grade: "[A-E][12]"
+
+maximum: 100

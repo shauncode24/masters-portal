@@ -47,7 +47,7 @@ where user_id = (select id from auth.users where email = '...');
 
 ## 3. Backend
 
-Any host that runs a container and an always-on worker. The image includes Tesseract; give each process at least 512 MB (an estimate, not yet measured with real documents). Build from the `api` folder with its `Dockerfile`, deploying from `main`. Two processes from the same image:
+Any host that runs a container and an always-on worker. The image includes Tesseract; give each process at least 512 MB (an estimate; reading one poor-quality scan adds roughly 100 MB for a moment and up to three Tesseract passes (plus at most three more calls for grey score boxes) of CPU time, which a free 0.1 CPU host will make slow, so measure it). Build from the `api` folder with its `Dockerfile`, deploying from `main`. Two processes from the same image:
 
 | Process | Command | Notes |
 | --- | --- | --- |

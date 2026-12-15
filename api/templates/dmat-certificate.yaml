@@ -1,0 +1,24 @@
+name: dMAT, certificate
+kind: test
+test_name: DMAT
+
+match:
+  all: ["dmat certificate"]
+  any: ["digital master test", "digitaler mastertest"]
+
+fields:
+  - field: test_date
+    pattern: "^on\\s+(\\d{2}\\.\\d{2}\\.\\d{4})"
+    date_format: "%d.%m.%Y"
+  - field: score
+    pattern: "\\btotal score\\s+\\W?(\\d{2,3})\\b"
+
+# A row reads "Core Module <percentile bar> 0 <score gauge> 200". The score is the number
+# just before the 200 that ends the gauge; OCR may put a stray mark or letter between them, never digits.
+sections:
+  - { name: Core Module, pattern: "^core module\\b.*?(?<!\\d)(\\d{2,3})(?:\\s+[^\\d\\s]\\S{0,2})?\\s+200\\b" }
+  - { name: Subject Module, pattern: "^subject module\\b.*?(?<!\\d)(\\d{2,3})(?:\\s+[^\\d\\s]\\S{0,2})?\\s+200\\b" }
+
+# The two module scores add up to the total score; a misread number is reported.
+totals:
+  sections: "\\btotal score\\s+\\W?(\\d{2,3})\\b"

@@ -1,0 +1,24 @@
+name: Somaiya Vidyavihar University, grade card
+kind: semester
+
+match:
+  all: ["grade card"]
+  any: ["somaiya", "vidyavihar"]
+
+fields:
+  - field: printed_gpa
+    pattern: "\\bsgpi\\b.*?(\\d{1,2}\\.\\d{2})\\b"
+
+rows:
+  end: "final result|^\\W*total\\b"
+  # Code, course name, credits, grades in two columns, credits earned, grade points, credits x points.
+  # Between the name and the credits OCR may add a short stray token, such as "it" or "-1" (lowercase only, so "I" and "And" stay in the name).
+  # After the last number it may add marks from the table edge, never digits.
+  pattern: "^\\W*(?P<code>\\w{9,11})\\s+\\W?(?P<name>[A-Za-z][^\\d|.]*?)[.,;:]?(?:\\s+(?:(?-i:[a-z]{1,3})|\\W\\d))?\\s+(?P<credits>\\d{1,2})\\s(?:.*?\\s)?(?P<grade_points>\\d{1,2})\\s+\\d{1,3}(?:\\s+[^\\d\\s]\\S{0,2})*\\s*$"
+  # Course names wrap onto a second line.
+  continued: true
+  repair:
+    code: "\\d{3}U\\d{2}[A-HJ-NP-Z]\\d{3}"
+
+totals:
+  credits: "^\\W*total\\W+(\\d+)"

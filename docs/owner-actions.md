@@ -19,6 +19,10 @@ Never write passwords or keys in this file. Keep them in a password manager.
 - [x] Create a GitHub repository and connect this folder to it
 - [x] Install Node, Python, Docker and Tesseract (the Supabase CLI runs through `npx`)
 
+- [ ] Rebuild the Docker images (`docker compose build`, or `.\run`) so the API and worker get the new OCR (it adds `numpy`) and the three marksheet templates
+- [ ] OCR gate: upload your real 10th, 12th and semester 1 files on their profile tabs, check every filled value (subjects, marks, credits, grades) against the paper, and tell Claude anything wrong. Also try one phone photo of a marksheet, taken in normal room light
+- [ ] To get more documents read automatically (test reports, the APS certificate, other semesters if their layout differs), put a sample of each in `samples/`
+
 ## Later: to use it on your phone (steps in [deployment.md](deployment.md))
 
 Claude first has to move the background worker inside the API, because free hosts have no separate worker.
@@ -48,6 +52,7 @@ The free database keeps no backups of its own, so these matter.
 - [ ] Phase 4: enter real amounts for the starter costs (they are added with no amount) and check the typical-cost lists against official pages
 - [ ] Phase 5 (gate): upload your real syllabus on the Syllabus tab and check every match, the flagged subjects and the prerequisite areas. If your course codes look different from `CS101`, `18CS51` or `MA-102`, send a few headings so the splitter can be tuned
 - [ ] Run `npx supabase migration up` (or rebuild) so the syllabus migration `20261217000000_syllabus.sql` is applied, and rebuild the Docker api image so the worker knows the new `syllabus` job. Until then an old worker fails syllabus jobs
+- [ ] Upload your IELTS, dMAT and GRE reports in the app and check the filled values (rebuild the images first). If a scan is too blurry the fields stay empty; upload a clearer copy or type them
 - [ ] Phase 6: check the visa checklists against current official pages
 - [ ] Before opening sign-up to others: approve the privacy policy
 - [ ] Phase 7: choose a free AI option (no spending)

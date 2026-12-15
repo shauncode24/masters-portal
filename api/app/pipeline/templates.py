@@ -63,16 +63,25 @@ class RowRule(_Model):
     end: str | None = None
     # For ruled tables in text PDFs: field name to the header text of its column.
     table: dict[str, str] | None = None
+    # Field name to a regular expression its value must fully match. OCR mistakes a 0 for a U
+    # or a 1 for an L; a value is repaired toward its shape only when exactly one repair fits.
+    repair: dict[str, str] = {}
+    # A line of capitalised words just after a row, with no row of its own, finishes its name.
+    continued: bool = False
 
 
 class SectionRule(_Model):
     name: str
     pattern: str
+    # The shape the score must have; see `repair` on rows.
+    repair: str | None = None
 
 
 class Totals(_Model):
     marks: str | None = None
     credits: str | None = None
+    # A test report's printed total, checked against the sum of its section scores.
+    sections: str | None = None
 
 
 class Template(_Model):
@@ -105,8 +114,15 @@ class Template(_Model):
                 used |= set(re.compile(self.rows.pattern).groupindex)
             if "name" not in used or not used <= set(columns):
                 raise ValueError(f"rows need a name, and only these: {', '.join(columns)}")
+            for shape in self.rows.repair.values():
+                re.compile(shape)
+            if not set(self.rows.repair) <= used:
+                raise ValueError("repair names a field that the rows do not have")
         if self.sections and self.kind != "test":
             raise ValueError("only test reports have sections")
+        for section in self.sections:
+            if section.repair:
+                re.compile(section.repair)
         return self
 
 
@@ -191,9 +207,49 @@ def _group(match: re.Match) -> str:
     return (match.group(1) if match.groups() else match.group(0)).strip()
 
 
+# Characters that OCR takes for one another. A value is only changed along these.
+_LOOKALIKES = ("0OQDU", "1IilLt|", "5S", "8B", "2Z", "6G", "9g", ".,:;")
+_SWAPS = {c: [o for o in group if o != c] for group in _LOOKALIKES for c in group}
+_MAX_REPAIRS = 2
+
+
+def _repair(text: str, shape: str) -> str:
+    """`text` made to fit `shape`, if only one way fits.
+
+    A character may be swapped for a lookalike (up to two), and a decimal point that OCR
+    dropped may be put back ("45" is "4.5" when the shape is a score such as 4.5).
+    """
+    if re.fullmatch(shape, text):
+        return text
+    fits: set[str] = set()
+
+    def walk(chars: list[str], start: int, left: int) -> None:
+        if re.fullmatch(shape, "".join(chars)):
+            fits.add("".join(chars))
+            return
+        if left == 0:
+            return
+        for i in range(start, len(chars)):
+            old = chars[i]
+            for other in _SWAPS.get(old, ()):
+                chars[i] = other
+                walk(chars, i + 1, left - 1)
+            chars[i] = old
+
+    walk(list(text), 0, _MAX_REPAIRS)
+    if "." not in text:
+        for i in range(1, len(text)):
+            walk(list(text[:i] + "." + text[i:]), 0, _MAX_REPAIRS - 1)
+    return next(iter(fits)) if len(fits) == 1 else text
+
+
+_CONTINUATION = re.compile(r"[A-Z][a-z]+(?: [A-Z][a-z]+)*")
+
+
 def _line_rows(rule: RowRule, kind: str, lines: list[Line]) -> list[dict[str, Found]]:
-    rows = []
+    rows: list[dict[str, Found]] = []
     active = rule.start is None
+    after_row = False
     for line in lines:
         if not active:
             active = bool(_search(rule.start, line.text))
@@ -204,13 +260,21 @@ def _line_rows(rule: RowRule, kind: str, lines: list[Line]) -> list[dict[str, Fo
                 continue
             break
         if match := _search(rule.pattern, line.text):
-            rows.append(
-                {
-                    name: _found(text.strip(), ROW_FIELDS[kind][name], line)
-                    for name, text in match.groupdict().items()
-                    if text and text.strip()
-                }
-            )
+            row = {}
+            for name, text in match.groupdict().items():
+                if text and text.strip():
+                    text = text.strip()
+                    if shape := rule.repair.get(name):
+                        text = _repair(text, shape)
+                    row[name] = _found(text, ROW_FIELDS[kind][name], line)
+            rows.append(row)
+            after_row = True
+            continue
+        if rule.continued and after_row and rows and (tail := _CONTINUATION.match(line.text.strip())):
+            name = rows[-1].get("name")
+            if name:
+                rows[-1]["name"] = _found(f"{name.text} {tail.group(0)}", "text", line)
+        after_row = False
     return rows
 
 
@@ -276,9 +340,28 @@ def _check_rows(template: Template, result: Extraction, lines: list[Line]) -> No
             )
 
 
+def _check_sections(template: Template, result: Extraction, lines: list[Line]) -> None:
+    pattern = template.totals.sections
+    if not pattern or not result.sections or not (hit := _first(pattern, lines)):
+        return
+    try:
+        printed = Decimal(_group(hit[0]))
+        total = sum((Decimal(found.text) for _, found in result.sections), Decimal(0))
+    except InvalidOperation:
+        return
+    if total != printed:
+        result.problems.append(
+            f"The section scores add up to {total}, but the report prints {printed}. "
+            "Check for a misread score."
+        )
+
+
 def extract(template: Template, lines: list[Line], pages: list[Page]) -> Extraction:
     result = Extraction()
     for rule in template.fields:
+        # Several rules may stand for one field (one per layout); the first that hits wins.
+        if rule.field in result.fields:
+            continue
         if hit := _first(rule.pattern, lines):
             kind = FIELDS[template.kind][rule.field]
             result.fields[rule.field] = _found(_group(hit[0]), kind, hit[1], rule.date_format)
@@ -289,6 +372,12 @@ def extract(template: Template, lines: list[Line], pages: list[Page]) -> Extract
             result.rows = _line_rows(template.rows, template.kind, lines)
         _check_rows(template, result, lines)
     for rule in template.sections:
+        if any(name == rule.name for name, _ in result.sections):
+            continue
         if hit := _first(rule.pattern, lines):
-            result.sections.append((rule.name, _found(_group(hit[0]), "text", hit[1])))
+            text = _group(hit[0])
+            if rule.repair:
+                text = _repair(text, rule.repair)
+            result.sections.append((rule.name, _found(text, "text", hit[1])))
+    _check_sections(template, result, lines)
     return result
