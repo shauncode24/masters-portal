@@ -1,0 +1,260 @@
+"""Syllabus sections: storing a split, linking sections to courses, and the prerequisite areas."""
+
+from decimal import Decimal
+from uuid import UUID
+
+from ..db import Conn
+from ..errors import api_error
+from ..pipeline import areas as area_rules
+from ..pipeline import syllabus as rules
+from ..schemas_syllabus import (
+    AreaOut, CourseRow, EvidenceOut, Keyword, SyllabusSectionDetail, SyllabusSection, SyllabusCounts,
+    SyllabusFile, SyllabusOverview,
+)
+from .eligibility import AreaFact
+
+_EXCERPT = 240
+_missing = api_error(404, "section_not_found", "That section no longer exists.")
+
+_SECTION_SQL = """
+    select s.id, s.document_id, d.title as document_title, s.code, s.title, s.page_start,
+           s.page_end, s.status, s.method, s.score, s.course_id, s.suggested_course_id,
+           s.decided, left(s.body, %(excerpt)s) as excerpt, length(s.body) as length {body}
+    from app.syllabus_section s
+    join app.document d on d.id = s.document_id and d.user_id = s.user_id
+    where s.user_id = %(user)s and d.superseded_by is null {more}
+    order by d.created_at, s.position
+"""
+
+
+def _effective(row: dict) -> dict:
+    """A link to a course that was deleted is no link."""
+    if row["status"] in ("auto", "confirmed") and row["course_id"] is None:
+        row = {**row, "status": "unmatched", "method": None, "score": None}
+    if row["status"] == "suggested" and row["suggested_course_id"] is None:
+        row = {**row, "status": "unmatched", "method": None, "score": None}
+    return row
+
+
+def _sections(conn: Conn, user_id: UUID, body: bool = False, section_id: UUID | None = None) -> list[dict]:
+    sql = _SECTION_SQL.format(
+        body=", s.body" if body else "", more="and s.id = %(id)s" if section_id else ""
+    )
+    rows = conn.execute(sql, {"user": user_id, "excerpt": _EXCERPT, "id": section_id}).fetchall()
+    return [_effective(r) for r in rows]
+
+
+def _courses(conn: Conn, user_id: UUID) -> list[dict]:
+    return conn.execute(
+        "select c.id, s.number as semester, c.code, c.name, c.credits "
+        "from app.academic_course c join app.semester s on s.id = c.semester_id and s.user_id = c.user_id "
+        "where c.user_id = %s order by s.number, c.position",
+        [user_id],
+    ).fetchall()
+
+
+def _files(conn: Conn, user_id: UUID) -> list[SyllabusFile]:
+    rows = conn.execute(
+        "select d.id, d.title, d.extraction, d.extraction_note as note, "
+        "(select count(*) from app.syllabus_section s where s.document_id = d.id) as sections "
+        "from app.document d where d.user_id = %s and d.slot = 'syllabus' and d.superseded_by is null "
+        "order by d.created_at",
+        [user_id],
+    ).fetchall()
+    return [SyllabusFile(**r) for r in rows]
+
+
+def _linked(section: dict) -> bool:
+    return section["status"] in ("auto", "confirmed")
+
+
+def course_texts(conn: Conn, user_id: UUID) -> list[area_rules.CourseText]:
+    """Each course with the text of the sections linked to it."""
+    text: dict[UUID, list[str]] = {}
+    for s in _sections(conn, user_id, body=True):
+        if _linked(s):
+            text.setdefault(s["course_id"], []).append(f"{s['title']}\n{s['body']}")
+    return [
+        area_rules.CourseText(
+            str(c["id"]), c["code"], c["name"], c["semester"],
+            float(c["credits"]) if c["credits"] is not None else None,
+            "\n".join(text.get(c["id"], [])),
+        )
+        for c in _courses(conn, user_id)
+    ]
+
+
+def _rationale(e: area_rules.Evidence) -> str:
+    words = ", ".join(
+        f"“{area_rules.show(kw)}”" + (f" ×{n}" if n > 1 else "") for kw, n in e.keywords[:4]
+    )
+    where = "in its syllabus" if e.source == "syllabus" else "in the course name (no syllabus linked)"
+    return f"{words} {where}."
+
+
+def areas(conn: Conn, user_id: UUID) -> list[AreaOut]:
+    found = area_rules.suggest(course_texts(conn, user_id))
+    result = []
+    for key, label, _ in area_rules.AREAS:
+        evidence = found.get(key)
+        if not evidence:
+            continue
+        known = [Decimal(str(e.course.credits)) for e in evidence if e.course.credits is not None]
+        result.append(
+            AreaOut(
+                key=key,
+                label=label,
+                credits=sum(known, Decimal(0)) if known else None,
+                credits_missing=len(evidence) - len(known),
+                evidence=[
+                    EvidenceOut(
+                        course_id=UUID(e.course.course_id), code=e.course.code, name=e.course.name,
+                        semester=e.course.semester, credits=e.course.credits, source=e.source,
+                        strength=e.strength,
+                        keywords=[Keyword(word=area_rules.show(kw), count=n) for kw, n in e.keywords],
+                        rationale=_rationale(e),
+                    )
+                    for e in sorted(evidence, key=lambda e: (e.source != "syllabus", e.strength != "strong"))
+                ],
+            )
+        )
+    return result
+
+
+def overview(conn: Conn, user_id: UUID) -> SyllabusOverview:
+    sections = _sections(conn, user_id)
+    by_course: dict[UUID, list[UUID]] = {}
+    pending: set[UUID] = set()
+    for s in sections:
+        if _linked(s):
+            by_course.setdefault(s["course_id"], []).append(s["id"])
+        elif s["status"] == "suggested":
+            pending.add(s["suggested_course_id"])
+
+    rows = []
+    for c in _courses(conn, user_id):
+        ids = by_course.get(c["id"], [])
+        status = "covered" if ids else "to_confirm" if c["id"] in pending else "missing"
+        rows.append(CourseRow(**c, status=status, section_ids=ids))
+
+    counts = SyllabusCounts(
+        sections=len(sections),
+        linked=sum(_linked(s) for s in sections),
+        to_confirm=sum(s["status"] == "suggested" for s in sections),
+        unmatched=sum(s["status"] == "unmatched" for s in sections),
+        courses=len(rows),
+        courses_covered=sum(r.status == "covered" for r in rows),
+        courses_missing=sum(r.status == "missing" for r in rows),
+    )
+    return SyllabusOverview(
+        files=_files(conn, user_id),
+        sections=[SyllabusSection(**s) for s in sections],
+        courses=rows,
+        areas=areas(conn, user_id),
+        counts=counts,
+    )
+
+
+def section_detail(conn: Conn, user_id: UUID, section_id: UUID) -> SyllabusSectionDetail:
+    rows = _sections(conn, user_id, body=True, section_id=section_id)
+    if not rows:
+        raise _missing
+    return SyllabusSectionDetail(**rows[0])
+
+
+def link(conn: Conn, user_id: UUID, section_id: UUID, course_id: UUID | None) -> None:
+    """The user's decision. A section with no course is kept, as one that belongs to none."""
+    if course_id and not conn.execute(
+        "select 1 from app.academic_course where id = %s and user_id = %s", [course_id, user_id]
+    ).fetchone():
+        raise api_error(404, "course_not_found", "That subject no longer exists.")
+    updated = conn.execute(
+        "update app.syllabus_section set course_id = %s, suggested_course_id = null, decided = true, "
+        "status = %s where id = %s and user_id = %s",
+        [course_id, "confirmed" if course_id else "unmatched", section_id, user_id],
+    )
+    if updated.rowcount != 1:
+        raise _missing
+
+
+def confirm(conn: Conn, user_id: UUID, section_id: UUID) -> None:
+    """Accept what was suggested, or the match that was made by code."""
+    row = conn.execute(
+        "select status, course_id, suggested_course_id from app.syllabus_section "
+        "where id = %s and user_id = %s",
+        [section_id, user_id],
+    ).fetchone()
+    if row is None:
+        raise _missing
+    target = row["suggested_course_id"] if row["status"] == "suggested" else row["course_id"]
+    if target is None:
+        raise api_error(409, "nothing_to_confirm", "There is no suggested subject to confirm.")
+    link(conn, user_id, section_id, target)
+
+
+def store(
+    conn: Conn, user_id: UUID, document_id: UUID, found: list[rules.Section]
+) -> dict[str, int]:
+    """Replace the undecided sections of one file with a new split, then match them."""
+    kept = conn.execute(
+        "select code, title, course_id from app.syllabus_section "
+        "where document_id = %s and user_id = %s and decided",
+        [document_id, user_id],
+    ).fetchall()
+    conn.execute(
+        "delete from app.syllabus_section where document_id = %s and user_id = %s and not decided",
+        [document_id, user_id],
+    )
+    known = {(rules.normal_code(k["code"]), k["title"].strip().lower()) for k in kept}
+    fresh = [s for s in found if (rules.normal_code(s.code), s.title.strip().lower()) not in known]
+    # A subject the user already linked is not offered to another section.
+    used = {str(k["course_id"]) for k in kept if k["course_id"]}
+    courses = [
+        rules.Course(str(c["id"]), c["code"], c["name"])
+        for c in _courses(conn, user_id) if str(c["id"]) not in used
+    ]
+    links = rules.match(fresh, courses)
+    start = conn.execute(
+        "select coalesce(max(position) + 1, 0) as n from app.syllabus_section where document_id = %s",
+        [document_id],
+    ).fetchone()["n"]
+    for i, s in enumerate(fresh):
+        found_link = links.get(i)
+        conn.execute(
+            """
+            insert into app.syllabus_section (user_id, document_id, position, code, title, body,
+              page_start, page_end, status, method, score, course_id, suggested_course_id)
+            values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """,
+            [
+                user_id, document_id, start + i, s.code, s.title, s.body, s.page_start, s.page_end,
+                found_link.status if found_link else "unmatched",
+                found_link.method if found_link else None,
+                found_link.score if found_link else None,
+                found_link.course_id if found_link and found_link.status == "auto" else None,
+                found_link.course_id if found_link and found_link.status == "suggested" else None,
+            ],
+        )
+    values = list(links.values())
+    return {
+        "sections": len(fresh),
+        "linked": sum(v.status == "auto" for v in values),
+        "to_confirm": sum(v.status == "suggested" for v in values),
+        "unmatched": len(fresh) - len(values),
+        "kept": len(kept),
+    }
+
+
+def area_facts(conn: Conn, user_id: UUID) -> dict[str, AreaFact]:
+    """The areas in a form the programme check can use."""
+    result = {}
+    for area in areas(conn, user_id):
+        courses = []
+        for e in area.evidence:
+            name = " ".join(x for x in (e.code, e.name) if x) or "a subject"
+            credits = f"{e.credits:g} credits" if e.credits is not None else "credits missing"
+            courses.append(f"{name} ({credits}, {'syllabus' if e.source == 'syllabus' else 'name only'})")
+        result[area.key] = AreaFact(
+            area.label, courses, area.credits or Decimal(0), area.credits_missing
+        )
+    return result

@@ -10,19 +10,6 @@ import { COUNTRIES, TERMS, termName } from '../../lib/countries'
 import { useAccount, useUpdateMe } from '../../lib/me'
 import { asInput, profileKey, text, useProfileChange, type Profile } from '../../lib/profile'
 
-export function SyllabusSection({ profile }: { profile: Profile }) {
-  return (
-    <Panel
-      title="Syllabus files"
-      note="Semester booklets or the whole degree syllabus. They are stored now; matching them to your subjects comes later."
-    >
-      <div className="py-2">
-        <Documents profile={profile} slot="syllabus" title="Syllabus files" rename prominent />
-      </div>
-    </Panel>
-  )
-}
-
 const APS_STATUS = {
   '': { label: 'Not set', tone: 'neutral' },
   not_started: { label: 'Not started', tone: 'neutral' },

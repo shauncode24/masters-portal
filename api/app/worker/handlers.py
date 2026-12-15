@@ -7,9 +7,11 @@ from uuid import UUID
 from ..config import Settings
 from ..db import Database
 from ..pipeline.apply import apply
-from ..pipeline.read import lines, read_pages
+from ..pipeline import syllabus as syllabus_rules
+from ..pipeline.read import Line, lines, read_pages
 from ..pipeline.templates import Template, classify, extract, kind_of
 from ..services.documents import MAX_READ_PAGES, viewable
+from ..services import syllabus as syllabus_service
 from ..services.export import build_export
 from ..services.storage import Storage
 
@@ -98,7 +100,59 @@ def read_document(context: JobContext) -> None:
     return None
 
 
-HANDLERS: dict[str, Handler] = {"export": export, "extract": read_document}
+_CHUNK = 10
+
+
+def split_syllabus(context: JobContext) -> None:
+    """Cut a syllabus into course sections and match them to the marksheet subjects."""
+    document_id = context.payload["document_id"]
+    with context.database.owner(context.user_id) as conn:
+        document = conn.execute(
+            "select * from app.document where id = %s and user_id = %s",
+            [document_id, context.user_id],
+        ).fetchone()
+    if document is None or document["superseded_by"] or document["slot"] != "syllabus":
+        return None
+
+    try:
+        path, mime = viewable(document)
+        data = context.services.storage.download(path)
+        context.progress(5)
+        text: list[Line] = []
+        total = document["page_count"]
+        for first in range(1, total + 1, _CHUNK):
+            pages = read_pages(
+                data, mime, min(_CHUNK, total - first + 1),
+                context.services.settings.tesseract_cmd, first,
+            )
+            text.extend(lines(pages))
+            context.progress(5 + 80 * min(first + _CHUNK - 1, total) // total)
+        found = syllabus_rules.split(text)
+        with context.database.owner(context.user_id) as conn:
+            result = syllabus_service.store(conn, context.user_id, document["id"], found)
+        if not found:
+            note = (
+                "No course-code headings were found, so nothing was split. "
+                "Headings look like \"CS101 Data Structures\"."
+            )
+        else:
+            note = (
+                f"{result['sections']} sections found: {result['linked']} matched by code, "
+                f"{result['to_confirm']} to confirm, {result['unmatched']} without a subject."
+            )
+        _finish(context, document_id, "done", note)
+    except Exception:
+        _finish(
+            context, document_id, "failed",
+            "The syllabus could not be read. Try again, or upload a clearer copy.",
+        )
+        raise
+    return None
+
+
+HANDLERS: dict[str, Handler] = {
+    "export": export, "extract": read_document, "syllabus": split_syllabus,
+}
 
 # Kinds whose new result replaces the stored result of earlier jobs.
 SINGLE_RESULT = {"export"}

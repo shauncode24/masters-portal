@@ -96,7 +96,7 @@ function Reading({ doc }: { doc: Doc }) {
     return (
       <p role="status" className="flex items-center gap-2 text-sm text-text-muted">
         <LoaderCircle aria-hidden className="size-4 animate-spin" />
-        Reading the document. This can take a minute.
+        {doc.slot === 'syllabus' ? 'Splitting the syllabus into sections.' : 'Reading the document. This can take a minute.'}
       </p>
     )
   }
@@ -121,9 +121,14 @@ function Entry({ doc, older, rename }: { doc: Doc; older: Doc[]; rename?: boolea
   const remove = useProfileChange((id: string) =>
     call(api.DELETE('/api/documents/{document_id}', path(id))),
   )
-  const retry = useProfileChange(() =>
-    call(api.POST('/api/documents/{document_id}/extract', path(doc.id))),
-  )
+  const retry = useProfileChange(async () => {
+    // A syllabus is split into sections rather than read into fields.
+    if (doc.slot === 'syllabus') {
+      await call(api.POST('/api/syllabus/documents/{document_id}/split', path(doc.id)))
+      return call(api.GET('/api/profile'))
+    }
+    return call(api.POST('/api/documents/{document_id}/extract', path(doc.id)))
+  })
   const retitle = useProfileChange(() =>
     call(
       api.PATCH('/api/documents/{document_id}', {

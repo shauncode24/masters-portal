@@ -74,12 +74,16 @@ Built beyond the plan: period selector, month chart, insights, payments list wit
 
 ## Phase 5: syllabus (spec §7)
 
-- [ ] Upload and split job
-- [ ] Matching and confirmation screen
-- [ ] Expandable view, gap flags
-- [ ] Keyword-based prerequisite suggestions; use syllabus in academic fit
+- [x] Upload and split job
+- [x] Matching and confirmation screen
+- [x] Expandable view, gap flags
+- [x] Keyword-based prerequisite suggestions; use syllabus in academic fit
+
+Built beyond the plan: a "Subject area" programme requirement that lists the suggested subjects as evidence, and a syllabus line on every saved subject row of the B.Tech tab.
 
 **Gate:** the owner's syllabus is matched and checked.
+
+**Gate status:** built and tested locally with invented text. Waiting for the owner's real syllabus.
 
 ## Phase 6: visa, relocation, arrival (spec §11)
 

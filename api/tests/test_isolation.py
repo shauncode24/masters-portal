@@ -58,6 +58,11 @@ def seed_profile(admin_db, user_id):
         f"{user_id}/seed/original.pdf",
     )
     add(
+        "syllabus_section (user_id, document_id, title) values (%s, %s, 'S')",
+        user_id,
+        document["id"],
+    )
+    add(
         "extracted_field (user_id, document_id, label, value, page, status)"
         " values (%s, %s, 'l', 'v', 1, 'applied')",
         user_id,

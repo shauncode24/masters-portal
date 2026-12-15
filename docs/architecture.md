@@ -53,7 +53,7 @@ Every user-owned table has `user_id`, timestamps and Row Level Security.
 | Area | Tables |
 | --- | --- |
 | Account | user_profile, role, consent, usage_counter |
-| Profile and education | personal_detail, education_record, subject_row, semester, academic_course, grading_scale, syllabus_section (phase 5) |
+| Profile and education | personal_detail, education_record, subject_row, semester, academic_course, grading_scale, syllabus_section |
 | Tests and experience | test_record, aps_record, experience_project |
 | Documents | document, extracted_field, field_provenance |
 | Universities | university, programme, programme_requirement, application, status_history, offer |
@@ -68,6 +68,12 @@ Every user-owned table has `user_id`, timestamps and Row Level Security.
 ## Background jobs
 
 A Postgres `job` table. The worker claims rows with `FOR UPDATE SKIP LOCKED`, then processes each under that job owner's identity. Jobs run in small steps, report progress, retry with a limit and log every run. Used for OCR, syllabus splitting, exports and research.
+
+## Syllabus
+
+An upload to the `syllabus` slot queues a `syllabus` job. The worker reads the pages ten at a time (text layer, then OCR), cuts the text at course-code headings (`api/app/pipeline/syllabus.py`) and stores each section's original wording in `syllabus_section`. Matching to marksheet subjects is exact code first (status `auto`, shown for review), then name similarity (status `suggested`, waits for the user). A name that disagrees with a matching code is only suggested, and "Mathematics I" never matches "Mathematics II". A subject is offered to one section at a time. Anything the user decides is marked `decided` and survives splitting the file again. Deleting a subject leaves its section unmatched.
+
+Prerequisite areas (`pipeline/areas.py`) are keyword rules over subject names and linked syllabus text. They are shown with the subject and words they came from. A programme requirement of kind `subject_area` lists them as evidence but is always "needs verification": keywords never decide eligibility.
 
 ## Security
 

@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
+from ..pipeline.areas import LABELS
 from ..schemas_planner import Check, Eligibility
 from ..schemas_profile import Profile
 
@@ -30,6 +31,17 @@ DOCUMENT_SLOTS = {
 
 
 @dataclass
+class AreaFact:
+    """What keyword rules found for one subject area. A suggestion, not a verdict."""
+
+    label: str
+    # Courses found, like "MA102 Engineering Mathematics II (4 credits, syllabus)".
+    courses: list[str] = field(default_factory=list)
+    credits: Decimal = Decimal(0)
+    credits_missing: int = 0
+
+
+@dataclass
 class Facts:
     cgpa: Decimal | None = None
     # name (lower case) -> (score text, expired, expiry date)
@@ -37,10 +49,13 @@ class Facts:
     uploaded: set[str] = field(default_factory=set)
     semester_slots: list[str] = field(default_factory=list)
     unreadable: set[str] = field(default_factory=set)
+    areas: dict[str, AreaFact] = field(default_factory=dict)
+    has_courses: bool = False
 
 
 def facts_from_profile(profile: Profile) -> Facts:
     facts = Facts(cgpa=profile.cgpa.value)
+    facts.has_courses = any(s.courses for s in profile.semesters)
     # The attempt marked "use this score" wins; otherwise the latest one.
     ranked = sorted(profile.tests, key=lambda t: (t.use_score, t.test_date or date.min))
     for test in ranked:
@@ -113,7 +128,29 @@ def _compare(requirement: dict, facts: Facts) -> tuple[str, str]:
             return "met", "Attached."
         return "not_met", "Not uploaded yet."
 
+    if kind == "subject_area":
+        return _subject_area(requirement, facts)
+
     return "verify", "Needs a human check."
+
+
+def _subject_area(requirement: dict, facts: Facts) -> tuple[str, str]:
+    """Always "verify": the areas come from keywords, so they are shown as evidence to check."""
+    key = requirement["subject_area"]
+    label = LABELS.get(key or "")
+    if label is None:
+        return "verify", "Choose which subject area this is."
+    if not facts.has_courses:
+        return "verify", "No subjects are in your profile yet."
+    found = facts.areas.get(key)
+    if found is None:
+        return "verify", f"No subject in your profile mentions {label.lower()}. Check by hand."
+    minimum: Decimal | None = requirement["min_value"]
+    seen = f"Suggested by keywords: {'; '.join(found.courses)}."
+    if minimum is None:
+        return "verify", f"{seen} Confirm it covers what is asked."
+    unknown = f" {found.credits_missing} without credits." if found.credits_missing else ""
+    return "verify", f"{seen} That is {found.credits:g} credits; {minimum:g} asked.{unknown}"
 
 
 def _attached(slot: str, facts: Facts) -> bool:

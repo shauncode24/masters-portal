@@ -882,6 +882,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/syllabus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Syllabus */
+        get: operations["read_syllabus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/syllabus/areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Areas
+         * @description The subject areas a programme requirement can name.
+         */
+        get: operations["list_areas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/syllabus/sections/{section_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Section */
+        get: operations["read_section"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/syllabus/sections/{section_id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Link Section */
+        put: operations["link_section"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/syllabus/sections/{section_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Section */
+        post: operations["confirm_section"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/syllabus/documents/{document_id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Split Again
+         * @description Run the split again. Sections the user decided on are kept.
+         */
+        post: operations["split_again"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/export": {
         parameters: {
             query?: never;
@@ -983,6 +1091,26 @@ export interface components {
             issued_on?: string | null;
             /** Certificate Number */
             certificate_number?: string | null;
+        };
+        /** AreaChoice */
+        AreaChoice: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** AreaOut */
+        AreaOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Credits */
+            credits: string | null;
+            /** Credits Missing */
+            credits_missing: number;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceOut"][];
         };
         /** Attention */
         Attention: {
@@ -1225,6 +1353,29 @@ export interface components {
             /** Grade Points */
             grade_points: string | null;
         };
+        /** CourseRow */
+        CourseRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Semester */
+            semester: number;
+            /** Code */
+            code: string | null;
+            /** Name */
+            name: string | null;
+            /** Credits */
+            credits: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "covered" | "to_confirm" | "missing";
+            /** Section Ids */
+            section_ids: string[];
+        };
         /** Document */
         Document: {
             /**
@@ -1358,6 +1509,36 @@ export interface components {
             unspecified: number;
             /** Total */
             total: number;
+        };
+        /** EvidenceOut */
+        EvidenceOut: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Code */
+            code: string | null;
+            /** Name */
+            name: string | null;
+            /** Semester */
+            semester: number | null;
+            /** Credits */
+            credits: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "syllabus" | "name";
+            /**
+             * Strength
+             * @enum {string}
+             */
+            strength: "strong" | "weak";
+            /** Keywords */
+            keywords: components["schemas"]["Keyword"][];
+            /** Rationale */
+            rationale: string;
         };
         /** ExpenseIn */
         ExpenseIn: {
@@ -1699,10 +1880,25 @@ export interface components {
              */
             updated_at: string;
         };
+        /** Keyword */
+        Keyword: {
+            /** Word */
+            word: string;
+            /** Count */
+            count: number;
+        };
         /** Link */
         Link: {
             /** Url */
             url: string;
+        };
+        /**
+         * LinkIn
+         * @description The course to link to, or none to say it belongs to no course.
+         */
+        LinkIn: {
+            /** Course Id */
+            course_id?: string | null;
         };
         /** Me */
         Me: {
@@ -2321,7 +2517,7 @@ export interface components {
         /** RequirementIn */
         RequirementIn: {
             /** Kind */
-            kind?: ("cgpa" | "test" | "document" | "other") | null;
+            kind?: ("cgpa" | "test" | "document" | "subject_area" | "other") | null;
             /** Label */
             label?: string | null;
             /** Test Name */
@@ -2330,6 +2526,8 @@ export interface components {
             min_value?: number | string | null;
             /** Document Slot */
             document_slot?: string | null;
+            /** Subject Area */
+            subject_area?: string | null;
             /** Waived */
             waived?: boolean | null;
             /** Source Url */
@@ -2352,7 +2550,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "cgpa" | "test" | "document" | "other";
+            kind: "cgpa" | "test" | "document" | "subject_area" | "other";
             /** Label */
             label: string;
             /** Test Name */
@@ -2361,6 +2559,8 @@ export interface components {
             min_value: string | null;
             /** Document Slot */
             document_slot: string | null;
+            /** Subject Area */
+            subject_area: string | null;
             /** Waived */
             waived: boolean;
             /** Source Url */
@@ -2537,6 +2737,140 @@ export interface components {
             attention: components["schemas"]["Attention"][];
             /** Open Tasks */
             open_tasks: number;
+        };
+        /** SyllabusCounts */
+        SyllabusCounts: {
+            /** Sections */
+            sections: number;
+            /** Linked */
+            linked: number;
+            /** To Confirm */
+            to_confirm: number;
+            /** Unmatched */
+            unmatched: number;
+            /** Courses */
+            courses: number;
+            /** Courses Covered */
+            courses_covered: number;
+            /** Courses Missing */
+            courses_missing: number;
+        };
+        /** SyllabusFile */
+        SyllabusFile: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Extraction
+             * @enum {string}
+             */
+            extraction: "none" | "queued" | "done" | "no_template" | "failed";
+            /** Note */
+            note: string | null;
+            /** Sections */
+            sections: number;
+        };
+        /** SyllabusOverview */
+        SyllabusOverview: {
+            /** Files */
+            files: components["schemas"]["SyllabusFile"][];
+            /** Sections */
+            sections: components["schemas"]["SyllabusSection"][];
+            /** Courses */
+            courses: components["schemas"]["CourseRow"][];
+            /** Areas */
+            areas: components["schemas"]["AreaOut"][];
+            counts: components["schemas"]["SyllabusCounts"];
+        };
+        /** SyllabusSection */
+        SyllabusSection: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Document Title */
+            document_title: string;
+            /** Code */
+            code: string | null;
+            /** Title */
+            title: string;
+            /** Page Start */
+            page_start: number;
+            /** Page End */
+            page_end: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "auto" | "suggested" | "confirmed" | "unmatched";
+            /** Method */
+            method: ("code" | "name") | null;
+            /** Score */
+            score: string | null;
+            /** Course Id */
+            course_id: string | null;
+            /** Suggested Course Id */
+            suggested_course_id: string | null;
+            /** Decided */
+            decided: boolean;
+            /** Excerpt */
+            excerpt: string;
+            /** Length */
+            length: number;
+        };
+        /** SyllabusSectionDetail */
+        SyllabusSectionDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Document Title */
+            document_title: string;
+            /** Code */
+            code: string | null;
+            /** Title */
+            title: string;
+            /** Page Start */
+            page_start: number;
+            /** Page End */
+            page_end: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "auto" | "suggested" | "confirmed" | "unmatched";
+            /** Method */
+            method: ("code" | "name") | null;
+            /** Score */
+            score: string | null;
+            /** Course Id */
+            course_id: string | null;
+            /** Suggested Course Id */
+            suggested_course_id: string | null;
+            /** Decided */
+            decided: boolean;
+            /** Excerpt */
+            excerpt: string;
+            /** Length */
+            length: number;
+            /** Body */
+            body: string;
         };
         /** TaskIn */
         TaskIn: {
@@ -4781,6 +5115,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProgrammeCosts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_syllabus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyllabusOverview"];
+                };
+            };
+        };
+    };
+    list_areas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaChoice"][];
+                };
+            };
+        };
+    };
+    read_section: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyllabusSectionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_section: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyllabusOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_section: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyllabusOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    split_again: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
                 };
             };
             /** @description Validation Error */

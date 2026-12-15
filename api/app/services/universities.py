@@ -9,6 +9,7 @@ from ..schemas_planner import (
     ApplicationIn, HistoryOut, OfferIn, OfferOut, ProgrammeDetail, ProgrammeIn,
     ProgrammeRow, RequirementIn, RequirementOut, STAGES, UniversityOut,
 )
+from ..pipeline import areas as area_rules
 from . import eligibility, tasks
 from .eligibility import Facts
 from .profile import insert_row, update_row
@@ -193,7 +194,7 @@ def accept_programme(conn: Conn, user_id: UUID, programme_id: UUID) -> None:
 
 # Requirements -------------------------------------------------------------------------
 
-_REQ_FIELDS = ("kind", "label", "test_name", "min_value", "document_slot", "waived",
+_REQ_FIELDS = ("kind", "label", "test_name", "min_value", "document_slot", "subject_area", "waived",
                "source_url", "source_kind", "verified_on", "evidence")
 
 
@@ -202,6 +203,8 @@ def _requirement_values(data: RequirementIn, creating: bool) -> dict:
     values = {f: getattr(data, f) for f in _REQ_FIELDS if f in changed}
     if values.get("document_slot") and values["document_slot"] not in eligibility.DOCUMENT_SLOTS:
         raise api_error(422, "bad_document", "Choose one of the listed documents.")
+    if values.get("subject_area") and values["subject_area"] not in area_rules.LABELS:
+        raise api_error(422, "bad_area", "Choose one of the listed subject areas.")
     for required in ("kind", "label", "waived", "source_kind"):
         if required in values and values[required] is None:
             if creating:

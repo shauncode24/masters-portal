@@ -9,6 +9,7 @@ import { Button, ErrorState, Field, Loading, Notice } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import { termName } from '../../lib/countries'
 import { asInput } from '../../lib/profile'
+import { useAreaChoices } from '../../lib/syllabus'
 import {
   categoryName, DOCUMENTS, formatDay, formatMoney, periodLabel, SETTLED, STAGES, useAction,
   useProgramme, useProgrammeChange, type OfferIn, type ProgrammeDetail as Detail, type RequirementIn,
@@ -80,7 +81,7 @@ function Stage({ p }: { p: Detail }) {
 
 function RequirementForm({ p, onDone }: { p: Detail; onDone: () => void }) {
   const [draft, setDraft] = useState({
-    kind: 'test', label: '', test_name: '', min_value: '', document_slot: 'sop', source_url: '',
+    kind: 'test', label: '', test_name: '', min_value: '', document_slot: 'sop', subject_area: 'mathematics', source_url: '',
     source_kind: 'official', verified_on: '', evidence: '',
   })
   const field = (key: keyof typeof draft) => ({
@@ -92,21 +93,33 @@ function RequirementForm({ p, onDone }: { p: Detail; onDone: () => void }) {
   )
   function submit(event: FormEvent) {
     event.preventDefault()
-    const body = { ...draft, document_slot: draft.kind === 'document' ? draft.document_slot : '', test_name: draft.kind === 'test' ? draft.test_name : '' }
+    const body = { ...draft, document_slot: draft.kind === 'document' ? draft.document_slot : '', subject_area: draft.kind === 'subject_area' ? draft.subject_area : '', test_name: draft.kind === 'test' ? draft.test_name : '' }
     add.mutate(asInput(body) as RequirementIn, { onSuccess: onDone })
   }
-  const numeric = draft.kind === 'cgpa' || draft.kind === 'test'
+  const numeric = draft.kind === 'cgpa' || draft.kind === 'test' || draft.kind === 'subject_area'
+  const areas = useAreaChoices()
   return (
     <form onSubmit={submit} className="grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-2">
       <Select label="Kind" {...field('kind')}>
         <option value="test">Test score</option>
         <option value="cgpa">Minimum CGPA</option>
         <option value="document">Document</option>
+        <option value="subject_area">Subject area</option>
         <option value="other">Something else</option>
       </Select>
       <Field label="Label" required placeholder="IELTS overall 6.5" {...field('label')} />
       {draft.kind === 'test' && <Field label="Test name" placeholder="IELTS" hint="Matched with the tests in your profile." {...field('test_name')} />}
-      {numeric && <Field label="Minimum" type="number" step="any" min={0} inputMode="decimal" {...field('min_value')} />}
+      {draft.kind === 'subject_area' && (
+        <Select label="Subject area" {...field('subject_area')}>
+          {(areas.data ?? []).map((a) => <option key={a.key} value={a.key}>{a.label}</option>)}
+        </Select>
+      )}
+      {numeric && (
+        <Field
+          label={draft.kind === 'subject_area' ? 'Minimum credits' : 'Minimum'}
+          type="number" step="any" min={0} inputMode="decimal" {...field('min_value')}
+        />
+      )}
       {draft.kind === 'document' && (
         <Select label="Document" {...field('document_slot')}>
           {DOCUMENTS.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}

@@ -51,6 +51,7 @@ USER_TABLES: dict[str, set[str]] = {
     "expense": set(),
     "budget": set(),
     "exchange_rate": set(),
+    "syllabus_section": set(),
 }
 
 # Stored encrypted. The job result keeps them that way; they are opened on download.

@@ -46,7 +46,8 @@ The free database keeps no backups of its own, so these matter.
 - [ ] Phase 3: enter your real university shortlist and deadlines
 - [ ] Phase 4: check the finance totals by hand in INR, USD and EUR (gate)
 - [ ] Phase 4: enter real amounts for the starter costs (they are added with no amount) and check the typical-cost lists against official pages
-- [ ] Phase 5: provide your syllabus
+- [ ] Phase 5 (gate): upload your real syllabus on the Syllabus tab and check every match, the flagged subjects and the prerequisite areas. If your course codes look different from `CS101`, `18CS51` or `MA-102`, send a few headings so the splitter can be tuned
+- [ ] Run `npx supabase migration up` (or rebuild) so the syllabus migration `20261217000000_syllabus.sql` is applied, and rebuild the Docker api image so the worker knows the new `syllabus` job. Until then an old worker fails syllabus jobs
 - [ ] Phase 6: check the visa checklists against current official pages
 - [ ] Before opening sign-up to others: approve the privacy policy
 - [ ] Phase 7: choose a free AI option (no spending)

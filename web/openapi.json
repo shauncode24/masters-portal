@@ -3352,6 +3352,266 @@
         }
       }
     },
+    "/api/syllabus": {
+      "get": {
+        "tags": [
+          "syllabus"
+        ],
+        "summary": "Read Syllabus",
+        "operationId": "read_syllabus",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyllabusOverview"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/syllabus/areas": {
+      "get": {
+        "tags": [
+          "syllabus"
+        ],
+        "summary": "List Areas",
+        "description": "The subject areas a programme requirement can name.",
+        "operationId": "list_areas",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AreaChoice"
+                  },
+                  "type": "array",
+                  "title": "Response List Areas"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/syllabus/sections/{section_id}": {
+      "get": {
+        "tags": [
+          "syllabus"
+        ],
+        "summary": "Read Section",
+        "operationId": "read_section",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "section_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Section Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyllabusSectionDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/syllabus/sections/{section_id}/link": {
+      "put": {
+        "tags": [
+          "syllabus"
+        ],
+        "summary": "Link Section",
+        "operationId": "link_section",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "section_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Section Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyllabusOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/syllabus/sections/{section_id}/confirm": {
+      "post": {
+        "tags": [
+          "syllabus"
+        ],
+        "summary": "Confirm Section",
+        "operationId": "confirm_section",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "section_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Section Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyllabusOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/syllabus/documents/{document_id}/split": {
+      "post": {
+        "tags": [
+          "syllabus"
+        ],
+        "summary": "Split Again",
+        "description": "Run the split again. Sections the user decided on are kept.",
+        "operationId": "split_again",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings/export": {
       "get": {
         "tags": [
@@ -3745,6 +4005,67 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ApsIn"
+      },
+      "AreaChoice": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "AreaChoice"
+      },
+      "AreaOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "credits": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credits"
+          },
+          "credits_missing": {
+            "type": "integer",
+            "title": "Credits Missing"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceOut"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "credits",
+          "credits_missing",
+          "evidence"
+        ],
+        "title": "AreaOut"
       },
       "Attention": {
         "properties": {
@@ -4576,6 +4897,80 @@
         ],
         "title": "CourseOut"
       },
+      "CourseRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "semester": {
+            "type": "integer",
+            "title": "Semester"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "credits": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credits"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "covered",
+              "to_confirm",
+              "missing"
+            ],
+            "title": "Status"
+          },
+          "section_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Section Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "semester",
+          "code",
+          "name",
+          "credits",
+          "status",
+          "section_ids"
+        ],
+        "title": "CourseRow"
+      },
       "Document": {
         "properties": {
           "id": {
@@ -5029,6 +5424,99 @@
           "total"
         ],
         "title": "Eligibility"
+      },
+      "EvidenceOut": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "semester": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semester"
+          },
+          "credits": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credits"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "syllabus",
+              "name"
+            ],
+            "title": "Source"
+          },
+          "strength": {
+            "type": "string",
+            "enum": [
+              "strong",
+              "weak"
+            ],
+            "title": "Strength"
+          },
+          "keywords": {
+            "items": {
+              "$ref": "#/components/schemas/Keyword"
+            },
+            "type": "array",
+            "title": "Keywords"
+          },
+          "rationale": {
+            "type": "string",
+            "title": "Rationale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "course_id",
+          "code",
+          "name",
+          "semester",
+          "credits",
+          "source",
+          "strength",
+          "keywords",
+          "rationale"
+        ],
+        "title": "EvidenceOut"
       },
       "ExpenseIn": {
         "properties": {
@@ -6264,6 +6752,24 @@
         ],
         "title": "Job"
       },
+      "Keyword": {
+        "properties": {
+          "word": {
+            "type": "string",
+            "title": "Word"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "word",
+          "count"
+        ],
+        "title": "Keyword"
+      },
       "Link": {
         "properties": {
           "url": {
@@ -6276,6 +6782,26 @@
           "url"
         ],
         "title": "Link"
+      },
+      "LinkIn": {
+        "properties": {
+          "course_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LinkIn",
+        "description": "The course to link to, or none to say it belongs to no course."
       },
       "Me": {
         "properties": {
@@ -8623,6 +9149,7 @@
                   "cgpa",
                   "test",
                   "document",
+                  "subject_area",
                   "other"
                 ]
               },
@@ -8683,6 +9210,18 @@
               }
             ],
             "title": "Document Slot"
+          },
+          "subject_area": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Area"
           },
           "waived": {
             "anyOf": [
@@ -8765,6 +9304,7 @@
               "cgpa",
               "test",
               "document",
+              "subject_area",
               "other"
             ],
             "title": "Kind"
@@ -8805,6 +9345,17 @@
               }
             ],
             "title": "Document Slot"
+          },
+          "subject_area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Area"
           },
           "waived": {
             "type": "boolean",
@@ -8876,6 +9427,7 @@
           "test_name",
           "min_value",
           "document_slot",
+          "subject_area",
           "waived",
           "source_url",
           "source_kind",
@@ -9401,6 +9953,410 @@
           "open_tasks"
         ],
         "title": "Summary"
+      },
+      "SyllabusCounts": {
+        "properties": {
+          "sections": {
+            "type": "integer",
+            "title": "Sections"
+          },
+          "linked": {
+            "type": "integer",
+            "title": "Linked"
+          },
+          "to_confirm": {
+            "type": "integer",
+            "title": "To Confirm"
+          },
+          "unmatched": {
+            "type": "integer",
+            "title": "Unmatched"
+          },
+          "courses": {
+            "type": "integer",
+            "title": "Courses"
+          },
+          "courses_covered": {
+            "type": "integer",
+            "title": "Courses Covered"
+          },
+          "courses_missing": {
+            "type": "integer",
+            "title": "Courses Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sections",
+          "linked",
+          "to_confirm",
+          "unmatched",
+          "courses",
+          "courses_covered",
+          "courses_missing"
+        ],
+        "title": "SyllabusCounts"
+      },
+      "SyllabusFile": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "extraction": {
+            "type": "string",
+            "enum": [
+              "none",
+              "queued",
+              "done",
+              "no_template",
+              "failed"
+            ],
+            "title": "Extraction"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "sections": {
+            "type": "integer",
+            "title": "Sections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "extraction",
+          "note",
+          "sections"
+        ],
+        "title": "SyllabusFile"
+      },
+      "SyllabusOverview": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/SyllabusFile"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SyllabusSection"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/CourseRow"
+            },
+            "type": "array",
+            "title": "Courses"
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/AreaOut"
+            },
+            "type": "array",
+            "title": "Areas"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/SyllabusCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files",
+          "sections",
+          "courses",
+          "areas",
+          "counts"
+        ],
+        "title": "SyllabusOverview"
+      },
+      "SyllabusSection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Id"
+          },
+          "document_title": {
+            "type": "string",
+            "title": "Document Title"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "page_start": {
+            "type": "integer",
+            "title": "Page Start"
+          },
+          "page_end": {
+            "type": "integer",
+            "title": "Page End"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "suggested",
+              "confirmed",
+              "unmatched"
+            ],
+            "title": "Status"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "code",
+                  "name"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "course_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Id"
+          },
+          "suggested_course_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Course Id"
+          },
+          "decided": {
+            "type": "boolean",
+            "title": "Decided"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt"
+          },
+          "length": {
+            "type": "integer",
+            "title": "Length"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_id",
+          "document_title",
+          "code",
+          "title",
+          "page_start",
+          "page_end",
+          "status",
+          "method",
+          "score",
+          "course_id",
+          "suggested_course_id",
+          "decided",
+          "excerpt",
+          "length"
+        ],
+        "title": "SyllabusSection"
+      },
+      "SyllabusSectionDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Id"
+          },
+          "document_title": {
+            "type": "string",
+            "title": "Document Title"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "page_start": {
+            "type": "integer",
+            "title": "Page Start"
+          },
+          "page_end": {
+            "type": "integer",
+            "title": "Page End"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "suggested",
+              "confirmed",
+              "unmatched"
+            ],
+            "title": "Status"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "code",
+                  "name"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "course_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Id"
+          },
+          "suggested_course_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Course Id"
+          },
+          "decided": {
+            "type": "boolean",
+            "title": "Decided"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt"
+          },
+          "length": {
+            "type": "integer",
+            "title": "Length"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_id",
+          "document_title",
+          "code",
+          "title",
+          "page_start",
+          "page_end",
+          "status",
+          "method",
+          "score",
+          "course_id",
+          "suggested_course_id",
+          "decided",
+          "excerpt",
+          "length",
+          "body"
+        ],
+        "title": "SyllabusSectionDetail"
       },
       "TaskIn": {
         "properties": {

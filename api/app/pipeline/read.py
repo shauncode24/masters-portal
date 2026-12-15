@@ -120,7 +120,10 @@ def _text_layer(page, number: int) -> Page:
     return Page(number, words, tables)
 
 
-def read_pages(data: bytes, mime: str, page_total: int, tesseract: str) -> list[Page]:
+def read_pages(
+    data: bytes, mime: str, page_total: int, tesseract: str, first: int = 1
+) -> list[Page]:
+    """`page_total` pages from page `first` on."""
     def scan(number: int) -> Page:
         return Page(number, ocr_words(render_page(data, mime, number, _OCR_SIDE), tesseract))
 
@@ -128,7 +131,7 @@ def read_pages(data: bytes, mime: str, page_total: int, tesseract: str) -> list[
         return [scan(1)]
     pages = []
     with pdfplumber.open(BytesIO(data)) as document:
-        for number, page in enumerate(document.pages[:page_total], start=1):
+        for number, page in enumerate(document.pages[first - 1 : first - 1 + page_total], start=first):
             read = _text_layer(page, number)
             pages.append(read if len(read.words) >= _MIN_TEXT_WORDS else scan(number))
     return pages

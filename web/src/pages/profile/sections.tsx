@@ -8,10 +8,10 @@ import {
   LettersSection,
   OtherFilesSection,
   PreferencesSection,
-  SyllabusSection,
 } from './OtherSections'
 import { PersonalSection } from './PersonalSection'
 import { SchoolSection } from './SchoolSection'
+import { SyllabusSection } from './SyllabusSection'
 import { TestsSection } from './TestsSection'
 
 export const SECTIONS: Record<string, (profile: Profile) => ReactNode> = {

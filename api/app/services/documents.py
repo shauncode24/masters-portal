@@ -113,6 +113,9 @@ def upload(
     kind = kind_of(slot)
     readable = any(t.kind == kind for t in templates)
     extraction = "none" if kind is None else "queued" if readable else "no_template"
+    # A syllabus is split into course sections instead of being read into fields.
+    if slot == "syllabus":
+        extraction = "queued"
 
     stored = []
     try:
@@ -136,7 +139,9 @@ def upload(
                 "update app.document set superseded_by = %s where id = %s and user_id = %s",
                 [document_id, old["id"], user_id],
             )
-        if extraction == "queued":
+        if slot == "syllabus":
+            jobs.enqueue(conn, user_id, "syllabus", {"document_id": str(document_id)})
+        elif extraction == "queued":
             jobs.enqueue(conn, user_id, "extract", {"document_id": str(document_id)})
         log(
             conn,

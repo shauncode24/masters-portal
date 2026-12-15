@@ -30,7 +30,11 @@ export function useProfileChange<T = void>(change: (input: T) => Promise<Profile
   const queries = useQueryClient()
   return useMutation({
     mutationFn: change,
-    onSuccess: (profile) => queries.setQueryData(profileKey, profile),
+    onSuccess: (profile) => {
+      queries.setQueryData(profileKey, profile)
+      // Subjects and files feed the syllabus view.
+      void queries.invalidateQueries({ queryKey: ['syllabus'] })
+    },
   })
 }
 

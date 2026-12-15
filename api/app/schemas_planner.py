@@ -17,7 +17,7 @@ Status = Literal[
     "interested", "shortlisted", "researching", "preparing", "submitted",
     "under_review", "decision", "archived",
 ]
-RequirementKind = Literal["cgpa", "test", "document", "other"]
+RequirementKind = Literal["cgpa", "test", "document", "subject_area", "other"]
 SourceKind = Literal["official", "third_party", "ai"]
 Verdict = Literal["met", "not_met", "verify", "unspecified"]
 Decision = Literal["admitted", "waitlisted", "rejected"]
@@ -73,6 +73,7 @@ class RequirementIn(Input):
     test_name: Text | None = None
     min_value: Annotated[Num, Field(ge=0, le=10000)] | None = None
     document_slot: Text | None = None
+    subject_area: Text | None = None
     waived: bool | None = None
     source_url: Url | None = None
     source_kind: SourceKind | None = None
@@ -172,6 +173,7 @@ class RequirementOut(BaseModel):
     test_name: str | None
     min_value: Num | None
     document_slot: str | None
+    subject_area: str | None
     waived: bool
     source_url: str | None
     source_kind: SourceKind

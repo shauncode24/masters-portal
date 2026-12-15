@@ -12,7 +12,7 @@ from ..schemas_planner import (
     ApplicationIn, Country, OfferIn, ProgrammeDetail, ProgrammeIn, ProgrammeList, RequirementIn,
     TimelineIn, TimelineOut,
 )
-from ..services import account, eligibility, profile, tasks, universities
+from ..services import account, eligibility, profile, syllabus, tasks, universities
 from ..services.activity import log
 
 router = APIRouter(tags=["universities"])
@@ -20,9 +20,11 @@ router = APIRouter(tags=["universities"])
 
 def facts_for(request: Request, db: Conn, user: CurrentUser) -> eligibility.Facts:
     preferences = account.get_me(db, user.id, user.email).preferences
-    return eligibility.facts_from_profile(
+    facts = eligibility.facts_from_profile(
         profile.read_profile(db, user.id, request.app.state.cipher, preferences)
     )
+    facts.areas = syllabus.area_facts(db, user.id)
+    return facts
 
 
 def detail(request: Request, db: Conn, user: CurrentUser, programme_id: UUID) -> ProgrammeDetail:

@@ -19,6 +19,7 @@ import {
   type Semester,
 } from '../../lib/profile'
 import { number, year } from './SchoolSection'
+import { CourseSyllabus } from './SyllabusSection'
 
 function Degree({ profile }: { profile: Profile }) {
   const record = profile.educations.find((e) => e.level === 'bachelor')
@@ -325,6 +326,11 @@ function SemesterEditor({
                     onClick={() => form.set({ courses: rows.filter((_, i) => i !== index) })}
                   />
                 </div>
+                {row.id && (
+                  <div className="col-span-3 min-w-0 @3xl:col-span-full">
+                    <CourseSyllabus courseId={row.id} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>
