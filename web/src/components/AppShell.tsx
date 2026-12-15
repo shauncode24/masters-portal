@@ -283,7 +283,7 @@ export function AppShell() {
       {/* The dashboard, profile, universities and calendar use the full width, with a small margin at each end. */}
       <main
         className={`mx-auto px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10 ${
-          pathname === '/' || pathname.startsWith('/universities') || pathname.startsWith('/calendar') || pathname.startsWith('/finance')
+          pathname === '/' || pathname.startsWith('/universities') || pathname.startsWith('/calendar') || pathname.startsWith('/finance') || pathname.startsWith('/settings')
             ? 'space-y-6 lg:px-5'
             : pathname.startsWith('/profile')
               ? 'space-y-3 lg:px-5'

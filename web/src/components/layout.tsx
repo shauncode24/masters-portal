@@ -287,3 +287,24 @@ export function Tile({
 /** Smaller field text for dense forms, applied to everything inside. */
 export const COMPACT =
   '[&_input]:min-h-9 [&_input]:text-[13px] [&_select]:min-h-9 [&_select]:text-[13px] [&_textarea]:text-[13px] [&_label]:text-xs'
+
+/** One setting: what it is and what it does on the left, its control on the right. */
+export function SettingRow({
+  title,
+  note,
+  children,
+}: {
+  title: ReactNode
+  note?: ReactNode
+  children?: ReactNode
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
+      <div className="min-w-0">
+        <p className="text-[13px] font-medium">{title}</p>
+        {note && <p className="text-xs text-text-muted">{note}</p>}
+      </div>
+      {children && <div className="flex shrink-0 flex-wrap items-center gap-2">{children}</div>}
+    </div>
+  )
+}

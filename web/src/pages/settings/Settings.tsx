@@ -1,4 +1,4 @@
-import { PageHeader } from '../../components/layout'
+import { COMPACT, PageHead } from '../../components/layout'
 import { AccountSection } from './AccountSection'
 import { AppearanceSection } from './AppearanceSection'
 import { DataSection } from './DataSection'
@@ -6,14 +6,23 @@ import { SecuritySection } from './SecuritySection'
 
 export function Settings() {
   return (
-    <>
-      <PageHeader title="Settings" />
-      <div className="grid items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
-        <AccountSection />
-        <SecuritySection />
-        <DataSection />
-        <AppearanceSection />
+    <div className={`space-y-5 text-[13px] ${COMPACT}`}>
+      <PageHead
+        eyebrow="Your account."
+        title="Settings"
+        note="Your name and sign-in, security, a copy of your data, and how the app looks."
+      />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="min-w-0 space-y-5">
+          <AccountSection />
+          <AppearanceSection />
+          <DataSection />
+        </div>
+        <div className="min-w-0 space-y-5">
+          <SecuritySection />
+        </div>
       </div>
-    </>
+    </div>
   )
 }
+

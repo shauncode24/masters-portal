@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
 import { DeleteAccount } from '../../components/DeleteAccount'
-import { Row, Rows } from '../../components/layout'
-import { Button, Card, Notice } from '../../components/ui'
+import { Panel, SettingRow } from '../../components/layout'
+import { Button, Notice } from '../../components/ui'
 import { api, call, type Job } from '../../lib/api'
 import { useAccount } from '../../lib/me'
 
@@ -43,34 +43,22 @@ function Export() {
   const error = request.error ?? download.error ?? latest.error
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-        <p className="text-sm">
-          All records and files
-          <span className="block text-xs text-text-muted">As one zip</span>
-        </p>
-        <Button
-          variant="secondary"
-          busy={request.isPending || running(job)}
-          onClick={() => request.mutate()}
-        >
+    <div className="space-y-2">
+      <SettingRow title="Export everything" note="All records and files, as one zip.">
+        <Button variant="secondary" className="min-h-9 px-3 text-[13px]" busy={request.isPending || running(job)} onClick={() => request.mutate()}>
           {running(job) ? `Preparing ${job!.progress}%` : 'Export'}
         </Button>
         {job?.status === 'succeeded' && (
-          <Button busy={download.isPending} onClick={() => download.mutate(job.id)}>
+          <Button className="min-h-9 px-3 text-[13px]" busy={download.isPending} onClick={() => download.mutate(job.id)}>
             <Download aria-hidden className="size-4" />
             Download
           </Button>
         )}
-      </div>
+      </SettingRow>
       {job?.status === 'succeeded' && (
-        <p className="text-xs text-text-muted">
-          Ready, made {new Date(job.updated_at).toLocaleString()}.
-        </p>
+        <p className="text-xs text-text-muted">Ready, made {new Date(job.updated_at).toLocaleString()}.</p>
       )}
-      {job?.status === 'failed' && (
-        <Notice tone="danger">The export could not be made. Try again.</Notice>
-      )}
+      {job?.status === 'failed' && <Notice tone="danger">The export could not be made. Try again.</Notice>}
       {error && <Notice tone="danger">{error.message}</Notice>}
     </div>
   )
@@ -79,16 +67,13 @@ function Export() {
 export function DataSection() {
   const { email } = useAccount()
   return (
-    <Card title="Your data">
+    <Panel title="Your data" note="A copy of what the app holds, or removing it.">
       <Export />
-      <Rows>
-        <Row label="Account">
+      <div className="border-t border-border pt-3">
+        <SettingRow title="Delete account" note="Removes your data for good. Export first if you want a copy.">
           <DeleteAccount email={email} />
-        </Row>
-      </Rows>
-      <p className="text-sm text-text-muted">
-        Deleting your account removes your data and cannot be undone. Export first if you want a copy.
-      </p>
-    </Card>
+        </SettingRow>
+      </div>
+    </Panel>
   )
 }

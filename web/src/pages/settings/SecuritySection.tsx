@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Pill, Row, Rows } from '../../components/layout'
+import { Panel, Pill, SettingRow } from '../../components/layout'
 import { NewPasswordForm } from '../../components/NewPasswordForm'
-import { Button, Card, ErrorState, Field, Loading, Notice } from '../../components/ui'
+import { Button, ErrorState, Field, Loading, Notice } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 
 const factorsKey = ['mfa-factors']
@@ -64,18 +64,20 @@ function TwoFactor() {
   }
 
   return (
-    <div className="space-y-3 border-b border-border pb-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm">
-          Two-step code (TOTP)
-          <span className="flex items-center gap-1 text-xs text-text-muted">
+    <div className="space-y-3 py-3">
+      <SettingRow
+        title="Two-step code"
+        note={
+          <span className="inline-flex items-center gap-1">
             {active && <ShieldCheck aria-hidden className="size-4 text-success" />}
-            {active ? 'On' : 'Off'}
+            {active ? 'On: an authenticator app asks for a code at sign-in.' : 'Off. Adds a code from an authenticator app at sign-in.'}
           </span>
-        </p>
+        }
+      >
         {active ? (
           <Button
             variant="secondary"
+            className="min-h-9 px-3 text-[13px]"
             busy={remove.isPending}
             onClick={() => {
               if (window.confirm('Turn off two-factor login for this account?')) {
@@ -87,12 +89,12 @@ function TwoFactor() {
           </Button>
         ) : (
           !start.data && (
-            <Button variant="secondary" busy={start.isPending} onClick={() => start.mutate()}>
+            <Button variant="secondary" className="min-h-9 px-3 text-[13px]" busy={start.isPending} onClick={() => start.mutate()}>
               Turn on
             </Button>
           )
         )}
-      </div>
+      </SettingRow>
       {!active && start.data && (
         <form onSubmit={confirm} className="space-y-3">
           <p className="text-sm">
@@ -146,28 +148,27 @@ export function SecuritySection() {
   })
 
   return (
-    <Card title="Security">
-      <div className="space-y-3 border-b border-border pb-3">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm">Password</p>
-          <Button variant="secondary" aria-expanded={changing} onClick={() => setChanging(!changing)}>
-            {changing ? 'Close' : 'Change'}
-          </Button>
+    <Panel title="Security" note="Sign-in and where you are signed in.">
+      <div className="divide-y divide-border">
+        <div className="pb-3">
+          <SettingRow title="Password" note="Change it any time.">
+            <Button variant="secondary" className="min-h-9 px-3 text-[13px]" aria-expanded={changing} onClick={() => setChanging(!changing)}>
+              {changing ? 'Close' : 'Change'}
+            </Button>
+          </SettingRow>
+          {changing && <div className="pt-3"><NewPasswordForm /></div>}
         </div>
-        {changing && <NewPasswordForm />}
-      </div>
-      <TwoFactor />
-      <Rows>
-        <Row label="All devices">
-          <Button variant="secondary" busy={everywhere.isPending} onClick={() => everywhere.mutate()}>
+        <TwoFactor />
+        <SettingRow title="All devices" note="Ends every session, including this one.">
+          <Button variant="secondary" className="min-h-9 px-3 text-[13px]" busy={everywhere.isPending} onClick={() => everywhere.mutate()}>
             Sign out everywhere
           </Button>
-        </Row>
-        <Row label="AI processing">
+        </SettingRow>
+        <SettingRow title="AI processing" note="Nothing you upload is sent to an AI service.">
           <Pill>No AI in use</Pill>
-        </Row>
-      </Rows>
+        </SettingRow>
+      </div>
       {everywhere.error && <Notice tone="danger">{everywhere.error.message}</Notice>}
-    </Card>
+    </Panel>
   )
 }

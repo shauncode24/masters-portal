@@ -99,3 +99,7 @@ Settings live in one `.env` at the repository root (template: `.env.example`), r
 - Where backups are kept.
 - A free AI option (phase 7).
 - Before deploying: run the job worker inside the API (free hosts have no worker), and measure OCR on the free server's 0.1 CPU.
+
+## Interface polish pass (16 December 2026, not committed)
+
+UI only, no backend change. Programme form and tabs use smaller fields; styled `ChoiceField` replaces browser datalists; the Stage select sits at the top of the programme page and form (no focus ring); "Pending from research" hidden for now. Finance overview rebuilt with Panels and Tiles (month-by-month chart above spend vs budget), tab strip without scrollbars, Add expense and Add task dialogs share one grouped layout. Settings is now Panel based (Account, Appearance, Your data, Security) with label-left and control-right rows (`SettingRow`). Review queue (`pages/profile/Uploads.tsx`) now has summary tiles, a "Needs your review" panel and an Uploads panel. Checked in Edge at 1280px; dark theme and phone not yet checked.
