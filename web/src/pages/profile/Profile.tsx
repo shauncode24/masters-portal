@@ -1,6 +1,11 @@
-import { useAccount } from '../../lib/me'
-import { ProfileOverview } from './ProfilePages'
+import { Navigate } from 'react-router'
+import { WithProfile } from './ProfilePages'
 
+/** The profile opens on its first section. */
 export function Profile() {
-  return <ProfileOverview resume={useAccount().preferences.onboarding_step} />
+  return (
+    <WithProfile>
+      {(profile) => <Navigate to={`/profile/${profile.sections[0]?.key ?? 'personal'}`} replace />}
+    </WithProfile>
+  )
 }

@@ -122,9 +122,10 @@ function open(path: string) {
 describe('profile', () => {
   it('shows section progress and what is missing', async () => {
     open('/profile')
+    expect(await screen.findByRole('link', { name: /10th\s*Started/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('link', { name: 'Upload document' }))
     expect(await screen.findByText('10th marksheet')).toBeTruthy()
     expect(screen.getByText('Missing')).toBeTruthy()
-    expect(screen.getByRole('link', { name: /10th standard\s*Started/ })).toBeTruthy()
   })
 
   it('shows computed and printed figures, the mismatch and where a value came from', async () => {

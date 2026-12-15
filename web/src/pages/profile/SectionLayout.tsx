@@ -4,15 +4,28 @@ import { Viewer } from '../../components/profile/Viewer'
 import { ViewerContext, type Shown } from '../../components/profile/viewerContext'
 import type { Profile } from '../../lib/profile'
 
-export function SectionLayout({ profile, children }: { profile: Profile; children: ReactNode }) {
+export function SectionLayout({
+  profile,
+  header,
+  children,
+}: {
+  profile: Profile
+  /** Receives the name of the document under review, if one is open. */
+  header?: (review: string | null, close: () => void) => ReactNode
+  children: ReactNode
+}) {
   const [shown, setShown] = useState<Shown | null>(null)
   const doc = shown && profile.documents.find((d) => d.id === shown.documentId)
+  const review = doc
+    ? (profile.uploads.find((u) => u.slot === doc.slot)?.label ?? doc.title)
+    : null
 
   return (
     <ViewerContext.Provider value={setShown}>
-      <div className={doc ? 'grid items-start gap-4 lg:grid-cols-2' : 'max-w-2xl'}>
+      {header?.(review, () => setShown(null))}
+      <div className={doc ? 'grid items-start gap-6 lg:grid-cols-[2fr_3fr]' : ''}>
         {doc && (
-          <div className="min-w-0 lg:sticky lg:top-20 lg:order-2">
+          <div className="min-w-0 lg:sticky lg:top-20">
             <Viewer
               key={doc.id}
               doc={doc}

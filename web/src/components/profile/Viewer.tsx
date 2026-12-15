@@ -153,13 +153,18 @@ export function Viewer({
     <section
       ref={panel}
       aria-label={`Document ${doc.filename}`}
-      className="space-y-2 rounded-lg border border-border bg-surface p-3"
+      className="space-y-3 rounded-2xl border border-border bg-surface p-4 shadow-card"
     >
       <div className="flex items-center gap-2">
-        <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{doc.filename}</h2>
+        <h2 className="min-w-0 flex-1 truncate text-base font-semibold">
+          {doc.filename}, page {page}
+        </h2>
         <button type="button" aria-label="Close document" onClick={onClose} className="size-11">
           <X aria-hidden className="mx-auto size-5" />
         </button>
+      </div>
+      <div className="max-h-[70dvh] overflow-auto rounded-lg border-2 border-dashed border-border-strong bg-surface-muted">
+        <Page id={doc.id} page={page} onBox={selecting ? (box) => read.mutate(box) : undefined} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {doc.page_count > 1 && (
@@ -193,7 +198,7 @@ export function Viewer({
           onClick={() => setSelecting(!selecting)}
         >
           <ScanText aria-hidden className="size-4" />
-          Read an area
+          Box a region to read
         </Button>
       </div>
       {selecting && (
@@ -226,9 +231,6 @@ export function Viewer({
             </div>
           </div>
         )}
-      </div>
-      <div className="max-h-[70dvh] overflow-auto rounded-lg border border-border">
-        <Page id={doc.id} page={page} onBox={selecting ? (box) => read.mutate(box) : undefined} />
       </div>
     </section>
   )

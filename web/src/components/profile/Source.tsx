@@ -1,5 +1,5 @@
 // Where a value came from, and what the calculations have to say about it.
-import { CircleAlert, CircleCheck, FileText, TriangleAlert } from 'lucide-react'
+import { Check, CircleAlert, CircleCheck, FileText, TriangleAlert } from 'lucide-react'
 import { api, call } from '../../lib/api'
 import { asInput, useProfileChange, type Calc, type Profile, type RecordType } from '../../lib/profile'
 import { useViewer } from './viewerContext'
@@ -17,6 +17,7 @@ export function Source({
   id,
   field,
   pending,
+  compact,
 }: {
   profile: Profile
   type: RecordType
@@ -24,6 +25,8 @@ export function Source({
   field?: string
   /** For a whole record: shown only while something in it still needs confirming. */
   pending?: boolean
+  /** In a table cell: icons for the actions, so the row stays short. */
+  compact?: boolean
 }) {
   const open = useViewer()
   const confirm = useProfileChange(() =>
@@ -42,9 +45,12 @@ export function Source({
   const invalid = found.some((p) => !p.valid)
   const confirmed = found.every((p) => p.confirmed)
   const from = found.find((p) => p.document_id)
+  const action = compact
+    ? 'inline-flex size-9 items-center justify-center rounded-lg text-accent'
+    : link
 
   return (
-    <span className="flex flex-wrap items-center gap-2">
+    <span className={`flex flex-wrap items-center ${compact ? 'gap-1' : 'gap-2'}`}>
       <span className={chip}>
         {invalid ? (
           <TriangleAlert aria-hidden className="size-3.5 text-warning" />
@@ -60,16 +66,24 @@ export function Source({
       {from && (
         <button
           type="button"
-          className={link}
+          className={action}
+          aria-label={compact ? 'View source' : undefined}
+          title={compact ? 'View source' : undefined}
           onClick={() => open({ documentId: from.document_id!, page: from.page ?? 1 })}
         >
-          <FileText aria-hidden className="size-3.5" />
-          View source
+          <FileText aria-hidden className={compact ? 'size-4' : 'size-3.5'} />
+          {!compact && 'View source'}
         </button>
       )}
       {!confirmed && !field && (
-        <button type="button" className={link} onClick={() => confirm.mutate()}>
-          {pending ? 'Confirm all' : 'Confirm'}
+        <button
+          type="button"
+          className={action}
+          aria-label={compact ? 'Confirm' : undefined}
+          title={compact ? 'Confirm' : undefined}
+          onClick={() => confirm.mutate()}
+        >
+          {compact ? <Check aria-hidden className="size-4" /> : pending ? 'Confirm all' : 'Confirm'}
         </button>
       )}
     </span>

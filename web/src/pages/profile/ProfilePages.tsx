@@ -1,15 +1,19 @@
-// The profile overview, one section on its own, and the guided run through all of them.
-import { ChevronLeft, Circle, CircleCheck, CircleDot } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router'
-import { hasUnsavedChanges } from '../../components/form'
-import { Button, buttonClass, Card, ErrorState, Loading } from '../../components/ui'
-import { useUpdateMe } from '../../lib/me'
+// The profile tabs, the upload overview and the guided run through all sections.
+import { Info, RotateCcw, Upload } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, Navigate, NavLink, useNavigate, useParams } from 'react-router'
+import { hasUnsavedChanges, saveAll } from '../../components/form'
+import { headButton, PageHead, Stepper } from '../../components/layout'
+import { ThemeToggle } from '../../components/ThemeToggle'
+import { Button, ErrorState, Loading } from '../../components/ui'
+import { APP_NAME } from '../../lib/config'
+import { useAccount, useUpdateMe } from '../../lib/me'
 import { useProfile, type Profile } from '../../lib/profile'
 import { SectionLayout } from './SectionLayout'
-import { SECTIONS, sectionOf } from './sections'
+import { SECTIONS } from './sections'
+import { Uploads } from './Uploads'
 
-function WithProfile({ children }: { children: (profile: Profile) => ReactNode }) {
+export function WithProfile({ children }: { children: (profile: Profile) => ReactNode }) {
   const profile = useProfile()
   if (profile.data) return children(profile.data)
   if (profile.error) {
@@ -18,88 +22,157 @@ function WithProfile({ children }: { children: (profile: Profile) => ReactNode }
   return <Loading />
 }
 
-const STATUS = {
-  complete: { icon: CircleCheck, text: 'Complete', tone: 'text-success' },
-  partial: { icon: CircleDot, text: 'Started', tone: 'text-warning' },
-  empty: { icon: Circle, text: 'Not started', tone: 'text-text-muted' },
+/** Short names for the tabs and the stepper. */
+const SHORT: Record<string, string> = {
+  personal: 'Personal',
+  school10: '10th',
+  school12: '12th',
+  bachelor: 'B.Tech',
+  syllabus: 'Syllabus',
+  tests: 'Tests',
+  aps: 'APS',
+  letters: 'SOP / LOR',
+  experience: 'Experience',
+  projects: 'Projects',
+  preferences: 'Preferences',
 }
 
-function Overview({ profile, resume }: { profile: Profile; resume: string | null | undefined }) {
-  const done = profile.sections.filter((s) => s.status === 'complete').length
-  const missing = profile.uploads.filter((u) => !u.uploaded)
+const STATUS = { complete: 'Complete', partial: 'Started', empty: 'Not started' }
+
+const leaving = () =>
+  !hasUnsavedChanges() || window.confirm('You have changes that are not saved. Leave anyway?')
+
+/** The state of a section as a dot; the words are for screen readers and the key below. */
+function Dot({ status }: { status: keyof typeof STATUS }) {
+  const style = {
+    complete: 'bg-success',
+    partial: 'bg-warning',
+    empty: 'border border-border-strong',
+  }
+  return <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${style[status]}`} />
+}
+
+/** The meaning of the dots, shown on request. */
+function Key() {
+  const [open, setOpen] = useState(false)
+  const container = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false)
+    const onPress = (event: PointerEvent) =>
+      !container.current?.contains(event.target as Node) && setOpen(false)
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPress)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPress)
+    }
+  }, [open])
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <p className="text-sm">
-          {done} of {profile.sections.length} sections complete. Everything is optional and shared
-          between both countries.
-        </p>
-        <Link to={`/onboarding/${resume ?? profile.sections[0].key}`} className={buttonClass()}>
-          {resume ? 'Resume guided setup' : 'Set up step by step'}
-        </Link>
-      </Card>
-
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {profile.sections.map((section) => {
-          const { icon: Icon, text, tone } = STATUS[section.status]
-          return (
-            <li key={section.key}>
-              <Link
-                to={`/profile/${section.key}`}
-                className="flex min-h-16 items-center gap-3 rounded-lg border border-border bg-surface px-4"
-              >
-                <Icon aria-hidden className={`size-5 shrink-0 ${tone}`} />
-                <span>
-                  <span className="block text-sm font-semibold">{section.label}</span>
-                  <span className="block text-xs text-text-muted">{text}</span>
-                </span>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-
-      <Card title="Uploads">
-        <p className="text-sm text-text-muted">
-          {profile.uploads.length - missing.length} uploaded, {missing.length} missing.
-        </p>
-        <ul className="divide-y divide-border">
-          {profile.uploads.map((upload) => (
-            <li key={upload.slot}>
-              <Link
-                to={`/profile/${sectionOf(upload.slot)}`}
-                className="flex min-h-11 items-center justify-between gap-3 text-sm"
-              >
-                <span>{upload.label}</span>
-                <span className="flex shrink-0 items-center gap-1 text-xs text-text-muted">
-                  {upload.uploaded ? (
-                    <CircleCheck aria-hidden className="size-4 text-success" />
-                  ) : (
-                    <Circle aria-hidden className="size-4" />
-                  )}
-                  {upload.uploaded ? 'Uploaded' : 'Missing'}
-                </span>
-              </Link>
+    <div ref={container} className="relative shrink-0">
+      <button
+        type="button"
+        aria-label="What the dots mean"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="inline-flex size-9 items-center justify-center rounded-lg text-text-muted hover:bg-surface-muted"
+      >
+        <Info aria-hidden className="size-4" />
+      </button>
+      {open && (
+        <ul className="absolute top-full right-0 z-20 mt-1 w-40 space-y-2 rounded-xl border border-border bg-surface p-3 text-xs shadow-card">
+          {(Object.keys(STATUS) as (keyof typeof STATUS)[]).map((status) => (
+            <li key={status} className="flex items-center gap-2">
+              <Dot status={status} />
+              {STATUS[status]}
             </li>
           ))}
         </ul>
-        {profile.documents.some((d) => d.slot === 'other') && (
-          <Link to="/profile/other" className={buttonClass('secondary')}>
-            Other files
-          </Link>
-        )}
-      </Card>
+      )}
     </div>
   )
 }
 
-export function ProfileOverview({ resume }: { resume: string | null | undefined }) {
-  return <WithProfile>{(profile) => <Overview profile={profile} resume={resume} />}</WithProfile>
+function Tabs({ profile }: { profile: Profile }) {
+  return (
+    <div className="flex items-center gap-2">
+      <nav
+        aria-label="Profile sections"
+        className="relative flex min-w-0 flex-1 justify-between gap-1 overflow-x-auto"
+      >
+        {profile.sections.map((section) => (
+          <NavLink
+            key={section.key}
+            to={`/profile/${section.key}`}
+            onClick={(event) => !leaving() && event.preventDefault()}
+            className={({ isActive }) =>
+              `inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-sm transition-colors duration-150 ${
+                isActive
+                  ? 'border-border bg-surface font-semibold shadow-card'
+                  : 'border-transparent text-text-muted hover:bg-surface-muted'
+              }`
+            }
+          >
+            {SHORT[section.key] ?? section.label}
+            <Dot status={section.status} />
+            <span className="sr-only"> {STATUS[section.status]}</span>
+          </NavLink>
+        ))}
+      </nav>
+      <Key />
+    </div>
+  )
 }
 
-const leaving = () =>
-  !hasUnsavedChanges() || window.confirm('You have changes that are not saved. Leave anyway?')
+function ProfileHeader({
+  profile,
+  review,
+  close,
+}: {
+  profile: Profile
+  review: string | null
+  close: () => void
+}) {
+  const { preferences } = useAccount()
+  const step =
+    preferences.onboarding_step ?? profile.sections.find((s) => s.status !== 'complete')?.key
+  const guard = (event: { preventDefault: () => void }) => !leaving() && event.preventDefault()
+
+  return (
+    <div className="space-y-3">
+      <PageHead
+        eyebrow="Your master record."
+        title={review ? `Review ${review}` : 'My Profile'}
+        note="Comparisons, readiness checks and plans all read from here."
+      >
+        {review ? (
+          <button type="button" onClick={close} className={headButton('outline')}>
+            Close review
+          </button>
+        ) : (
+          <>
+            {step && (
+              <Link to={`/onboarding/${step}`} onClick={guard} className={headButton('ghost')}>
+                <RotateCcw aria-hidden className="size-4" />
+                Guided setup
+              </Link>
+            )}
+            <Link to="/profile/uploads" onClick={guard} className={headButton('outline')}>
+              <Upload aria-hidden className="size-4" />
+              Upload document
+            </Link>
+          </>
+        )}
+        <button type="button" onClick={saveAll} className={headButton('dark')}>
+          Save changes
+        </button>
+      </PageHead>
+      <Tabs profile={profile} />
+    </div>
+  )
+}
 
 export function SectionPage() {
   const { section = '' } = useParams()
@@ -108,22 +181,20 @@ export function SectionPage() {
   return (
     <WithProfile>
       {(profile) => (
-        <div className="space-y-3">
-          <Link
-            to="/profile"
-            onClick={(event) => !leaving() && event.preventDefault()}
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent"
-          >
-            <ChevronLeft aria-hidden className="size-4" />
-            All sections
-          </Link>
-          <SectionLayout key={section} profile={profile}>
-            {SECTIONS[section](profile)}
-          </SectionLayout>
-        </div>
+        <SectionLayout
+          key={section}
+          profile={profile}
+          header={(review, close) => <ProfileHeader profile={profile} review={review} close={close} />}
+        >
+          {SECTIONS[section](profile)}
+        </SectionLayout>
       )}
     </WithProfile>
   )
+}
+
+export function UploadsPage() {
+  return <WithProfile>{(profile) => <Uploads profile={profile} />}</WithProfile>
 }
 
 function Step({ profile, section }: { profile: Profile; section: string }) {
@@ -136,6 +207,7 @@ function Step({ profile, section }: { profile: Profile; section: string }) {
 
   // Braces matter: some browsers return a promise from scrollTo.
   useEffect(() => {
+    document.title = `Set up your profile · ${APP_NAME}`
     window.scrollTo(0, 0)
   }, [section])
 
@@ -147,38 +219,50 @@ function Step({ profile, section }: { profile: Profile; section: string }) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="max-w-2xl space-y-1">
-        <p className="text-sm text-text-muted">
-          Step {index + 1} of {keys.length}: {current.label}
-        </p>
-        {/* The words above carry the same information. */}
-        <div aria-hidden className="h-2 overflow-hidden rounded-lg bg-border">
-          <div className="h-full bg-accent" style={{ width: `${((index + 1) / keys.length) * 100}%` }} />
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 lg:px-8">
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Let’s set up your profile</h1>
+          <p className="text-sm text-text-muted">
+            Every field and upload is optional. Step {index + 1} of {keys.length}: {current.label}.
+          </p>
         </div>
-        <p className="text-xs text-text-muted">
-          Type or upload. Everything is optional, and you can stop at any point and come back.
-        </p>
+        <ThemeToggle />
       </div>
+      <Stepper
+        label="Setup steps"
+        items={profile.sections.map((s, i) => ({
+          key: s.key,
+          label: SHORT[s.key] ?? s.label,
+          done: i < index,
+          current: i === index,
+          onClick: () => i !== index && go(s.key),
+        }))}
+      />
       <SectionLayout key={section} profile={profile}>
         {SECTIONS[section](profile)}
       </SectionLayout>
-      <div className="flex max-w-2xl flex-wrap justify-between gap-2">
+      <div className="flex flex-wrap gap-3">
         <Button variant="secondary" disabled={index === 0} onClick={() => go(keys[index - 1])}>
           Back
+        </Button>
+        {!last && current.status === 'empty' && (
+          <Button variant="secondary" onClick={() => go(keys[index + 1])}>
+            Skip
+          </Button>
+        )}
+        <Button onClick={() => go(last ? null : keys[index + 1])}>
+          {last ? 'Finish' : 'Continue'}
         </Button>
         <Link
           to="/profile"
           onClick={(event) => !leaving() && event.preventDefault()}
-          className={buttonClass('secondary')}
+          className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-accent"
         >
           Finish later
         </Link>
-        <Button onClick={() => go(last ? null : keys[index + 1])}>
-          {last ? 'Finish' : current.status === 'empty' ? 'Skip' : 'Next'}
-        </Button>
       </div>
-    </div>
+    </main>
   )
 }
 

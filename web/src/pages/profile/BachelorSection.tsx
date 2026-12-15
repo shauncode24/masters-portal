@@ -1,9 +1,11 @@
 // The bachelor's degree: details, grading scale and one marksheet per semester.
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { Documents } from '../../components/profile/Documents'
 import { Figure, Flags, Source } from '../../components/profile/Source'
 import { Form, grid, RemoveButton, Select, useDraft } from '../../components/form'
+import { Pill, Progress, Row as Line, Rows, Table } from '../../components/layout'
 import { Button, Card, Field, Notice } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import {
@@ -49,7 +51,7 @@ function Degree({ profile }: { profile: Profile }) {
   )
 
   return (
-    <Card title="Bachelor's degree">
+    <Card title="Degree details">
       <Form
         draft={form}
         onSave={() => save.mutate(undefined, { onSuccess: form.accept })}
@@ -82,11 +84,6 @@ function Degree({ profile }: { profile: Profile }) {
         </div>
         <Source profile={profile} type="education" id={record?.id} pending />
       </Form>
-      <div className="space-y-2 rounded-lg border border-border p-3">
-        <Figure label="Computed CGPA" value={twoPlaces(profile.cgpa.value)} />
-        {profile.cgpa.credits && <Figure label="Credits counted" value={profile.cgpa.credits} />}
-        <Flags calc={profile.cgpa} />
-      </div>
     </Card>
   )
 }
@@ -177,13 +174,14 @@ function SemesterCard({
   number: semesterNumber,
   semester,
   label,
+  open,
 }: {
   profile: Profile
   number: number
   semester: Semester | undefined
   label: string
+  open: boolean
 }) {
-  const [open, setOpen] = useState(false)
   const form = useDraft({
     printed_gpa: text(semester?.printed_gpa),
     courses: (semester?.courses ?? []).map(
@@ -220,22 +218,9 @@ function SemesterCard({
   )
 
   return (
-    <section className="rounded-lg border border-border bg-surface">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        className="flex min-h-14 w-full flex-wrap items-center justify-between gap-2 px-4 text-left"
-      >
-        <span className="font-semibold">Semester {semesterNumber}</span>
-        <span className="text-sm text-text-muted tabular-nums">
-          {semester
-            ? `${semester.courses.length} ${semester.courses.length === 1 ? 'course' : 'courses'}, ${label} ${twoPlaces(semester.gpa.value) ?? 'not ready'}`
-            : 'Not entered'}
-        </span>
-      </button>
-      {/* Hidden rather than removed, so typing survives closing it. */}
-      <div hidden={!open} className="space-y-4 border-t border-border p-4">
+    // Hidden rather than removed, so typing survives closing it.
+    <div hidden={!open}>
+      <Card title={`Semester ${semesterNumber}`}>
         <Documents
           profile={profile}
           slot={`semester:${semesterNumber}`}
@@ -309,14 +294,15 @@ function SemesterCard({
           </div>
         )}
         {remove.error && <Notice tone="danger">{remove.error.message}</Notice>}
-      </div>
-    </section>
+      </Card>
+    </div>
   )
 }
 
 export function BachelorSection({ profile }: { profile: Profile }) {
   const record = profile.educations.find((e) => e.level === 'bachelor')
   const [extra, setExtra] = useState(0)
+  const [selected, setSelected] = useState<number | null>(null)
   const filed = profile.documents
     .filter((d) => d.slot.startsWith('semester:'))
     .map((d) => Number(d.slot.split(':')[1]))
@@ -325,26 +311,99 @@ export function BachelorSection({ profile }: { profile: Profile }) {
     Math.max(record?.total_semesters ?? 0, extra, ...filed, ...profile.semesters.map((s) => s.number)),
   )
   const label = record?.gpa_label ?? 'SGPA'
+  const numbers = Array.from({ length: count }, (_, i) => i + 1)
+  const scale = Math.max(0, ...profile.grading_scale.map((e) => Number(e.points)))
+  const cgpa = twoPlaces(profile.cgpa.value)
+  const syllabus = profile.documents.some((d) => d.slot === 'syllabus' && !d.superseded)
 
   return (
-    <div className="space-y-4">
-      <Degree profile={profile} />
-      <GradingScale profile={profile} />
-      {Array.from({ length: count }, (_, i) => i + 1).map((semesterNumber) => (
+    <div className="space-y-6">
+      <div className="grid items-start gap-6 md:grid-cols-2">
+        <Card title="Overall CGPA">
+          <p className="text-4xl font-bold tabular-nums">{cgpa ?? '—'}</p>
+          <p className="text-sm text-text-muted">
+            {profile.cgpa.credits
+              ? `Weighted by ${profile.cgpa.credits} credits`
+              : 'Weighted by credits'}
+          </p>
+          <Progress value={cgpa ? (Number(cgpa) / (scale || 10)) * 100 : 0} />
+          <Flags calc={profile.cgpa} />
+        </Card>
+        <Card title="College">
+          <Rows>
+            <Line label={record?.institution || 'College not entered'}>
+              <span>{record?.stream}</span>
+            </Line>
+            <Line label="Graduation">
+              <span>{record?.end_year ?? 'Not entered'}</span>
+            </Line>
+            <Line label="Scale">
+              <span>{scale ? `${scale} point` : 'Not set'}</span>
+            </Line>
+          </Rows>
+        </Card>
+      </div>
+
+      <Card title="Semesters">
+        <Table
+          columns={['Semester', label, 'Marksheet', 'Syllabus']}
+          empty="Enter the number of semesters below, or add one."
+          rows={numbers.map((n) => ({
+            key: String(n),
+            cells: [
+              <button
+                type="button"
+                aria-expanded={selected === n}
+                onClick={() => setSelected(selected === n ? null : n)}
+                className="min-h-11 font-medium text-accent"
+              >
+                Semester {n}
+              </button>,
+              <span className="tabular-nums">
+                {twoPlaces(profile.semesters.find((s) => s.number === n)?.gpa.value) ?? '—'}
+              </span>,
+              filed.includes(n) ? (
+                <Pill tone="success">Uploaded</Pill>
+              ) : (
+                <Pill tone="danger">Missing</Pill>
+              ),
+              syllabus ? (
+                <Link to="/profile/syllabus" className="inline-flex min-h-11 items-center text-accent">
+                  View
+                </Link>
+              ) : (
+                <Pill tone="danger">Missing</Pill>
+              ),
+            ],
+          }))}
+        />
+        {count < 16 && (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setExtra(count + 1)
+              setSelected(count + 1)
+            }}
+          >
+            <Plus aria-hidden className="size-4" />
+            Add semester {count + 1}
+          </Button>
+        )}
+      </Card>
+
+      {numbers.map((semesterNumber) => (
         <SemesterCard
           key={semesterNumber}
+          open={selected === semesterNumber}
           profile={profile}
           number={semesterNumber}
           semester={profile.semesters.find((s) => s.number === semesterNumber)}
           label={label}
         />
       ))}
-      {count < 16 && (
-        <Button variant="secondary" onClick={() => setExtra(count + 1)}>
-          <Plus aria-hidden className="size-4" />
-          Add semester {count + 1}
-        </Button>
-      )}
+
+      <Degree profile={profile} />
+      <GradingScale profile={profile} />
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Documents } from '../../components/profile/Documents'
 import { Source } from '../../components/profile/Source'
 import { Checkbox, Form, grid, RemoveButton, useDraft } from '../../components/form'
+import { Pill, Split, Table } from '../../components/layout'
 import { Button, Card, Field, Notice } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import { asInput, text, useProfileChange, type Profile, type TestRecord } from '../../lib/profile'
@@ -50,9 +51,8 @@ function TestCard({ profile, test }: { profile: Profile; test: TestRecord }) {
   )
 
   return (
-    <Card title={test.name}>
+    <Card title={`${test.name} attempt`}>
       {test.expired && <Notice tone="danger">This score has expired.</Notice>}
-      <Documents profile={profile} slot={`test:${test.id}`} title={`${test.name} score report`} />
       <Form
         draft={form}
         onSave={() => save.mutate(undefined, { onSuccess: form.accept })}
@@ -134,8 +134,7 @@ function AddTest() {
   }
 
   return (
-    <Card title="Add a test attempt">
-      <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="space-y-3">
         <Field
           label="Test name"
           hint="IELTS, TOEFL, GRE, DMAT or any other"
@@ -149,22 +148,64 @@ function AddTest() {
             <option key={known} value={known} />
           ))}
         </datalist>
-        <Button type="submit" busy={add.isPending}>
+        <Button type="submit" variant="secondary" busy={add.isPending}>
           Add test
         </Button>
         {add.error && <Notice tone="danger">{add.error.message}</Notice>}
       </form>
-    </Card>
   )
 }
 
 export function TestsSection({ profile }: { profile: Profile }) {
+  const [chosen, setChosen] = useState<string>()
+  const test = profile.tests.find((t) => t.id === chosen) ?? profile.tests[0]
+
   return (
-    <div className="space-y-4">
-      {profile.tests.map((test) => (
-        <TestCard key={test.id} profile={profile} test={test} />
+    <Split
+      aside={
+        test && (
+          <Card title="Document">
+            <Documents
+              key={test.id}
+              profile={profile}
+              slot={`test:${test.id}`}
+              title={`${test.name} score report`}
+            />
+          </Card>
+        )
+      }
+    >
+      <Card title="Attempts">
+        <Table
+          columns={['Test', 'Date', 'Score', 'Sections', 'Expires', 'Use']}
+          empty="No test attempts yet."
+          rows={profile.tests.map((t) => ({
+            key: t.id,
+            cells: [
+              <button
+                type="button"
+                aria-pressed={t.id === test?.id}
+                onClick={() => setChosen(t.id)}
+                className={`min-h-11 text-accent ${t.id === test?.id ? 'font-semibold' : ''}`}
+              >
+                {t.name}
+              </button>,
+              t.test_date ?? '—',
+              t.score ?? '—',
+              t.sections.map((s) => s.score ?? '—').join(' / ') || '—',
+              t.expired ? <Pill tone="danger">Expired</Pill> : (t.expiry_date ?? '—'),
+              t.use_score ? <Pill tone="success">Score to use</Pill> : '—',
+            ],
+          }))}
+        />
+        <AddTest />
+      </Card>
+      {/* All stay mounted, so typing survives choosing another attempt. */}
+      {profile.tests.map((t) => (
+        <div key={t.id} hidden={t.id !== test?.id}>
+          <TestCard profile={profile} test={t} />
+        </div>
       ))}
-      <AddTest />
-    </div>
+    </Split>
   )
 }

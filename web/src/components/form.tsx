@@ -59,7 +59,8 @@ export function Form({
 }) {
   function submit(event: FormEvent) {
     event.preventDefault()
-    onSave()
+    // "Save changes" in the page header submits without going through the button below.
+    if (!draft.stale && !saving) onSave()
   }
 
   return (
@@ -77,9 +78,11 @@ export function Form({
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" busy={saving} disabled={draft.stale}>
-          {label}
-        </Button>
+        {(draft.dirty || saving) && (
+          <Button type="submit" busy={saving} disabled={draft.stale}>
+            {label}
+          </Button>
+        )}
         {actions}
         {saved && !draft.dirty && <Notice tone="success">Saved.</Notice>}
         {draft.dirty && <span className="text-xs text-text-muted">Not saved yet</span>}
@@ -98,7 +101,7 @@ export function Select({
   const id = useId()
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium">
+      <label htmlFor={id} className="block text-sm text-text-muted">
         {label}
       </label>
       <select id={id} className={controlClass} {...props}>
@@ -116,7 +119,7 @@ export function TextArea({
   const id = useId()
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium">
+      <label htmlFor={id} className="block text-sm text-text-muted">
         {label}
       </label>
       <textarea id={id} rows={3} className={`${controlClass} py-2`} {...props} />
@@ -153,7 +156,7 @@ export function RemoveButton({ label, onClick }: { label: string; onClick: () =>
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="inline-flex size-11 items-center justify-center rounded-lg text-text-muted hover:text-danger"
+      className="inline-flex size-10 items-center justify-center rounded-lg text-text-muted hover:text-danger"
     >
       <Trash2 aria-hidden className="size-5" />
     </button>
@@ -161,3 +164,14 @@ export function RemoveButton({ label, onClick }: { label: string; onClick: () =>
 }
 
 export const grid = 'grid gap-3 sm:grid-cols-2'
+
+/** Submits every form on the page that holds unsaved changes. */
+export function saveAll() {
+  for (const form of document.querySelectorAll<HTMLFormElement>('form[data-dirty="true"]')) {
+    form.requestSubmit()
+    // A closed panel cannot show the browser's own message.
+    if (!form.checkValidity() && form.closest('[hidden]')) {
+      window.alert('A closed section has a missing or wrong value. Open it and check.')
+    }
+  }
+}

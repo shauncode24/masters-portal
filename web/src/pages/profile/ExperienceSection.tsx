@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Documents } from '../../components/profile/Documents'
 import { Form, grid, TextArea, useDraft } from '../../components/form'
+import { Split } from '../../components/layout'
 import { Button, Card, Field } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import { asInput, text, useProfileChange, type Experience, type Profile } from '../../lib/profile'
@@ -123,23 +124,92 @@ function Entry({
   )
 }
 
+function Projects({ profile, items }: { profile: Profile; items: Experience[] }) {
+  const [editing, setEditing] = useState<string | null>(null)
+
+  return (
+    <div className="@container space-y-6">
+      {items.length > 0 && (
+        <ul className="grid gap-6 @xl:grid-cols-2 @3xl:grid-cols-3">
+          {items.map((item) => (
+            <li key={item.id} className="grid">
+              <Card title={item.title}>
+                <p className="line-clamp-3 text-sm text-text-muted">
+                  {item.description || item.role || 'No description yet.'}
+                </p>
+                <div className="flex flex-wrap items-center gap-4 text-sm">
+                  {item.links.map((link) => (
+                    <a
+                      key={link}
+                      href={link}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-11 items-center font-medium text-accent"
+                    >
+                      {link.includes('github.com') ? 'GitHub' : new URL(link).hostname}
+                    </a>
+                  ))}
+                  <Button
+                    variant="secondary"
+                    aria-expanded={editing === item.id}
+                    aria-label={`Edit ${item.title}`}
+                    onClick={() => setEditing(editing === item.id ? null : item.id)}
+                  >
+                    Edit
+                  </Button>
+                </div>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+      {/* All stay mounted, so typing survives closing one. */}
+      {items.map((item) => (
+        <div key={item.id} hidden={editing !== item.id}>
+          <Entry profile={profile} kind="project" item={item} />
+        </div>
+      ))}
+      {editing === 'new' ? (
+        <Entry profile={profile} kind="project" onDone={() => setEditing(null)} />
+      ) : (
+        <Button className="w-full" onClick={() => setEditing('new')}>
+          <Plus aria-hidden className="size-4" />
+          Add project
+        </Button>
+      )}
+    </div>
+  )
+}
+
 export function ExperienceSection({ profile, kind }: { profile: Profile; kind: Kind }) {
   const [adding, setAdding] = useState(false)
   const items = profile.experiences.filter((e) => e.kind === kind)
 
+  if (kind === 'project') return <Projects profile={profile} items={items} />
+
   return (
-    <div className="space-y-4">
+    <Split
+      aside={
+        <Card title="Add experience">
+          <p className="text-sm text-text-muted">
+            Add the role first, then attach a certificate to it (optional).
+          </p>
+          <Button disabled={adding} onClick={() => setAdding(true)}>
+            <Plus aria-hidden className="size-4" />
+            Add role
+          </Button>
+        </Card>
+      }
+    >
+      {adding && <Entry profile={profile} kind={kind} onDone={() => setAdding(false)} />}
       {items.map((item) => (
         <Entry key={item.id} profile={profile} kind={kind} item={item} />
       ))}
-      {adding ? (
-        <Entry profile={profile} kind={kind} onDone={() => setAdding(false)} />
-      ) : (
-        <Button variant="secondary" onClick={() => setAdding(true)}>
-          <Plus aria-hidden className="size-4" />
-          {kind === 'project' ? 'Add project' : 'Add experience'}
-        </Button>
+      {!adding && !items.length && (
+        <Card>
+          <p className="text-sm text-text-muted">No experience added yet.</p>
+        </Card>
       )}
-    </div>
+    </Split>
   )
 }
