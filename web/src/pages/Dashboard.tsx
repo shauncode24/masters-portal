@@ -1,12 +1,12 @@
 import { Clock, FileUp, TriangleAlert, Wand2, type LucideIcon } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { CountryToggle } from '../components/CountryToggle'
 import { headButton, PageHead, Pill, Progress } from '../components/layout'
 import { buttonClass, ErrorState, Loading } from '../components/ui'
 import { attention, upcoming, type Attention } from '../lib/attention'
 import { countryName, termName } from '../lib/countries'
 import { formatMoney, useSummary as useFinanceSummary } from '../lib/finance'
-import { useAccount } from '../lib/me'
+import { resumeStep, useAccount } from '../lib/me'
 import { formatDay, parseDay, STAGES, useSummary, type Summary } from '../lib/planner'
 import { useProfile, type Profile } from '../lib/profile'
 import { useWide } from '../lib/useWide'
@@ -225,7 +225,11 @@ function Content({ profile }: { profile: Profile }) {
   const sections = profile.sections.length
   const done = profile.sections.filter((s) => s.status === 'complete').length
   const missing = profile.uploads.filter((u) => !u.uploaded).length
-  const resume = preferences.onboarding_step
+  const resume = resumeStep(preferences.onboarding_step)
+  // A new account, never set up: start the wizard.
+  if (preferences.onboarding_step == null && profile.sections.every((s) => s.status === 'empty')) {
+    return <Navigate to="/onboarding/personal" replace />
+  }
   const step = resume ?? profile.sections.find((s) => s.status !== 'complete')?.key
 
   const notes = [

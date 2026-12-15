@@ -96,7 +96,7 @@ describe('access', () => {
   it('sends a visitor without a session to sign in, and calls nothing', async () => {
     auth.session = null
     open('/finance')
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeTruthy()
     expect(requests).toEqual([])
   })
 
@@ -104,14 +104,14 @@ describe('access', () => {
     auth.level = { currentLevel: 'aal1', nextLevel: 'aal2' }
     open('/')
     expect(await screen.findByRole('heading', { name: 'Two-factor code' })).toBeTruthy()
-    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull()
   })
 
   it('asks for consent before showing anything', async () => {
     me.consent_required = true
     open('/')
     expect(await screen.findByRole('heading', { name: 'Before you start' })).toBeTruthy()
-    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull()
   })
 })
 

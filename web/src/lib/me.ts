@@ -3,6 +3,13 @@ import { api, call, type Me, type MeUpdate } from './api'
 
 export const meKey = ['me']
 
+/** Stored once the wizard is finished or left, so that it is not opened again by itself. */
+export const SETUP_DONE = 'done'
+
+/** The wizard step to resume at, if setup was started and not finished. */
+export const resumeStep = (step: string | null | undefined) =>
+  step && step !== SETUP_DONE ? step : null
+
 export function useMe(enabled = true) {
   return useQuery({ queryKey: meKey, queryFn: () => call(api.GET('/api/me')), enabled })
 }

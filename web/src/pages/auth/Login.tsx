@@ -1,8 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
-import { AuthLayout, linkClass } from '../../components/AuthLayout'
+import { Mail } from 'lucide-react'
+import {
+  AuthField,
+  AuthLayout,
+  authOutline,
+  authPrimary,
+  Divider,
+  linkClass,
+} from '../../components/AuthLayout'
 import { useCaptcha } from '../../components/Captcha'
-import { Button, Field, Loading, Notice } from '../../components/ui'
+import { Loading, Notice } from '../../components/ui'
 import { SIGNUP_ENABLED } from '../../lib/config'
 import { useSession } from '../../lib/session'
 import { linkError, supabase } from '../../lib/supabase'
@@ -67,13 +75,12 @@ export function Login() {
 
   if (linkSent) {
     return (
-      <AuthLayout title="Check your email">
-        <p className="text-sm text-text-muted">
-          If {email} has an account, a sign-in link is on its way. Open it on this device, or type
-          the code from the email here. Use the code if you installed the app on your phone.
-        </p>
+      <AuthLayout
+        title="Check your email"
+        subtitle={`If ${email} has an account, a sign-in link is on its way. Open it on this device, or type the code from the email here.`}
+      >
         <form onSubmit={useCode} className="space-y-4">
-          <Field
+          <AuthField
             label="Code from the email"
             inputMode="numeric"
             autoComplete="one-time-code"
@@ -82,27 +89,28 @@ export function Login() {
             onChange={(event) => setCode(event.target.value)}
           />
           {error && <Notice tone="danger">{error}</Notice>}
-          <Button type="submit" busy={busy === 'code'} className="w-full">
+          <button type="submit" disabled={busy === 'code'} className={authPrimary}>
             Sign in
-          </Button>
+          </button>
         </form>
-        <Button
-          variant="secondary"
+        <button
+          type="button"
+          className={authOutline}
           onClick={() => {
             setLinkSent(false)
             setError(null)
           }}
         >
           Back
-        </Button>
+        </button>
       </AuthLayout>
     )
   }
 
   return (
-    <AuthLayout title="Sign in">
+    <AuthLayout title="Welcome back" subtitle="Sign in to your Master’s file.">
       <form onSubmit={signIn} className="space-y-4">
-        <Field
+        <AuthField
           label="Email"
           type="email"
           autoComplete="email"
@@ -110,40 +118,47 @@ export function Login() {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
-        <Field
+        <AuthField
           label="Password"
           type="password"
           autoComplete="current-password"
           required
           value={password}
           onChange={(event) => setPassword(event.target.value)}
+          action={
+            <Link to="/forgot-password" className={`text-xs ${linkClass} font-normal`}>
+              Forgot password?
+            </Link>
+          }
         />
         {captcha.element}
         {error && <Notice tone="danger">{error}</Notice>}
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" busy={busy === 'password'} disabled={!captcha.ready}>
-            Sign in
-          </Button>
-          <Button
-            variant="secondary"
-            busy={busy === 'link'}
-            disabled={!captcha.ready || !email.includes('@')}
-            onClick={sendLink}
-          >
-            Email me a magic link
-          </Button>
-        </div>
+        <button
+          type="submit"
+          disabled={busy === 'password' || !captcha.ready}
+          className={authPrimary}
+        >
+          Sign in
+        </button>
       </form>
-      <p className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        <Link to="/forgot-password" className={linkClass}>
-          Reset password
-        </Link>
-        {SIGNUP_ENABLED && (
+      <Divider>or</Divider>
+      <button
+        type="button"
+        disabled={busy === 'link' || !captcha.ready || !email.includes('@')}
+        onClick={sendLink}
+        className={authOutline}
+      >
+        <Mail aria-hidden className="size-3.5" />
+        Email me a sign-in link
+      </button>
+      {SIGNUP_ENABLED && (
+        <p className="text-xs text-text-muted">
+          New here?{' '}
           <Link to="/signup" className={linkClass}>
-            Create account
+            Create an account
           </Link>
-        )}
-      </p>
+        </p>
+      )}
     </AuthLayout>
   )
 }

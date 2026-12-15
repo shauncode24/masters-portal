@@ -1,13 +1,11 @@
 // The profile tabs, the upload overview and the guided run through all sections.
 import { Info, RotateCcw, Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, Navigate, NavLink, useNavigate, useParams } from 'react-router'
+import { Link, Navigate, NavLink, useParams } from 'react-router'
 import { hasUnsavedChanges, saveAll } from '../../components/form'
-import { headButton, PageHead, Stepper } from '../../components/layout'
-import { ThemeToggle } from '../../components/ThemeToggle'
-import { Button, ErrorState, Loading } from '../../components/ui'
-import { APP_NAME } from '../../lib/config'
-import { useAccount, useUpdateMe } from '../../lib/me'
+import { headButton, PageHead } from '../../components/layout'
+import { ErrorState, Loading } from '../../components/ui'
+import { resumeStep, useAccount } from '../../lib/me'
 import { useProfile, type Profile } from '../../lib/profile'
 import { SectionLayout } from './SectionLayout'
 import { profileTabs, SECTIONS, tabKey } from './sections'
@@ -138,7 +136,7 @@ function ProfileHeader({
 }) {
   const { preferences } = useAccount()
   const step =
-    tabKey(preferences.onboarding_step ?? '') ||
+    tabKey(resumeStep(preferences.onboarding_step) ?? '') ||
     profileTabs(profile).find((s) => s.status !== 'complete')?.key
   const guard = (event: { preventDefault: () => void }) => !leaving() && event.preventDefault()
 
@@ -200,81 +198,4 @@ export function SectionPage() {
 
 export function UploadsPage() {
   return <WithProfile>{(profile) => <Uploads profile={profile} />}</WithProfile>
-}
-
-function Step({ profile, section }: { profile: Profile; section: string }) {
-  const navigate = useNavigate()
-  const update = useUpdateMe()
-  const tabs = profileTabs(profile)
-  const keys = tabs.map((s) => s.key)
-  const index = keys.indexOf(section)
-  const current = tabs[index]
-  const last = index === keys.length - 1
-
-  // Braces matter: some browsers return a promise from scrollTo.
-  useEffect(() => {
-    document.title = `Set up your profile · ${APP_NAME}`
-    window.scrollTo(0, 0)
-  }, [section])
-
-  function go(to: string | null) {
-    if (!leaving()) return
-    // Remembered so that setup can be resumed on any device.
-    update.mutate({ onboarding_step: to })
-    void navigate(to ? `/onboarding/${to}` : '/profile')
-  }
-
-  return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 lg:px-8">
-      <div className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Let’s set up your profile</h1>
-          <p className="text-sm text-text-muted">
-            Every field and upload is optional. Step {index + 1} of {keys.length}: {current.label}.
-          </p>
-        </div>
-        <ThemeToggle />
-      </div>
-      <Stepper
-        label="Setup steps"
-        items={tabs.map((s, i) => ({
-          key: s.key,
-          label: SHORT[s.key] ?? s.label,
-          done: i < index,
-          current: i === index,
-          onClick: () => i !== index && go(s.key),
-        }))}
-      />
-      <SectionLayout key={section} profile={profile}>
-        {SECTIONS[section](profile)}
-      </SectionLayout>
-      <div className="flex flex-wrap gap-3">
-        <Button variant="secondary" disabled={index === 0} onClick={() => go(keys[index - 1])}>
-          Back
-        </Button>
-        {!last && current.status === 'empty' && (
-          <Button variant="secondary" onClick={() => go(keys[index + 1])}>
-            Skip
-          </Button>
-        )}
-        <Button onClick={() => go(last ? null : keys[index + 1])}>
-          {last ? 'Finish' : 'Continue'}
-        </Button>
-        <Link
-          to="/profile"
-          onClick={(event) => !leaving() && event.preventDefault()}
-          className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-accent"
-        >
-          Finish later
-        </Link>
-      </div>
-    </main>
-  )
-}
-
-export function Onboarding() {
-  const { section: raw = '' } = useParams()
-  const section = tabKey(raw)
-  if (!SECTIONS[section]) return <Navigate to="/profile" replace />
-  return <WithProfile>{(profile) => <Step profile={profile} section={section} />}</WithProfile>
 }
