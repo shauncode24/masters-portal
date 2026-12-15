@@ -48,9 +48,11 @@ def calendar_items(
         kept.append(item)
     items = kept
 
+    extra_dates = [(c, label) for c, label in universities._KEY_DATES if c != "deadline"]
+    window = " or ".join(f"p.{c} between %s and %s" for c in ["deadline", "opens_on", *[c for c, _ in extra_dates]])
     for r in conn.execute(
-        universities._SELECT + " and p.accepted and (p.deadline between %s and %s or p.opens_on between %s and %s)",
-        [user_id, start, end, start, end],
+        universities._SELECT + f" and p.accepted and ({window})",  # noqa: S608
+        [user_id, *[d for _ in range(2 + len(extra_dates)) for d in (start, end)]],
     ).fetchall():
         if country and r["country"] != country:
             continue
@@ -58,7 +60,6 @@ def calendar_items(
             continue
         if application_id and r["application_id"] != application_id:
             continue
-        label = f"{r['university_name']} · {r['name']}"
         base = dict(subtitle=r["university_name"], time=None, timezone=None, category="application",
                     done=False, blocked=False, task_id=None, programme_id=r["id"], country=r["country"],
                     to=f"/universities/{r['id']}")
@@ -68,6 +69,24 @@ def calendar_items(
         if r["opens_on"] and start <= r["opens_on"] <= end:
             items.append(CalendarItem(key=f"opens:{r['id']}", kind="opens", title=f"Applications open: {r['name']}",
                                       date=r["opens_on"], priority="normal", **base))
+        for column, label in extra_dates:
+            if r[column] and start <= r[column] <= end:
+                category = {"lor_deadline": "lor", "test_score_deadline": "test", "document_deadline": "document"}.get(column, "application")
+                items.append(CalendarItem(key=f"{column}:{r['id']}", kind="deadline", title=f"{label}: {r['name']}",
+                                          date=r[column], priority="normal", **{**base, "category": category}))
+    if not university_id:
+        for f in conn.execute(
+            "select f.id, f.name, f.deadline, f.status, p.id as programme_id, p.name as programme, u.country, "
+            "a.id as application_id from app.funding f join app.programme p on p.id = f.programme_id "
+            "join app.university u on u.id = p.university_id join app.application a on a.programme_id = p.id "
+            "where f.user_id = %s and f.deadline between %s and %s", [user_id, start, end]).fetchall():
+            if (country and f["country"] != country) or (application_id and f["application_id"] != application_id):
+                continue
+            items.append(CalendarItem(
+                key=f"funding:{f['id']}", kind="deadline", title=f"Funding deadline: {f['name']}", subtitle=f["programme"],
+                date=f["deadline"], time=None, timezone=None, category="application", priority="normal",
+                done=f["status"] in ("applied", "awarded", "rejected"), blocked=False, task_id=None,
+                programme_id=f["programme_id"], country=f["country"], to=f"/universities/{f['programme_id']}"))
 
     if not application_id and not university_id:
         for o in conn.execute(

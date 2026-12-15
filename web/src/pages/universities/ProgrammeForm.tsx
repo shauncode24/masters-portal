@@ -1,89 +1,169 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { Check, ChevronDown } from 'lucide-react'
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { Select, TextArea } from '../../components/form'
+import { ChoiceField, Select, TextArea } from '../../components/form'
 import { headButton, PageHead } from '../../components/layout'
-import { Button, Field, Notice, ErrorState, Loading, UrlField } from '../../components/ui'
+import { Button, ErrorState, Field, Loading, Notice, UrlField } from '../../components/ui'
 import { api, call } from '../../lib/api'
-import { COUNTRIES, TERMS, termName } from '../../lib/countries'
+import { COUNTRIES, termOptions } from '../../lib/countries'
 import { useAccount } from '../../lib/me'
 import { asInput } from '../../lib/profile'
 import {
-  STAGES, useProgramme, useProgrammeChange, type ProgrammeDetail, type ProgrammeIn,
+  GPA_SCALES, POLICIES, STAGES, useProgramme, useProgrammeChange, type ProgrammeDetail, type ProgrammeIn,
 } from '../../lib/planner'
 
-interface Draft {
-  university_name: string
-  country: string
-  city: string
-  website: string
-  name: string
-  degree: string
-  discipline: string
-  specialization: string
-  duration_months: string
-  language: string
-  intake_term: string
-  intake_year: string
-  tuition_amount: string
-  tuition_currency: string
-  tuition_period: string
-  fees_note: string
-  route: string
-  opens_on: string
-  deadline: string
-  official_url: string
-  notes: string
-  status: string
-}
+// Every field of the form, as the text typed into it.
+const KEYS = [
+  'university_name', 'country', 'city', 'website', 'logo_url',
+  'name', 'degree', 'department', 'discipline', 'specialization', 'duration_months', 'language',
+  'intake_term', 'intake_year', 'credits', 'credit_unit', 'status', 'official_url',
+  'min_gpa', 'gpa_scale', 'pass_grade', 'grade_note', 'background_note', 'gre_policy', 'gmat_policy',
+  'aps_required', 'test_note', 'work_experience_months', 'work_experience_note',
+  'opens_on', 'deadline', 'document_deadline', 'lor_deadline', 'test_score_deadline',
+  'scholarship_deadline', 'decision_date',
+  'route', 'portal_name', 'portal_url', 'portal_username', 'reference', 'submitted_on',
+  'fee_amount', 'fee_currency', 'fee_status', 'fee_paid_on',
+  'tuition_currency', 'tuition_amount', 'tuition_period', 'semester_contribution',
+  'living_cost_monthly', 'funds_proof_amount', 'funds_note', 'fees_note',
+  'thesis_requirement', 'thesis_note', 'internship_option', 'internship_note', 'fit_note', 'notes',
+] as const
+type Key = (typeof KEYS)[number]
+type Draft = Record<Key, string>
 
-const s = (value: string | number | null | undefined) => (value === null || value === undefined ? '' : String(value))
+const s = (value: string | number | boolean | null | undefined) =>
+  value === null || value === undefined ? '' : String(value)
+
+/** What changes with the country, so a new programme starts with the usual answers. */
+const defaults = (country: string) => ({
+  route: country === 'de' ? 'uni_assist' : 'direct',
+  tuition_currency: country === 'de' ? 'EUR' : 'USD',
+  fee_currency: country === 'de' ? 'EUR' : 'USD',
+  credit_unit: country === 'de' ? 'ects' : 'credit_hours',
+})
 
 function toDraft(p: ProgrammeDetail | undefined, country: string, intake?: { term: string; year: number }): Draft {
-  return {
-    university_name: p?.university.name ?? '',
-    country: p?.university.country ?? country,
-    city: s(p?.university.city),
-    website: s(p?.university.website),
-    name: p?.name ?? '',
-    degree: s(p?.degree),
-    discipline: s(p?.discipline),
-    specialization: s(p?.specialization),
-    duration_months: s(p?.duration_months),
-    language: s(p?.language),
-    intake_term: s(p ? p.intake_term : intake?.term),
-    intake_year: s(p ? p.intake_year : intake?.year),
-    tuition_amount: s(p?.tuition_amount),
-    tuition_currency: p?.tuition_currency ?? (country === 'de' ? 'EUR' : 'USD'),
-    tuition_period: p?.tuition_period ?? 'year',
-    fees_note: s(p?.fees_note),
-    route: p?.route ?? (country === 'de' ? 'uni_assist' : 'direct'),
-    opens_on: s(p?.opens_on),
-    deadline: s(p?.deadline),
-    official_url: s(p?.official_url),
-    notes: s(p?.notes),
-    status: p?.status ?? 'interested',
+  const d = defaults(p?.university.country ?? country)
+  const blank = Object.fromEntries(KEYS.map((k) => [k, ''])) as Draft
+  if (!p) {
+    return {
+      ...blank, country, ...d, tuition_period: country === 'de' ? 'semester' : 'year', status: 'interested',
+      fee_status: 'unpaid', intake_term: s(intake?.term), intake_year: s(intake?.year),
+    }
   }
+  const { university: u, ...rest } = p
+  const flat: Record<string, unknown> = { ...rest, university_name: u.name, country: u.country, city: u.city, website: u.website, logo_url: u.logo_url }
+  return Object.fromEntries(KEYS.map((k) => [k, s(flat[k] as string | null)])) as Draft
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+interface SectionDef {
+  id: string
+  title: string
+  blurb: string
+  keys: Key[]
+}
+
+const SECTIONS: SectionDef[] = [
+  { id: 'university', title: 'University', blurb: 'Where it is and how to recognise it.', keys: ['university_name', 'country', 'city', 'website', 'logo_url'] },
+  {
+    id: 'programme', title: 'Programme', blurb: 'Degree, length, language, credits and when it starts.',
+    keys: ['name', 'degree', 'department', 'discipline', 'specialization', 'duration_months', 'language', 'intake_term', 'intake_year', 'credits', 'official_url'],
+  },
+  {
+    id: 'admission', title: 'Admission requirements', blurb: 'Grade, tests, APS, background and experience they ask for.',
+    keys: ['min_gpa', 'gpa_scale', 'pass_grade', 'grade_note', 'background_note', 'gre_policy', 'gmat_policy', 'aps_required', 'test_note', 'work_experience_months', 'work_experience_note'],
+  },
+  {
+    id: 'dates', title: 'Deadlines', blurb: 'Every date that matters; each one shows in the calendar.',
+    keys: ['opens_on', 'deadline', 'document_deadline', 'lor_deadline', 'test_score_deadline', 'scholarship_deadline', 'decision_date'],
+  },
+  {
+    id: 'application', title: 'Application', blurb: 'Where you apply, the account you used, the fee and the confirmation.',
+    keys: ['portal_name', 'portal_url', 'portal_username', 'fee_amount', 'fee_paid_on', 'reference', 'submitted_on'],
+  },
+  {
+    id: 'money', title: 'Money', blurb: 'Tuition and living costs; the programme page adds them up against your budget.',
+    keys: ['tuition_amount', 'semester_contribution', 'living_cost_monthly', 'funds_proof_amount', 'funds_note', 'fees_note'],
+  },
+  {
+    id: 'fit', title: 'Programme fit', blurb: 'Thesis, internship and what makes it right for you.',
+    keys: ['thesis_requirement', 'thesis_note', 'internship_option', 'internship_note', 'fit_note', 'notes'],
+  },
+]
+
+function Section({
+  def, index, open, onToggle, filled, children,
+}: { def: SectionDef; index: number; open: boolean; onToggle: () => void; filled: number; children: ReactNode }) {
+  const id = useId()
+  const total = def.keys.length
   return (
-    <section className="space-y-3 rounded-2xl border border-border bg-surface p-4 sm:p-6">
-      <h2 className="font-serif text-lg font-medium">{title}</h2>
-      <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+    <section id={`sec-${def.id}`} className="scroll-mt-24 rounded-2xl border border-border bg-surface">
+      <h2>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={onToggle}
+          className="flex min-h-16 w-full items-center gap-3 p-4 text-left sm:px-6"
+        >
+          <span
+            aria-hidden
+            className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
+              filled === total ? 'bg-success text-on-accent' : 'bg-surface-muted text-text-muted'
+            }`}
+          >
+            {filled === total ? <Check className="size-4" /> : index + 1}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-serif text-lg font-medium">{def.title}</span>
+            <span className="block text-[13px] font-normal text-text-muted">{def.blurb}</span>
+          </span>
+          <span className="shrink-0 text-xs font-normal text-text-muted tabular-nums">{filled} of {total}</span>
+          <ChevronDown aria-hidden className={`size-5 shrink-0 text-text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
+      </h2>
+      <div id={id} hidden={!open} className="grid gap-4 border-t border-border p-4 sm:grid-cols-2 sm:p-6">
+        {children}
+      </div>
     </section>
   )
 }
 
+const wide = (node: ReactNode) => <div className="sm:col-span-2">{node}</div>
+
 function FormBody({ existing }: { existing?: ProgrammeDetail }) {
   const { preferences } = useAccount()
   const navigate = useNavigate()
-  const [draft, setDraft] = useState(() =>
-    toDraft(existing, preferences.country, preferences.intake?.[preferences.country]),
+  const start = useRef(toDraft(existing, preferences.country, preferences.intake?.[preferences.country]))
+  const [draft, setDraft] = useState<Draft>(start.current)
+  // What counts as saved. It moves to the draft while saving, so leaving the page afterwards is not blocked.
+  const [base, setBase] = useState<Draft>(start.current)
+  const [open, setOpen] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(
+      SECTIONS.map((def, i) => [def.id, i < 2 || (!!existing && def.keys.some((k) => start.current[k] !== ''))]),
+    ),
   )
-  const field = (key: keyof Draft) => ({
+  const dirty = JSON.stringify(draft) !== JSON.stringify(base)
+
+  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
+  const field = (key: Key) => ({
     value: draft[key],
-    onChange: (event: { target: { value: string } }) => setDraft((d) => ({ ...d, [key]: event.target.value })),
+    onChange: (event: { target: { value: string } }) => set({ [key]: event.target.value }),
   })
+
+  const country = draft.country as 'us' | 'de'
+  const de = country === 'de'
+
+  function changeCountry(next: string) {
+    const was = defaults(draft.country)
+    const now = defaults(next)
+    // Only what was still the old country's usual answer follows the change.
+    const patch: Partial<Draft> = { country: next }
+    for (const k of ['route', 'tuition_currency', 'fee_currency', 'credit_unit'] as const) {
+      if (draft[k] === was[k]) patch[k] = now[k]
+    }
+    if (!termOptions(next as 'us' | 'de').some((t) => t.value === draft.intake_term)) patch.intake_term = ''
+    set(patch)
+  }
 
   const save = useProgrammeChange((body: ProgrammeIn) =>
     existing
@@ -93,79 +173,235 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
 
   function submit(event: FormEvent) {
     event.preventDefault()
+    const before = base
+    setBase(draft)
     save.mutate(asInput({ ...draft }) as ProgrammeIn, {
       onSuccess: (saved) => void navigate(`/universities/${saved.id}`),
+      onError: () => setBase(before),
     })
   }
 
+  function jump(id: string) {
+    setOpen((o) => ({ ...o, [id]: true }))
+    requestAnimationFrame(() => document.getElementById(`sec-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+
+  const filled = (def: SectionDef) => def.keys.filter((k) => draft[k] !== '').length
   const here = existing ? `/universities/${existing.id}` : '/universities'
+  const ready = draft.university_name.trim() !== '' && draft.name.trim() !== ''
+  const policySelect = (key: 'gre_policy' | 'gmat_policy', label: string) => (
+    <Select label={label} {...field(key)}>
+      <option value="">Not checked yet</option>
+      {POLICIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+    </Select>
+  )
+
   return (
-    <form onSubmit={submit} className="space-y-6">
+    <form onSubmit={submit} data-dirty={dirty} className="space-y-6 [&_input]:text-[13px] [&_select]:text-[13px] [&_textarea]:text-[13px] [&_input]:min-h-9 [&_select]:min-h-9 [&_label]:text-xs">
       <PageHead
         eyebrow={<Link to={here} className="text-accent">← {existing ? existing.name : 'Universities'}</Link>}
-        title={existing ? 'Edit programme' : 'Add programme'}
-        note="Only the name and the university are needed. Add the rest when you find it; missing values are flagged, never guessed."
+        title={existing ? 'Edit programme' : 'Add a programme'}
+        note="Only the university and the programme name are needed. Fill in the rest as you find it; anything left empty is flagged on the programme page, never guessed."
       >
-        <Link to={here} className={headButton('outline')}>Cancel</Link>
-        <button type="submit" disabled={save.isPending} className={headButton('dark')}>
-          {save.isPending ? 'Saving…' : 'Save programme'}
-        </button>
+        <label className="inline-flex items-center gap-2 text-[13px] font-medium text-text-muted">
+          Stage
+          <select
+            aria-label="Stage"
+            value={draft.status}
+            onChange={(event) => set({ status: event.target.value })}
+            className="min-h-10 cursor-pointer rounded-lg border border-border-strong bg-surface px-3 text-sm font-semibold text-text outline-none focus:outline-none focus-visible:outline-none"
+          >
+            {STAGES.map((st) => <option key={st.value} value={st.value}>{st.label}</option>)}
+          </select>
+        </label>
       </PageHead>
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Section title="University">
-          <Field label="University" required {...field('university_name')} />
-          <Select label="Country" {...field('country')}>
-            {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-          </Select>
-          <Field label="City" {...field('city')} />
-          <UrlField label="Website" {...field('website')} />
-        </Section>
+      <div className="grid items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <nav aria-label="Sections" className="lg:sticky lg:top-4">
+          <ol className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:block lg:space-y-1 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
+            {SECTIONS.map((def, i) => {
+              const n = filled(def)
+              return (
+                <li key={def.id} className="shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => jump(def.id)}
+                    className="flex min-h-9 w-full items-center gap-2 rounded-lg border border-border bg-surface px-3 text-left text-[13px] lg:border-transparent lg:bg-transparent lg:px-2 lg:hover:bg-surface-muted"
+                  >
+                    <span className="text-text-muted tabular-nums">{i + 1}</span>
+                    <span className="flex-1 whitespace-nowrap lg:whitespace-normal">{def.title}</span>
+                    <span className={`text-xs tabular-nums ${n === def.keys.length ? 'text-success' : 'text-text-muted'}`}>
+                      {n}/{def.keys.length}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+        </nav>
 
-        <Section title="Programme">
-          <div className="sm:col-span-2"><Field label="Programme name" required {...field('name')} /></div>
-          <Field label="Degree" placeholder="MS, MSc, MEng" {...field('degree')} />
-          <Field label="Discipline" placeholder="Computer Science" {...field('discipline')} />
-          <Field label="Specialization" {...field('specialization')} />
-          <Field label="Language" placeholder="English" {...field('language')} />
-          <Field label="Duration in months" type="number" min={1} max={120} inputMode="numeric" {...field('duration_months')} />
-          <Select label="Stage" {...field('status')}>
-            {STAGES.map((st) => <option key={st.value} value={st.value}>{st.label}</option>)}
-          </Select>
-          <Select label="Intake term" {...field('intake_term')}>
-            <option value="">Not set</option>
-            {TERMS.map((t) => <option key={t} value={t}>{termName(t)}</option>)}
-          </Select>
-          <Field label="Intake year" type="number" min={2024} max={2040} inputMode="numeric" {...field('intake_year')} />
-        </Section>
+        <div className="min-w-0 space-y-4">
+          <Section def={SECTIONS[0]} index={0} open={open.university} onToggle={() => setOpen((o) => ({ ...o, university: !o.university }))} filled={filled(SECTIONS[0])}>
+            {wide(<Field label="University" required placeholder="Technical University of Munich" {...field('university_name')} />)}
+            <Select label="Country" value={draft.country} onChange={(e) => changeCountry(e.target.value)}>
+              {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+            </Select>
+            <Field label="City" {...field('city')} />
+            <UrlField label="Website" {...field('website')} />
+            <UrlField label="Logo address" hint="Optional. Right-click the logo on their site and copy the image address." {...field('logo_url')} />
+          </Section>
 
-        <Section title="Cost">
-          <Field label="Tuition" type="number" min={0} step="any" inputMode="decimal" {...field('tuition_amount')} />
-          <Select label="Currency" {...field('tuition_currency')}>
-            {['USD', 'EUR', 'INR'].map((c) => <option key={c}>{c}</option>)}
-          </Select>
-          <Select label="Charged" {...field('tuition_period')}>
-            <option value="year">Per year</option>
-            <option value="semester">Per semester</option>
-            <option value="total">For the whole programme</option>
-          </Select>
-          <div className="sm:col-span-2"><TextArea label="Fees and other costs" {...field('fees_note')} /></div>
-        </Section>
+          <Section def={SECTIONS[1]} index={1} open={open.programme} onToggle={() => setOpen((o) => ({ ...o, programme: !o.programme }))} filled={filled(SECTIONS[1])}>
+            {wide(<Field label="Programme name" required placeholder="Computer Science" {...field('name')} />)}
+            <ChoiceField label="Degree" options={['MS', 'M.Sc.', 'MEng', 'M.Eng.', 'MA', 'MBA', 'MTech']} {...field('degree')} />
+            <Field label="Department or faculty" placeholder="School of Computation, Information and Technology" {...field('department')} />
+            <Field label="Discipline" placeholder="Computer Science" {...field('discipline')} />
+            <Field label="Specialization or track" placeholder="Machine learning" {...field('specialization')} />
+            <Field label="Duration in months" type="number" min={1} max={120} inputMode="numeric" hint="Two years is 24." {...field('duration_months')} />
+            <ChoiceField label="Language of instruction" options={['English', 'German', 'English and German']} {...field('language')} />
+            <Select label={de ? 'Start semester' : 'Start term'} {...field('intake_term')}>
+              <option value="">Not set</option>
+              {termOptions(country).map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+            </Select>
+            <Field label="Start year" type="number" min={2024} max={2040} inputMode="numeric" {...field('intake_year')} />
+            <Field label={de ? 'Credits (ECTS)' : 'Credits'} type="number" min={0} step="any" inputMode="decimal" {...field('credits')} />
+            <Select label="Credit type" {...field('credit_unit')}>
+              <option value="ects">ECTS</option>
+              <option value="credit_hours">Credit hours</option>
+            </Select>
+            {wide(<UrlField label="Official programme page" {...field('official_url')} />)}
+          </Section>
 
-        <Section title="Applying">
-          <Select label="Route" {...field('route')}>
-            <option value="direct">Direct to the university</option>
-            <option value="uni_assist">uni-assist</option>
-          </Select>
-          <span />
-          <Field label="Applications open" type="date" {...field('opens_on')} />
-          <Field label="Deadline" type="date" {...field('deadline')} />
-          <div className="sm:col-span-2"><UrlField label="Official page" {...field('official_url')} /></div>
-          <div className="sm:col-span-2"><TextArea label="Notes" {...field('notes')} /></div>
-        </Section>
+          <Section def={SECTIONS[2]} index={2} open={open.admission} onToggle={() => setOpen((o) => ({ ...o, admission: !o.admission }))} filled={filled(SECTIONS[2])}>
+            <Field
+              label="Minimum grade asked" type="number" min={0} step="any" inputMode="decimal"
+              hint="Compared with your CGPA on the programme page." {...field('min_gpa')}
+            />
+            <Select label="Written on" {...field('gpa_scale')}>
+              <option value="">Not set</option>
+              {GPA_SCALES.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+            </Select>
+            {(de || draft.gpa_scale === 'de') &&
+              wide(
+                <Field
+                  label="Lowest passing grade on your own scale" type="number" min={0} step="any" inputMode="decimal"
+                  hint="Used to turn your CGPA into the German grade (modified Bavarian formula). For a 10-point scale this is often 4."
+                  {...field('pass_grade')}
+                />,
+              )}
+            {wide(<TextArea label="How they convert your grade" placeholder="e.g. the university uses the uni-assist conversion, or asks for a top 30% rank" {...field('grade_note')} />)}
+            {wide(<TextArea label="Required background" placeholder="e.g. 30 ECTS in computer science, 15 in mathematics. Then check below whether your B.Tech covers it." {...field('background_note')} />)}
+            {policySelect('gre_policy', 'GRE')}
+            {policySelect('gmat_policy', 'GMAT')}
+            {de && (
+              <Select label="APS certificate" hint="Needed by most German universities for applicants from India." {...field('aps_required')}>
+                <option value="">Not checked yet</option>
+                <option value="true">Required</option>
+                <option value="false">Not required</option>
+              </Select>
+            )}
+            {wide(<TextArea label="Language tests and other notes" placeholder="IELTS and TOEFL minimums go under Requirements on the programme page, where they are checked against your scores." {...field('test_note')} />)}
+            <Field label="Work experience asked (months)" type="number" min={0} max={240} inputMode="numeric" {...field('work_experience_months')} />
+            <Field label="About that" placeholder="e.g. internships count" {...field('work_experience_note')} />
+          </Section>
+
+          <Section def={SECTIONS[3]} index={3} open={open.dates} onToggle={() => setOpen((o) => ({ ...o, dates: !o.dates }))} filled={filled(SECTIONS[3])}>
+            <Field label="Applications open" type="date" {...field('opens_on')} />
+            <Field label="Application deadline" type="date" {...field('deadline')} />
+            <Field label="Documents due" type="date" {...field('document_deadline')} />
+            <Field label="Recommendation letters due" type="date" {...field('lor_deadline')} />
+            <Field label="Test scores due" type="date" {...field('test_score_deadline')} />
+            <Field label="Scholarship deadline" type="date" {...field('scholarship_deadline')} />
+            <Field label="Decision expected" type="date" {...field('decision_date')} />
+          </Section>
+
+          <Section def={SECTIONS[4]} index={4} open={open.application} onToggle={() => setOpen((o) => ({ ...o, application: !o.application }))} filled={filled(SECTIONS[4])}>
+            <Select label="How you apply" {...field('route')}>
+              <option value="direct">Directly to the university</option>
+              <option value="uni_assist">Through uni-assist</option>
+            </Select>
+            <ChoiceField label="Portal" options={['uni-assist', 'TUMonline', 'Direct portal', 'Common App', 'Email']} placeholder={de ? 'Campus portal' : 'Portal name'} {...field('portal_name')} />
+            {wide(<UrlField label="Portal link" {...field('portal_url')} />)}
+            {wide(
+              <Field
+                label="Account on the portal" placeholder="The email or username you registered with"
+                hint="Only a reference to find the account again. Never type a password here." autoComplete="off" {...field('portal_username')}
+              />,
+            )}
+            <Field label="Application fee" type="number" min={0} step="any" inputMode="decimal" {...field('fee_amount')} />
+            <Select label="Fee currency" {...field('fee_currency')}>
+              {['USD', 'EUR', 'INR'].map((c) => <option key={c}>{c}</option>)}
+            </Select>
+            <Select label="Fee status" {...field('fee_status')}>
+              <option value="unpaid">Not paid</option>
+              <option value="paid">Paid</option>
+              <option value="waived">Waived</option>
+            </Select>
+            <Field label="Paid on" type="date" {...field('fee_paid_on')} />
+            <Field label="Submitted on" type="date" {...field('submitted_on')} />
+            <Field label="Confirmation number" {...field('reference')} />
+          </Section>
+
+          <Section def={SECTIONS[5]} index={5} open={open.money} onToggle={() => setOpen((o) => ({ ...o, money: !o.money }))} filled={filled(SECTIONS[5])}>
+            <Select label="Currency for these costs" {...field('tuition_currency')}>
+              {['USD', 'EUR', 'INR'].map((c) => <option key={c}>{c}</option>)}
+            </Select>
+            <span className="hidden sm:block" />
+            <Field label="Tuition" type="number" min={0} step="any" inputMode="decimal" hint={de ? 'Many German public universities charge 0.' : undefined} {...field('tuition_amount')} />
+            <Select label="Charged" {...field('tuition_period')}>
+              <option value="year">Per year</option>
+              <option value="semester">Per semester</option>
+              <option value="total">For the whole programme</option>
+            </Select>
+            <Field
+              label={de ? 'Semester contribution (per semester)' : 'Mandatory fees (per semester)'} type="number" min={0} step="any" inputMode="decimal"
+              hint={de ? 'The Semesterbeitrag. Often the only cost at a public university.' : undefined} {...field('semester_contribution')}
+            />
+            <Field label="Living costs per month" type="number" min={0} step="any" inputMode="decimal" {...field('living_cost_monthly')} />
+            <Field
+              label={de ? 'Blocked account (Sperrkonto) amount' : 'Proof of funds amount'} type="number" min={0} step="any" inputMode="decimal"
+              hint={de ? 'The visa asks you to show this much in a blocked account.' : 'The amount on the I-20 financial documents.'} {...field('funds_proof_amount')}
+            />
+            <Field label="About the funds proof" placeholder={de ? 'Provider, deadline to open it' : 'Bank, sponsor'} {...field('funds_note')} />
+            {wide(<TextArea label="Other fees and costs" placeholder="Health insurance, deposits, transit pass" {...field('fees_note')} />)}
+            {wide(<p className="text-xs text-text-muted">Scholarships and assistantships are added on the programme page, under Money.</p>)}
+          </Section>
+
+          <Section def={SECTIONS[6]} index={6} open={open.fit} onToggle={() => setOpen((o) => ({ ...o, fit: !o.fit }))} filled={filled(SECTIONS[6])}>
+            <Select label="Thesis or project" {...field('thesis_requirement')}>
+              <option value="">Not checked yet</option>
+              <option value="thesis">Thesis</option>
+              <option value="project">Project</option>
+              <option value="either">Thesis or project</option>
+              <option value="none">Neither</option>
+            </Select>
+            <Field label="About that" placeholder="Length, when it starts" {...field('thesis_note')} />
+            <Select label="Internship" {...field('internship_option')}>
+              <option value="">Not checked yet</option>
+              <option value="required">Required</option>
+              <option value="optional">Possible</option>
+              <option value="none">Not offered</option>
+            </Select>
+            <Field label="About that" placeholder="Paid or credited, in which semester" {...field('internship_note')} />
+            {wide(<TextArea label="Why it fits" placeholder="Courses, groups and professors are added on the programme page, under Fit." {...field('fit_note')} />)}
+            {wide(<TextArea label="Notes" {...field('notes')} />)}
+          </Section>
+        </div>
       </div>
+
       {save.error && <Notice tone="danger">{save.error.message}</Notice>}
-      <Button type="submit" busy={save.isPending} className="lg:hidden">Save programme</Button>
+
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 -mx-4 border-t border-border bg-surface px-4 lg:bottom-0 lg:mx-0 lg:rounded-xl lg:border">
+        <div className="flex items-center gap-3 py-3">
+          <p className="min-w-0 flex-1 truncate text-[13px] text-text-muted">
+            {!ready ? 'Add the university and programme name to save.' : dirty ? 'Not saved yet.' : 'No changes.'}
+          </p>
+          <Link to={here} className={headButton('outline')}>Cancel</Link>
+          <Button type="submit" busy={save.isPending} disabled={!ready || (!!existing && !dirty)}>
+            {existing ? 'Save changes' : 'Add programme'}
+          </Button>
+        </div>
+      </div>
     </form>
   )
 }

@@ -24,7 +24,7 @@ function BudgetRow({
   const dirty = value !== (current ? String(Math.round(Number(current))) : '')
   return (
     <li className="grid items-center gap-x-4 gap-y-2 border-b border-border py-3 sm:grid-cols-[10rem_minmax(0,1fr)_12rem]">
-      <span className="text-[15px] font-medium">{label}</span>
+      <span className="text-[13px]">{label}</span>
       <span className="space-y-1">
         <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-border">
           <span className={`block h-full rounded-full ${over ? 'bg-danger' : 'bg-success'}`} style={{ width: `${pct}%` }} />

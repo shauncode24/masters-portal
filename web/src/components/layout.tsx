@@ -228,3 +228,62 @@ export function Table({
     </div>
   )
 }
+
+/**
+ * A clearly bounded section: a header strip with a title, a line of explanation and an optional
+ * control on the right, then the content. Used by the dashboard-style pages.
+ */
+export function Panel({
+  title,
+  note,
+  aside,
+  children,
+}: {
+  title: string
+  note?: ReactNode
+  aside?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface">
+      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-border bg-surface-muted/60 px-4 py-3">
+        <div className="min-w-0">
+          <h2 className="font-serif text-base font-medium">{title}</h2>
+          {note && <p className="text-xs text-text-muted">{note}</p>}
+        </div>
+        {aside && <div className="shrink-0 text-xs text-text-muted">{aside}</div>}
+      </header>
+      <div className="space-y-3 p-4">{children}</div>
+    </section>
+  )
+}
+
+/** A small boxed figure: a label, a large value and a line beneath. */
+export function Tile({
+  label,
+  value,
+  note,
+  tone,
+  children,
+}: {
+  label: string
+  value: ReactNode
+  note?: ReactNode
+  tone?: 'danger' | 'success'
+  children?: ReactNode
+}) {
+  return (
+    <div className="min-w-0 space-y-1 rounded-xl border border-border bg-surface-muted p-3">
+      <p className="text-xs text-text-muted">{label}</p>
+      <p className={`font-serif text-2xl tabular-nums ${tone === 'danger' ? 'text-danger' : tone === 'success' ? 'text-success' : ''}`}>
+        {value}
+      </p>
+      {note && <p className="text-xs text-text-muted">{note}</p>}
+      {children}
+    </div>
+  )
+}
+
+/** Smaller field text for dense forms, applied to everything inside. */
+export const COMPACT =
+  '[&_input]:min-h-9 [&_input]:text-[13px] [&_select]:min-h-9 [&_select]:text-[13px] [&_textarea]:text-[13px] [&_label]:text-xs'

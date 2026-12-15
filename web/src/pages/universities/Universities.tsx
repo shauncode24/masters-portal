@@ -1,23 +1,41 @@
-import { Columns2, GraduationCap, Plus, SlidersHorizontal, Sparkles, X } from 'lucide-react'
+import { Columns2, GraduationCap, Plus, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { CountryToggle } from '../../components/CountryToggle'
 import { headButton, PageHead } from '../../components/layout'
-import { DaysLeft, EligibilityBar, StatusPill } from '../../components/planner'
+import { DaysLeft, EligibilityBar, Meter, StatusPill, UniLogo } from '../../components/planner'
 import { Button, controlClass, EmptyState, ErrorState, Loading } from '../../components/ui'
 import { api, call } from '../../lib/api'
-import { countryName, termName } from '../../lib/countries'
+import { countryName, termLabel } from '../../lib/countries'
 import { useAccount } from '../../lib/me'
 import {
-  formatDay, formatMoney, periodLabel, SETTLED, STAGES, useAction, useProgrammes, type ProgrammeRow,
-  type Status,
+  daysWords, formatDay, formatMoney, periodLabel, SETTLED, STAGES, useAction, useProgrammes,
+  type ProgrammeRow, type Status,
 } from '../../lib/planner'
 import { useWide } from '../../lib/useWide'
 
-const GRID = 'lg:grid lg:grid-cols-[2rem_minmax(0,1fr)_7.5rem_5.5rem_7rem_7rem_minmax(9rem,12rem)] lg:items-center lg:gap-x-4'
 const MAX_COMPARE = 4
 // Shown even when empty; later stages appear once something is in them.
 const CORE: Status[] = ['interested', 'shortlisted', 'researching', 'preparing', 'submitted']
+
+type Sort = 'deadline' | 'name' | 'tuition' | 'eligibility'
+const SORTS: { value: Sort; label: string }[] = [
+  { value: 'deadline', label: 'Nearest deadline' },
+  { value: 'name', label: 'Name' },
+  { value: 'tuition', label: 'Lowest tuition' },
+  { value: 'eligibility', label: 'Most requirements met' },
+]
+
+function sorted(list: ProgrammeRow[], by: Sort) {
+  const rank = (p: ProgrammeRow) => (p.eligibility.total ? p.eligibility.met / p.eligibility.total : -1)
+  const order: Record<Sort, (a: ProgrammeRow, b: ProgrammeRow) => number> = {
+    deadline: (a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999') || a.name.localeCompare(b.name),
+    name: (a, b) => a.university.name.localeCompare(b.university.name) || a.name.localeCompare(b.name),
+    tuition: (a, b) => (yearly(a) ?? Infinity) - (yearly(b) ?? Infinity),
+    eligibility: (a, b) => rank(b) - rank(a),
+  }
+  return [...list].sort(order[by])
+}
 
 interface Filters {
   intake: string
@@ -31,9 +49,9 @@ interface Filters {
 const NONE: Filters = { intake: '', discipline: '', degree: '', language: '', route: '', maxTuition: '', q: '' }
 
 const intakeKey = (p: ProgrammeRow) => (p.intake_term && p.intake_year ? `${p.intake_term}-${p.intake_year}` : '')
-const intakeLabel = (key: string) => {
+const intakeLabel = (key: string, country?: 'us' | 'de') => {
   const [term, year] = key.split('-')
-  return `${termName(term as never)} ${year}`
+  return `${termLabel(term as never, country ?? 'us')} ${year}`
 }
 
 /** Tuition per year, so programmes billed by semester or in total can be compared with a limit. */
@@ -83,16 +101,7 @@ function FilterPanel({
   const plain = (values: (string | null)[]) => unique(values).map((v) => ({ value: v, label: v }))
   return (
     <div className="grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
-      <label className="block space-y-1 text-xs text-text-muted sm:col-span-2 lg:col-span-4">
-        Search programme, university or specialization
-        <input
-          type="search"
-          value={filters.q}
-          onChange={(event) => set({ q: event.target.value })}
-          className={`${controlClass} min-h-9 text-[13px] text-text`}
-        />
-      </label>
-      {select('Intake', 'intake', unique(programmes.map(intakeKey)).map((v) => ({ value: v, label: intakeLabel(v) })))}
+      {select('Start', 'intake', unique(programmes.map(intakeKey)).map((v) => ({ value: v, label: intakeLabel(v, programmes[0]?.university.country) })))}
       {select('Discipline', 'discipline', plain(programmes.map((p) => p.discipline)))}
       {select('Degree', 'degree', plain(programmes.map((p) => p.degree)))}
       {select('Language', 'language', plain(programmes.map((p) => p.language)))}
@@ -114,63 +123,129 @@ function FilterPanel({
 
 function Tuition({ p }: { p: ProgrammeRow }) {
   const money = formatMoney(p.tuition_amount, p.tuition_currency)
-  return money ? (
-    <span className="tabular-nums">{money} <span className="text-text-muted">{periodLabel(p.tuition_period)}</span></span>
+  if (!money) return <span className="text-[13px] text-warning">Not added</span>
+  return Number(p.tuition_amount) === 0 ? (
+    <span className="text-sm">No tuition</span>
   ) : (
-    <span className="text-[13px] text-warning">Not added</span>
+    <span className="text-sm tabular-nums">{money} <span className="text-xs text-text-muted">{periodLabel(p.tuition_period)}</span></span>
   )
 }
 
-function Row({
+function Stat({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0 space-y-1">
+      <p className="text-xs text-text-muted">{label}</p>
+      {children}
+    </div>
+  )
+}
+
+function Card({
   p, selected, toggle, canSelect, onAccept,
 }: { p: ProgrammeRow; selected: boolean; toggle: () => void; canSelect: boolean; onAccept?: () => void }) {
   const settled = SETTLED.includes(p.status)
   const title = `${p.name}, ${p.university.name}`
+  const facts = [
+    p.degree,
+    p.duration_months ? `${p.duration_months} months` : null,
+    p.language,
+    p.credits ? `${p.credits} ${p.credit_unit === 'ects' ? 'ECTS' : 'credits'}` : null,
+    p.intake_term && p.intake_year ? `Starts ${termLabel(p.intake_term, p.university.country)} ${p.intake_year}` : null,
+  ].filter(Boolean)
   return (
-    <li className={`relative border-b border-border py-4 max-lg:space-y-2 ${GRID}`}>
-      <input
-        type="checkbox"
-        aria-label={`Compare ${title}`}
-        checked={selected}
-        disabled={!selected && !canSelect}
-        onChange={toggle}
-        className="absolute top-4 left-0 size-4 accent-accent lg:static"
-      />
-      <div className="min-w-0 max-lg:pl-7">
-        <Link to={`/universities/${p.id}`} className="block text-[15px] font-medium hover:underline">
-          {p.name}
-        </Link>
-        <p className="text-[13px] text-text-muted">
-          {p.university.name}
-          {p.intake_term && p.intake_year ? ` · ${termName(p.intake_term)} ${p.intake_year}` : ''}
-          {p.recheck && <span className="text-warning"> · recheck</span>}
-        </p>
+    <li className={`relative rounded-2xl border bg-surface p-4 sm:p-5 ${selected ? 'border-accent' : 'border-border'}`}>
+      <div className="flex items-start gap-3">
+        <UniLogo name={p.university.name} url={p.university.logo_url} />
+        <div className="min-w-0 flex-1">
+          <Link
+            to={`/universities/${p.id}`}
+            className="block text-[15px] font-medium after:absolute after:inset-0 after:rounded-2xl hover:underline"
+          >
+            {p.name}
+          </Link>
+          <p className="text-[13px] text-text-muted">
+            {p.university.name}{p.university.city && ` · ${p.university.city}`}
+            {p.recheck && <span className="text-warning"> · recheck</span>}
+          </p>
+          {facts.length > 0 && <p className="mt-1 text-xs text-text-muted">{facts.join(' · ')}</p>}
+        </div>
+        <div className="relative z-10 flex shrink-0 flex-col items-end gap-2">
+          {onAccept ? (
+            <Button variant="secondary" className="min-h-8 px-3 text-xs" onClick={onAccept}>Accept</Button>
+          ) : (
+            <StatusPill status={p.status} outcome={p.outcome} />
+          )}
+          <label className="inline-flex min-h-8 items-center gap-1.5 text-xs text-text-muted">
+            <input
+              type="checkbox"
+              aria-label={`Compare ${title}`}
+              checked={selected}
+              disabled={!selected && !canSelect}
+              onChange={toggle}
+              className="size-4 accent-accent"
+            />
+            Compare
+          </label>
+        </div>
       </div>
-      <div className="flex justify-between gap-3 text-sm max-lg:pl-7 lg:block">
-        <span className="text-text-muted lg:hidden">Tuition</span>
-        <Tuition p={p} />
+      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3 sm:grid-cols-4">
+        <Stat label="Deadline">
+          {p.deadline ? (
+            <span className="block text-sm tabular-nums">
+              {formatDay(p.deadline)}
+              <DaysLeft days={p.days_left} settled={settled} />
+            </span>
+          ) : (
+            <span className="text-[13px] text-warning">Not added</span>
+          )}
+        </Stat>
+        <Stat label="Tuition"><Tuition p={p} /></Stat>
+        <Stat label="Requirements"><EligibilityBar eligibility={p.eligibility} /></Stat>
+        <Stat label="Application">
+          <div className="space-y-1.5">
+            <Meter label="Documents" done={p.documents_done} total={p.documents_total} />
+            {p.recommenders_total > 0 && <Meter label="Letters" done={p.recommenders_done} total={p.recommenders_total} />}
+          </div>
+        </Stat>
       </div>
-      <div className="flex justify-between gap-3 text-sm max-lg:pl-7 lg:block">
-        <span className="text-text-muted lg:hidden">Route</span>
-        <span>{p.route === 'direct' ? 'Direct' : 'uni-assist'}</span>
-      </div>
-      <div className="flex justify-between gap-3 text-sm max-lg:pl-7 lg:block">
-        <span className="text-text-muted lg:hidden">Deadline</span>
-        <span className="text-right lg:text-left">
-          <span className="block tabular-nums">{p.deadline ? formatDay(p.deadline) : <span className="text-[13px] text-warning">Not added</span>}</span>
-          <DaysLeft days={p.days_left} settled={settled} />
-        </span>
-      </div>
-      <div className="flex items-center justify-between gap-3 max-lg:pl-7">
-        <span className="text-sm text-text-muted lg:hidden">Status</span>
-        {onAccept ? (
-          <Button variant="secondary" className="min-h-8 px-3 text-xs" onClick={onAccept}>Accept</Button>
-        ) : (
-          <StatusPill status={p.status} />
-        )}
-      </div>
-      <div className="max-lg:pl-7"><EligibilityBar eligibility={p.eligibility} /></div>
     </li>
+  )
+}
+
+function Overview({ rows }: { rows: ProgrammeRow[] }) {
+  const live = rows.filter((p) => p.status !== 'archived')
+  const next = live
+    .filter((p) => p.deadline && p.days_left !== null && p.days_left >= 0 && !SETTLED.includes(p.status))
+    .sort((a, b) => a.deadline!.localeCompare(b.deadline!))[0]
+  const applying = live.filter((p) => p.status === 'preparing').length
+  const applied = live.filter((p) => ['submitted', 'under_review'].includes(p.status)).length
+  const count = (o: string) => live.filter((p) => p.outcome === o).length
+  return (
+    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="rounded-xl border border-border bg-surface p-3">
+        <dt className="text-xs text-text-muted">Programmes</dt>
+        <dd className="font-serif text-xl tabular-nums">{live.length}</dd>
+        <dd className="text-xs text-text-muted">{applying} applying · {applied} applied</dd>
+      </div>
+      <div className="rounded-xl border border-border bg-surface p-3">
+        <dt className="text-xs text-text-muted">Next deadline</dt>
+        <dd className="font-serif text-xl">{next ? formatDay(next.deadline) : '—'}</dd>
+        <dd className="truncate text-xs text-text-muted">{next ? `${next.name} · ${daysWords(next.days_left!)}` : 'None coming up'}</dd>
+      </div>
+      <div className="rounded-xl border border-border bg-surface p-3">
+        <dt className="text-xs text-text-muted">Applications ready</dt>
+        <dd className="font-serif text-xl tabular-nums">
+          {live.filter((p) => p.documents_total > 0 && p.documents_done === p.documents_total).length}
+          <span className="text-sm text-text-muted"> of {live.filter((p) => p.documents_total > 0).length}</span>
+        </dd>
+        <dd className="text-xs text-text-muted">With every required document final</dd>
+      </div>
+      <div className="rounded-xl border border-border bg-surface p-3">
+        <dt className="text-xs text-text-muted">Decisions</dt>
+        <dd className="font-serif text-xl tabular-nums">{count('admitted')} <span className="text-sm text-text-muted">admitted</span></dd>
+        <dd className="text-xs text-text-muted">{count('waitlisted')} waitlisted · {count('rejected')} rejected</dd>
+      </div>
+    </dl>
   )
 }
 
@@ -189,17 +264,18 @@ function List({ country }: { country: 'us' | 'de' }) {
   const [status, setStatus] = useState<Status | 'all'>('all')
   const [filters, setFilters] = useState<Filters>({ ...NONE, intake: intake ? `${intake.term}-${intake.year}` : '' })
   const [open, setOpen] = useState(false)
+  const [sort, setSort] = useState<Sort>('deadline')
   const [picked, setPicked] = useState<string[]>([])
   const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }))
 
   const all = query.data?.programmes
   const shown = useMemo(() => (all ?? []).filter((p) => p.accepted !== pendingView), [all, pendingView])
   const filtered = shown.filter((p) => matches(p, filters))
-  const rows = status === 'all' ? filtered : filtered.filter((p) => p.status === status)
+  const rows = sorted(status === 'all' ? filtered : filtered.filter((p) => p.status === status), sort)
   const count = (s: Status | 'all') => (s === 'all' ? filtered : filtered.filter((p) => p.status === s)).length
 
   const chips: { key: keyof Filters; text: string }[] = []
-  if (filters.intake) chips.push({ key: 'intake', text: `Intake: ${intakeLabel(filters.intake)}` })
+  if (filters.intake) chips.push({ key: 'intake', text: `Start: ${intakeLabel(filters.intake, country)}` })
   if (filters.discipline) chips.push({ key: 'discipline', text: `Discipline: ${filters.discipline}` })
   if (filters.degree) chips.push({ key: 'degree', text: `Degree: ${filters.degree}` })
   if (filters.language) chips.push({ key: 'language', text: `Language: ${filters.language}` })
@@ -222,13 +298,13 @@ function List({ country }: { country: 'us' | 'de' }) {
         } · private to you`}
       >
         {!wide && <CountryToggle />}
-        <Link
-          to={pendingView ? '/universities' : '/universities?pending=1'}
-          className={headButton('ghost')}
-        >
-          <Sparkles aria-hidden className="size-4" />
-          {pendingView ? 'Back to programmes' : `Pending from research · ${query.data?.pending ?? 0}`}
-        </Link>
+        {/* The "Pending from research" link returns with the research assistant. A pending list still opens at ?pending=1. */}
+        {pendingView && (
+          <Link to="/universities" className={headButton('ghost')}>
+            <Sparkles aria-hidden className="size-4" />
+            Back to programmes
+          </Link>
+        )}
         <Link to="/universities/new" className={headButton('dark')}>
           <Plus aria-hidden className="size-4" />
           Add programme
@@ -256,7 +332,8 @@ function List({ country }: { country: 'us' | 'de' }) {
             : 'Add a programme with its deadline and requirements to start tracking it.'}
         </EmptyState>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
+          {!pendingView && <Overview rows={shown} />}
           <nav aria-label="Status" className="flex gap-6 overflow-x-auto border-b border-border">
             {[{ value: 'all' as const, label: 'All' }, ...STAGES.filter((s) => CORE.includes(s.value) || count(s.value))].map((s) => (
               <button
@@ -275,6 +352,17 @@ function List({ country }: { country: 'us' | 'de' }) {
           </nav>
 
           <div className="flex flex-wrap items-center gap-2">
+            <label className="relative min-w-52 flex-1 sm:max-w-xs">
+              <span className="sr-only">Search programme, university or specialization</span>
+              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-muted" />
+              <input
+                type="search"
+                value={filters.q}
+                placeholder="Search programmes"
+                onChange={(event) => set({ q: event.target.value })}
+                className={`${controlClass} min-h-9 pl-9 text-[13px]`}
+              />
+            </label>
             <button
               type="button"
               aria-expanded={open}
@@ -292,7 +380,17 @@ function List({ country }: { country: 'us' | 'de' }) {
                 </button>
               </span>
             ))}
-            <div className="ml-auto flex items-center gap-3">
+            <div className="ml-auto flex flex-wrap items-center gap-3">
+              <label className="inline-flex items-center gap-2 text-[13px] text-text-muted">
+                Sort
+                <select
+                  value={sort}
+                  onChange={(event) => setSort(event.target.value as Sort)}
+                  className="min-h-9 rounded-lg border border-border-strong bg-surface px-2 text-[13px] text-text"
+                >
+                  {SORTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </label>
               {chosen.length > 0 && <span className="text-[13px] text-text-muted">{chosen.length} selected</span>}
               <button
                 type="button"
@@ -307,35 +405,24 @@ function List({ country }: { country: 'us' | 'de' }) {
           </div>
           {open && <FilterPanel filters={filters} set={set} programmes={shown} />}
 
-          <div>
-            <div className={`hidden border-b border-border pb-2 text-xs text-text-muted ${GRID}`}>
-              <span />
-              <span>Programme</span>
-              <span>Tuition</span>
-              <span>Route</span>
-              <span>Deadline</span>
-              <span>Status</span>
-              <span>Eligibility</span>
-            </div>
-            {rows.length ? (
-              <ul>
-                {rows.map((p) => (
-                  <Row
-                    key={p.id}
-                    p={p}
-                    selected={picked.includes(p.id)}
-                    toggle={() => toggle(p.id)}
-                    canSelect={chosen.length < MAX_COMPARE}
-                    onAccept={pendingView ? () => accept.mutate(p.id) : undefined}
-                  />
-                ))}
-              </ul>
-            ) : (
-              <p className="border-b border-border py-6 text-[13px] text-text-muted">
-                Nothing matches these filters.
-              </p>
-            )}
-          </div>
+          {rows.length ? (
+            <ul className="space-y-3">
+              {rows.map((p) => (
+                <Card
+                  key={p.id}
+                  p={p}
+                  selected={picked.includes(p.id)}
+                  toggle={() => toggle(p.id)}
+                  canSelect={chosen.length < MAX_COMPARE}
+                  onAccept={pendingView ? () => accept.mutate(p.id) : undefined}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-xl border border-border bg-surface p-6 text-[13px] text-text-muted">
+              Nothing matches these filters.
+            </p>
+          )}
         </div>
       )}
     </div>

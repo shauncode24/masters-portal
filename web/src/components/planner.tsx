@@ -1,7 +1,8 @@
 // Small pieces shared by the university and calendar screens.
 import { CircleCheck, CircleHelp, CircleMinus, CircleX } from 'lucide-react'
 import { Pill } from './layout'
-import { stageName, type ProgrammeRow, type Status, type Verdict } from '../lib/planner'
+import { useState } from 'react'
+import { stageLabel, type ProgrammeRow, type Status, type Verdict } from '../lib/planner'
 
 const STATUS_TONE: Record<Status, 'neutral' | 'success' | 'accent' | 'warning'> = {
   interested: 'neutral',
@@ -11,11 +12,56 @@ const STATUS_TONE: Record<Status, 'neutral' | 'success' | 'accent' | 'warning'> 
   submitted: 'accent',
   under_review: 'accent',
   decision: 'warning',
+  enrolled: 'success',
   archived: 'neutral',
 }
 
-export function StatusPill({ status }: { status: Status }) {
-  return <Pill tone={STATUS_TONE[status]}>{stageName(status)}</Pill>
+const OUTCOME_TONE = { admitted: 'success', waitlisted: 'warning', rejected: 'danger' } as const
+
+/** The stage, or the decision itself once one has arrived. */
+export function StatusPill({ status, outcome }: { status: Status; outcome?: ProgrammeRow['outcome'] }) {
+  const tone = status === 'decision' && outcome ? OUTCOME_TONE[outcome] : STATUS_TONE[status]
+  return <Pill tone={tone}>{stageLabel(status, outcome)}</Pill>
+}
+
+/** The university's logo, or its initials when there is no logo or it does not load. */
+export function UniLogo({ name, url, size = 'md' }: { name: string; url?: string | null; size?: 'md' | 'lg' }) {
+  const [failed, setFailed] = useState(false)
+  const initials = name.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?'
+  const box = size === 'lg' ? 'size-14 text-lg' : 'size-11 text-sm'
+  return url && !failed ? (
+    <img
+      src={url}
+      alt=""
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={`${box} shrink-0 rounded-xl border border-border bg-surface object-contain p-1`}
+    />
+  ) : (
+    <span
+      aria-hidden
+      className={`${box} inline-flex shrink-0 items-center justify-center rounded-xl bg-surface-muted font-serif font-medium text-text-muted`}
+    >
+      {initials}
+    </span>
+  )
+}
+
+/** "3 of 5" with a thin bar; nothing at all when there is nothing to count. */
+export function Meter({ label, done, total }: { label: string; done: number; total: number }) {
+  if (!total) return <span className="text-xs text-text-muted">{label}: none added</span>
+  return (
+    <div className="min-w-0 space-y-1">
+      <p className="flex justify-between gap-2 text-xs text-text-muted">
+        <span>{label}</span>
+        <span className="tabular-nums">{done} of {total}</span>
+      </p>
+      <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-border">
+        <span className={`block h-full ${done === total ? 'bg-success' : 'bg-accent'}`} style={{ width: `${(done / total) * 100}%` }} />
+      </div>
+    </div>
+  )
 }
 
 const VERDICTS: Record<Verdict, { label: string; icon: typeof CircleCheck; style: string }> = {

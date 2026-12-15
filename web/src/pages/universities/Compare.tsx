@@ -2,9 +2,9 @@ import { Link, useSearchParams } from 'react-router'
 import { headButton, PageHead } from '../../components/layout'
 import { EligibilityBar, StatusPill, VerdictLabel } from '../../components/planner'
 import { ErrorState, Loading } from '../../components/ui'
-import { termName } from '../../lib/countries'
+import { termLabel } from '../../lib/countries'
 import {
-  formatDay, formatMoney, periodLabel, SETTLED, useCompare, type ProgrammeDetail,
+  formatDay, formatMoney, GPA_SCALES, periodLabel, policyLabel, SETTLED, useCompare, type ProgrammeDetail,
 } from '../../lib/planner'
 
 const missing = <span className="text-[13px] text-warning">Not added</span>
@@ -44,7 +44,7 @@ export function Compare() {
   for (const p of list) for (const r of p.requirements) if (!requirements.has(requirementKey(r))) requirements.set(requirementKey(r), r.label)
 
   const rows: { title: string; cell: (p: ProgrammeDetail) => React.ReactNode }[] = [
-    { title: 'Stage', cell: (p) => <StatusPill status={p.status} /> },
+    { title: 'Stage', cell: (p) => <StatusPill status={p.status} outcome={p.outcome} /> },
     {
       title: 'Deadline',
       cell: (p) =>
@@ -65,12 +65,42 @@ export function Compare() {
         ? <span className="tabular-nums">{formatMoney(p.tuition_amount, p.tuition_currency)} {periodLabel(p.tuition_period)}</span>
         : missing,
     },
-    { title: 'Intake', cell: (p) => (p.intake_term && p.intake_year ? `${termName(p.intake_term)} ${p.intake_year}` : missing) },
+    { title: 'Starts', cell: (p) => (p.intake_term && p.intake_year ? `${termLabel(p.intake_term, p.university.country)} ${p.intake_year}` : missing) },
     { title: 'Duration', cell: (p) => (p.duration_months ? `${p.duration_months} months` : missing) },
     { title: 'Language', cell: (p) => p.language ?? missing },
     { title: 'Route', cell: (p) => (p.route === 'direct' ? 'Direct' : 'uni-assist') },
+    { title: 'Degree', cell: (p) => [p.degree, p.department].filter(Boolean).join(' · ') || missing },
+    { title: 'Credits', cell: (p) => (p.credits ? `${p.credits} ${p.credit_unit === 'ects' ? 'ECTS' : 'credit hours'}` : missing) },
+    {
+      title: 'Minimum grade',
+      cell: (p) => (p.min_gpa ? `${p.min_gpa} · ${GPA_SCALES.find((g) => g.value === p.gpa_scale)?.label ?? ''}` : missing),
+    },
+    { title: 'GRE', cell: (p) => policyLabel(p.gre_policy) },
+    { title: 'GMAT', cell: (p) => policyLabel(p.gmat_policy) },
+    ...(list.some((p) => p.university.country === 'de')
+      ? [{ title: 'APS certificate', cell: (p: ProgrammeDetail) => (p.aps_required === null ? missing : p.aps_required ? 'Required' : 'Not required') }]
+      : []),
+    { title: 'Thesis or project', cell: (p) => p.thesis_requirement ?? missing },
+    { title: 'Internship', cell: (p) => p.internship_option ?? missing },
+    {
+      title: 'Estimated cost',
+      cell: (p) =>
+        p.cost && Number(p.cost.total) > 0 ? (
+          <span className="tabular-nums">
+            {formatMoney(p.cost.net, p.cost.currency)}
+            {p.cost.missing.length > 0 && <span className="block text-xs text-warning">Missing {p.cost.missing.join(', ')}</span>}
+            {p.cost.within_budget === false && <span className="block text-xs text-danger">Over budget</span>}
+          </span>
+        ) : missing,
+    },
+    {
+      title: 'Funding awarded',
+      cell: (p) => (p.cost && Number(p.cost.funding) > 0 ? formatMoney(p.cost.funding, p.cost.currency) : '—'),
+    },
+    { title: 'Documents', cell: (p) => (p.documents_total ? `${p.documents_done} of ${p.documents_total} final` : missing) },
+    { title: 'Letters', cell: (p) => (p.recommenders_total ? `${p.recommenders_done} of ${p.recommenders_total} received` : '—') },
     { title: 'Eligibility', cell: (p) => <EligibilityBar eligibility={p.eligibility} /> },
-    { title: 'Documents', cell: (p) => (p.checks.length ? <span className="text-danger">{p.checks.length} to fix</span> : <span className="text-success">Nothing missing</span>) },
+    { title: 'Profile gaps', cell: (p) => (p.checks.length ? <span className="text-danger">{p.checks.length} to fix</span> : <span className="text-success">Nothing missing</span>) },
     { title: 'Ready to submit', cell: (p) => (p.ready ? 'Yes' : 'Not yet') },
   ]
 

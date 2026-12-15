@@ -105,6 +105,18 @@ def seed_planner(admin_db, user_id):
         user_id,
         application["id"],
     )
+    add(
+        "application_document (user_id, application_id, kind, label) values (%s, %s, 'cv', 'CV')",
+        user_id,
+        application["id"],
+    )
+    add("recommender (user_id, application_id, name) values (%s, %s, 'R')", user_id, application["id"])
+    add("funding (user_id, programme_id, name) values (%s, %s, 'F')", user_id, programme["id"])
+    add(
+        "fit_item (user_id, programme_id, kind, name) values (%s, %s, 'lab', 'L')",
+        user_id,
+        programme["id"],
+    )
     first = add(
         "task (user_id, application_id, title, due_date) values (%s, %s, 'T', current_date)",
         user_id,

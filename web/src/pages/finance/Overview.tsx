@@ -1,6 +1,6 @@
 import { CircleAlert, CircleCheck, Info, RefreshCw, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router'
-import { Pill } from '../../components/layout'
+import { Panel, Pill, Tile } from '../../components/layout'
 import { ErrorState, Loading, Button } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import { countryName } from '../../lib/countries'
@@ -17,15 +17,6 @@ const HORIZONS: { value: Horizon; label: string }[] = [
   { value: 'year1', label: 'first year' },
   { value: 'all', label: 'everything entered' },
 ]
-
-function SectionTitle({ title, aside }: { title: string; aside?: React.ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <h2 className="font-serif text-lg font-medium">{title}</h2>
-      {aside && <span className="text-xs text-text-muted">{aside}</span>}
-    </div>
-  )
-}
 
 function insightText(i: Insight, currency: Currency) {
   const m = (v: string | null | undefined) => formatMoney(v, currency, true)
@@ -57,9 +48,8 @@ const TONE_STYLE = { good: 'text-success', warning: 'text-warning', danger: 'tex
 function Stages({ s }: { s: Summary }) {
   const max = Math.max(...s.stages.map((x) => Math.max(Number(x.estimate), Number(x.budget ?? 0))), 1)
   return (
-    <section className="space-y-3">
-      <SectionTitle title="By stage" aside="Budget vs. estimate" />
-      <ul className="divide-y divide-border border-y border-border">
+    <Panel title="Spend vs budget" note="Each stage of the journey: what it is expected to cost against its budget." aside="Budget vs. estimate">
+      <ul className="divide-y divide-border">
         {s.stages.map((row) => {
           const estimate = Number(row.estimate)
           const budget = row.budget === null ? null : Number(row.budget)
@@ -71,7 +61,7 @@ function Stages({ s }: { s: Summary }) {
             <li key={row.stage}>
               <Link
                 to={`/finance/expenses?stage=${row.stage}`}
-                className="grid min-h-12 grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] items-center gap-x-4 gap-y-1 py-3 text-[13px] hover:bg-surface-muted sm:grid-cols-[10rem_minmax(0,1fr)_11rem]"
+                className="grid min-h-12 grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] items-center gap-x-4 gap-y-1 py-2.5 text-xs hover:bg-surface-muted sm:grid-cols-[10rem_minmax(0,1fr)_11rem]"
               >
                 <span className="font-medium">{stageName(row.stage)}</span>
                 <span
@@ -93,7 +83,7 @@ function Stages({ s }: { s: Summary }) {
         })}
       </ul>
       <p className="text-xs text-text-muted">Bar: solid is paid, medium is paid, due or planned, light is the whole estimate.</p>
-    </section>
+    </Panel>
   )
 }
 
@@ -101,8 +91,7 @@ function CashFlow({ s }: { s: Summary }) {
   if (s.months.length < 2) return null
   const max = Math.max(...s.months.map((m) => Number(m.paid) + Number(m.upcoming)), 1)
   return (
-    <section className="space-y-3">
-      <SectionTitle title="Month by month" aside={`Paid and still to pay, in ${s.currency}`} />
+    <Panel title="Month by month" note="Money paid and still to pay in each month." aside={s.currency}>
       <div className="flex h-36 items-end gap-1.5 overflow-x-auto border-b border-border pb-px" role="img"
         aria-label={`Spending by month, highest ${formatMoney(max, s.currency)}`}>
         {s.months.map((m) => {
@@ -120,7 +109,11 @@ function CashFlow({ s }: { s: Summary }) {
       <div className="flex gap-1.5 overflow-x-auto">
         {s.months.map((m) => <span key={m.month} className="min-w-8 flex-1 text-center text-[10px] text-text-muted">{monthLabel(m.month)}</span>)}
       </div>
-    </section>
+      <p className="flex gap-4 text-xs text-text-muted">
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-sm bg-accent" />Paid</span>
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-sm bg-accent/35" />Still to pay</span>
+      </p>
+    </Panel>
   )
 }
 
@@ -130,12 +123,11 @@ function Upcoming({ s }: { s: Summary }) {
     call(api.POST('/api/finance/expenses/{expense_id}/pay', { params: { path: { expense_id: id }, query: { currency } } })),
   )
   return (
-    <section className="space-y-3">
-      <SectionTitle title="Payments to make" aside={`${s.upcoming.length} coming`} />
+    <Panel title="Payments to make" note="Planned or due expenses, nearest first." aside={`${s.upcoming.length} coming`}>
       {s.upcoming.length ? (
-        <ul className="divide-y divide-border border-y border-border">
+        <ul className="divide-y divide-border">
           {s.upcoming.map((p) => (
-            <li key={p.id} className="flex items-center gap-3 py-3">
+            <li key={p.id} className="flex items-center gap-3 py-2.5">
               <button type="button" onClick={() => open(p.id)} className="min-w-0 flex-1 text-left">
                 <span className="block text-[13px] font-medium">{p.title}</span>
                 <span className="block text-xs text-text-muted">
@@ -155,9 +147,9 @@ function Upcoming({ s }: { s: Summary }) {
           ))}
         </ul>
       ) : (
-        <p className="border-t border-border pt-3 text-[13px] text-text-muted">Nothing planned or due. Set an expense to Planned or Due to see it here and in the calendar.</p>
+        <p className="rounded-lg bg-surface-muted p-3 text-xs text-text-muted">Nothing planned or due. Set an expense to Planned or Due to see it here and in the calendar.</p>
       )}
-    </section>
+    </Panel>
   )
 }
 
@@ -167,8 +159,7 @@ function Categories({ s }: { s: Summary }) {
   const shades = ['bg-accent', 'bg-success', 'bg-warning', 'bg-danger', 'bg-text-muted']
   const top = s.categories.slice(0, 5)
   return (
-    <section className="space-y-3">
-      <SectionTitle title="Where it goes" />
+    <Panel title="Where it goes" note="Share of the total by category.">
       <div aria-hidden className="flex h-2 overflow-hidden rounded-full bg-border">
         {top.map((c, i) => <span key={c.category} className={shades[i]} style={{ width: `${(Number(c.total) / total) * 100}%` }} />)}
       </div>
@@ -181,7 +172,7 @@ function Categories({ s }: { s: Summary }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   )
 }
 
@@ -201,57 +192,65 @@ export function Overview({
   const budget = s.budget === null ? null : Number(s.budget)
   const used = budget ? Math.min(100, (Number(s.total) / budget) * 100) : null
 
+  const left = budget === null ? null : budget - Number(s.total)
   return (
-    <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-24">
-      <div className="min-w-0 space-y-8">
-        <section className="space-y-1">
-          <p className="text-[13px] text-text-muted">
-            Estimated to{' '}
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className="min-w-0 space-y-5">
+        <Panel
+          title="Estimated cost"
+          note={
+            <>
+              {countryName(country)}{s.horizon_end && ` · to ${formatDay(s.horizon_end)}`}. Conversions are estimates.
+              {s.horizon !== horizon && !preferences.intake?.[country] && (
+                <span> <Link to="/profile/preferences" className="text-accent">Set your intake</Link> to use this period.</span>
+              )}
+            </>
+          }
+          aside={
             <select
               aria-label="Period"
               value={horizon}
               onChange={(e) => onHorizon(e.target.value as Horizon)}
-              className="cursor-pointer rounded border-0 bg-transparent py-0 text-[13px] font-medium text-text underline decoration-dotted underline-offset-4"
+              className="cursor-pointer rounded-lg border border-border-strong bg-surface px-2 text-xs font-medium text-text"
             >
-              {HORIZONS.map((h) => <option key={h.value} value={h.value}>{h.label}</option>)}
+              {HORIZONS.map((h) => <option key={h.value} value={h.value}>To {h.label}</option>)}
             </select>
-            , {countryName(country)}
-            {s.horizon !== horizon && !preferences.intake?.[country] && (
-              <span> · <Link to="/profile/preferences" className="text-accent">set your intake</Link> to use this</span>
-            )}
-          </p>
-          <p className="flex flex-wrap items-baseline gap-x-3 font-serif text-5xl tabular-nums sm:text-6xl">
-            {formatMoney(s.total, currency, true)}
-            {budget !== null && (
-              <span className="font-sans text-[13px] text-text-muted">
-                of {formatMoney(s.budget, currency, true)} budget{s.budget_from_preferences && ' (from your preferences)'}
-              </span>
-            )}
-          </p>
-          <p className="text-[13px] text-text-muted">
-            {formatMoney(s.committed, currency)} paid, due or planned · rest estimated
-            {s.horizon_end && ` · to ${formatDay(s.horizon_end)}`}
-          </p>
-          {used !== null && (
-            <div aria-hidden className="mt-3 h-1.5 overflow-hidden rounded-full bg-border">
-              <div className={`h-full rounded-full ${Number(s.total) > (budget ?? 0) ? 'bg-danger' : 'bg-success'}`} style={{ width: `${used}%` }} />
-            </div>
-          )}
-        </section>
+          }
+        >
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Tile label="Estimated total" value={formatMoney(s.total, currency, true)}>
+              {used !== null && (
+                <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-border">
+                  <div className={`h-full rounded-full ${Number(s.total) > (budget ?? 0) ? 'bg-danger' : 'bg-success'}`} style={{ width: `${used}%` }} />
+                </div>
+              )}
+            </Tile>
+            <Tile
+              label="Budget"
+              value={budget === null ? 'Not set' : formatMoney(s.budget, currency, true)}
+              note={budget === null ? <Link to="/finance/budgets" className="text-accent">Set a budget</Link> : s.budget_from_preferences ? 'From your preferences' : 'Overall budget'}
+            />
+            <Tile label="Paid, due or planned" value={formatMoney(s.committed, currency, true)} note="The rest is estimated" />
+            <Tile
+              label={left !== null && left < 0 ? 'Over budget' : 'Left in budget'}
+              value={left === null ? '—' : formatMoney(String(Math.abs(left)), currency, true)}
+              tone={left === null ? undefined : left < 0 ? 'danger' : 'success'}
+              note={left === null ? 'Needs a budget' : `${Math.round(used ?? 0)}% used`}
+            />
+          </div>
+        </Panel>
 
-        <Stages s={s} />
         <CashFlow s={s} />
+        <Stages s={s} />
         <Upcoming s={s} />
       </div>
 
-      <div className="min-w-0 space-y-8">
-        <section className="space-y-3">
-          <SectionTitle title="Unknown costs" />
-          <p className="text-[13px] text-text-muted">Not counted in any total until you enter them.</p>
+      <div className="min-w-0 space-y-5">
+        <Panel title="Unknown costs" note="Not counted in any total until you enter them.">
           {s.unknown.length ? (
-            <ul className="divide-y divide-border border-y border-border">
+            <ul className="divide-y divide-border">
               {s.unknown.slice(0, 8).map((u) => (
-                <li key={u.key} className="flex items-start gap-3 py-3">
+                <li key={u.key} className="flex items-start gap-3 py-2.5">
                   <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
                   <div className="min-w-0 flex-1">
                     <p className="text-[13px] font-medium">{u.title}</p>
@@ -266,38 +265,36 @@ export function Overview({
               ))}
             </ul>
           ) : (
-            <p className="border-t border-border pt-3 text-[13px] text-text-muted">Every cost has an amount.</p>
+            <p className="rounded-lg bg-surface-muted p-3 text-xs text-text-muted">Every cost has an amount.</p>
           )}
           {s.unknown.length > 8 && <p className="text-xs text-text-muted">And {s.unknown.length - 8} more in Expenses.</p>}
-        </section>
+        </Panel>
 
-        <section className="space-y-3">
-          <SectionTitle title="What stands out" />
+        <Panel title="What stands out">
           <ul className="space-y-2">
             {s.insights.map((i) => {
               const Icon = TONE_ICON[i.tone]
               return (
-                <li key={i.key} className="flex items-start gap-2 text-[13px]">
+                <li key={i.key} className="flex items-start gap-2 text-xs">
                   <Icon aria-hidden className={`mt-0.5 size-4 shrink-0 ${TONE_STYLE[i.tone]}`} />
                   <span>{insightText(i, currency)}</span>
                 </li>
               )
             })}
           </ul>
-        </section>
+        </Panel>
 
         <Categories s={s} />
 
-        <section className="space-y-3">
-          <SectionTitle title="Shortcuts" />
+        <Panel title="Shortcuts" note={s.rates_date ? `Rates of ${formatDay(s.rates_date)}${s.rates_stale ? ' · refreshing' : ''}.` : undefined}>
           <div className="flex flex-col items-stretch gap-2">
-            <Button variant="secondary" className="justify-start" busy={starter.isPending} onClick={() => starter.mutate(undefined)}>
+            <Button variant="secondary" className="min-h-9 justify-start text-[13px]" busy={starter.isPending} onClick={() => starter.mutate(undefined)}>
               Add typical {countryName(country)} costs
             </Button>
-            <Button variant="secondary" className="justify-start" busy={fees.isPending} onClick={() => fees.mutate(undefined)}>
+            <Button variant="secondary" className="min-h-9 justify-start text-[13px]" busy={fees.isPending} onClick={() => fees.mutate(undefined)}>
               Import application fees
             </Button>
-            <Button variant="secondary" className="justify-start" busy={rates.isPending} onClick={() => rates.mutate(undefined)}>
+            <Button variant="secondary" className="min-h-9 justify-start text-[13px]" busy={rates.isPending} onClick={() => rates.mutate(undefined)}>
               <RefreshCw aria-hidden className="size-4" /> Refresh exchange rates
             </Button>
           </div>
@@ -307,8 +304,7 @@ export function Overview({
               {fees.data && `${fees.data.created} application fees imported.`}
             </p>
           )}
-          {s.rates_date && <p className="text-xs text-text-muted">Rates of {formatDay(s.rates_date)}{s.rates_stale && ' · refreshing'}.</p>}
-        </section>
+        </Panel>
       </div>
     </div>
   )

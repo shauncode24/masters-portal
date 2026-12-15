@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { NavLink, Route, Routes } from 'react-router'
 import { CountryToggle } from '../../components/CountryToggle'
-import { headButton, PageHead } from '../../components/layout'
+import { COMPACT, headButton, PageHead } from '../../components/layout'
 import { CURRENCIES, useAutoRates, useCurrency, useExpenses, type Horizon } from '../../lib/finance'
 import { useAccount } from '../../lib/me'
 import { useWide } from '../../lib/useWide'
@@ -24,14 +24,14 @@ export function FinancePage() {
   const expenses = useExpenses(currency)
   const context = useMemo<FinanceContext>(() => ({ currency, open: (t) => setTarget(t ?? {}) }), [currency])
   const tab = ({ isActive }: { isActive: boolean }) =>
-    `-mb-px inline-flex min-h-11 items-center gap-1.5 border-b-2 px-1 text-sm ${
+    `-mb-px inline-flex min-h-10 shrink-0 items-center gap-1.5 border-b-2 px-1 text-[13px] ${
       isActive ? 'border-text font-medium text-text' : 'border-transparent text-text-muted hover:text-text'
     }`
   const count = expenses.data?.expenses.length
 
   return (
     <FinanceCtx.Provider value={context}>
-      <div className="space-y-5">
+      <div className={`space-y-5 text-[13px] ${COMPACT}`}>
         <PageHead
           eyebrow="Costs, budgets and rates."
           title="Finance"
@@ -56,7 +56,7 @@ export function FinancePage() {
           </button>
         </PageHead>
 
-        <nav aria-label="Finance" className="-mt-2 flex gap-5 overflow-x-auto border-b border-border">
+        <nav aria-label="Finance" className="-mt-2 flex gap-5 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <NavLink to="/finance" end className={tab}>Overview</NavLink>
           <NavLink to="/finance/expenses" className={tab}>
             Expenses{count ? <span className="text-xs text-text-muted">{count}</span> : null}

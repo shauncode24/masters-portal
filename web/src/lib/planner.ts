@@ -21,20 +21,28 @@ export type Status = ProgrammeRow['status']
 export type Verdict = RequirementOut['verdict']
 export type Category = Task['category']
 
-export const STAGES: { value: Status; label: string }[] = [
-  { value: 'interested', label: 'Interested' },
-  { value: 'shortlisted', label: 'Shortlisted' },
-  { value: 'researching', label: 'Researching' },
-  { value: 'preparing', label: 'Preparing' },
-  { value: 'submitted', label: 'Submitted' },
-  { value: 'under_review', label: 'Under review' },
-  { value: 'decision', label: 'Decision received' },
-  { value: 'archived', label: 'Archived' },
+export const STAGES: { value: Status; label: string; hint: string }[] = [
+  { value: 'interested', label: 'Interested', hint: 'On your radar' },
+  { value: 'shortlisted', label: 'Shortlisted', hint: 'You plan to apply' },
+  { value: 'researching', label: 'Researching', hint: 'Reading requirements' },
+  { value: 'preparing', label: 'Applying', hint: 'Preparing documents' },
+  { value: 'submitted', label: 'Applied', hint: 'Application sent' },
+  { value: 'under_review', label: 'Under review', hint: 'Waiting for a decision' },
+  { value: 'decision', label: 'Decision received', hint: 'Admitted, waitlisted or rejected' },
+  { value: 'enrolled', label: 'Enrolled', hint: 'You accepted and will go' },
+  { value: 'archived', label: 'Archived', hint: 'No longer pursued' },
 ]
 export const stageName = (status: Status) => STAGES.find((s) => s.value === status)!.label
 
+export type Outcome = NonNullable<ProgrammeRow['outcome']>
+export const OUTCOMES: Record<Outcome, string> = { admitted: 'Admitted', waitlisted: 'Waitlisted', rejected: 'Rejected' }
+
+/** What to call the stage: once a decision is in, the decision itself. */
+export const stageLabel = (status: Status, outcome?: ProgrammeRow['outcome']) =>
+  status === 'decision' && outcome ? OUTCOMES[outcome] : stageName(status)
+
 /** Once submitted, a deadline no longer needs action. */
-export const SETTLED: Status[] = ['submitted', 'under_review', 'decision', 'archived']
+export const SETTLED: Status[] = ['submitted', 'under_review', 'decision', 'enrolled', 'archived']
 
 export const CATEGORIES: { value: Category; label: string }[] = [
   { value: 'application', label: 'Application' },
@@ -48,6 +56,73 @@ export const CATEGORIES: { value: Category; label: string }[] = [
   { value: 'other', label: 'Other' },
 ]
 export const categoryName = (value: Category) => CATEGORIES.find((c) => c.value === value)!.label
+
+export const DOC_KINDS = [
+  { value: 'sop', label: 'Statement of purpose' },
+  { value: 'cv', label: 'CV / resume' },
+  { value: 'transcripts', label: 'Transcripts' },
+  { value: 'degree_certificate', label: 'Degree certificate' },
+  { value: 'lor', label: 'Recommendation letters' },
+  { value: 'passport', label: 'Passport' },
+  { value: 'aps', label: 'APS certificate' },
+  { value: 'language_scores', label: 'Language scores' },
+  { value: 'motivation_letter', label: 'Motivation letter' },
+  { value: 'portfolio', label: 'Portfolio' },
+  { value: 'writing_sample', label: 'Writing sample' },
+  { value: 'other', label: 'Something else' },
+] as const
+
+export const DOC_STATUS = [
+  { value: 'not_started', label: 'Not started' },
+  { value: 'drafted', label: 'Drafted' },
+  { value: 'final', label: 'Final' },
+  { value: 'submitted', label: 'Submitted' },
+] as const
+
+export const LOR_STATUS = [
+  { value: 'to_ask', label: 'To ask' },
+  { value: 'requested', label: 'Requested' },
+  { value: 'submitted', label: 'Submitted' },
+  { value: 'declined', label: 'Declined' },
+] as const
+
+export const FUNDING_KINDS = [
+  { value: 'scholarship', label: 'Scholarship' },
+  { value: 'assistantship', label: 'Assistantship (RA / TA)' },
+  { value: 'fellowship', label: 'Fellowship' },
+  { value: 'other', label: 'Other' },
+] as const
+
+export const FUNDING_STATUS = [
+  { value: 'considering', label: 'Considering' },
+  { value: 'applying', label: 'Applying' },
+  { value: 'applied', label: 'Applied' },
+  { value: 'awarded', label: 'Awarded' },
+  { value: 'rejected', label: 'Rejected' },
+] as const
+
+export const FIT_KINDS = [
+  { value: 'core_course', label: 'Core courses', one: 'Core course' },
+  { value: 'elective', label: 'Electives', one: 'Elective' },
+  { value: 'research_group', label: 'Research groups', one: 'Research group' },
+  { value: 'lab', label: 'Labs', one: 'Lab' },
+  { value: 'professor', label: 'Professors', one: 'Professor' },
+] as const
+
+export const GPA_SCALES = [
+  { value: '4', label: '4.0 scale (US GPA)' },
+  { value: '10', label: '10-point scale' },
+  { value: '100', label: 'Percentage' },
+  { value: 'de', label: 'German scale (1.0 best, 4.0 pass)' },
+] as const
+
+export const POLICIES = [
+  { value: 'required', label: 'Required' },
+  { value: 'optional', label: 'Optional' },
+  { value: 'not_accepted', label: 'Not accepted' },
+] as const
+export const policyLabel = (value: string | null | undefined) =>
+  POLICIES.find((p) => p.value === value)?.label ?? 'Not checked yet'
 
 export const DOCUMENTS = [
   { value: 'school10', label: '10th marksheet' },
@@ -165,4 +240,18 @@ export function formatMoney(amount: string | null | undefined, currency: string)
 }
 
 const PERIOD = { year: '/ yr', semester: '/ sem', total: 'total' } as const
+export const FUNDING_PERIOD = { month: '/ month', semester: '/ sem', year: '/ yr', total: 'total' } as const
 export const periodLabel = (period: ProgrammeRow['tuition_period']) => PERIOD[period]
+
+/** Days between today and a date, as words. */
+export function daysWords(days: number) {
+  if (days < 0) return `${-days} ${days === -1 ? 'day' : 'days'} ago`
+  if (days === 0) return 'Today'
+  return days === 1 ? 'Tomorrow' : `in ${days} days`
+}
+
+export type Cost = NonNullable<ProgrammeDetail['cost']>
+export type Funding = ProgrammeDetail['funding'][number]
+export type FitItem = ProgrammeDetail['fit_items'][number]
+export type DocumentItem = ProgrammeDetail['documents'][number]
+export type Recommender = ProgrammeDetail['recommenders'][number]

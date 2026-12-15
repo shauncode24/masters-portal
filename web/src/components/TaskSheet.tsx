@@ -7,6 +7,7 @@ import {
   CATEGORIES, isoDay, parseDay, useAction, useProgrammes, useTasks, type Task, type TaskIn,
 } from '../lib/planner'
 import { Select, TextArea } from './form'
+import { COMPACT, Panel } from './layout'
 import { Button, Field, Notice } from './ui'
 
 const REMINDERS = [
@@ -95,108 +96,134 @@ export function TaskSheet({
 
   const others = (tasks.data ?? []).filter((t) => t.id !== task?.id && !t.done)
 
+  const title = task ? 'Edit task' : 'Add task'
+  const small = 'min-h-9 px-3 text-[13px]'
   return (
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-overlay sm:items-center sm:p-4">
       <form
         role="dialog"
         aria-modal="true"
-        aria-label={task ? 'Edit task' : 'Add task'}
+        aria-label={title}
         onSubmit={submit}
-        className="max-h-dvh w-full max-w-xl space-y-4 overflow-y-auto rounded-t-2xl border border-border bg-surface p-5 sm:max-h-[90dvh] sm:rounded-2xl"
+        className={`flex max-h-dvh w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-border bg-background text-[13px] sm:max-h-[90dvh] sm:rounded-2xl ${COMPACT}`}
       >
-        <div className="flex items-center justify-between">
-          <h2 className="font-serif text-lg font-medium">{task ? 'Edit task' : 'Add task'}</h2>
-          <button type="button" aria-label="Close" onClick={onClose} className="flex size-11 items-center justify-center">
+        <header className="flex items-start justify-between gap-3 border-b border-border bg-surface px-5 py-3">
+          <div>
+            <h2 className="font-serif text-lg font-medium">{title}</h2>
+            <p className="text-xs text-text-muted">Only the title and date are needed.</p>
+          </div>
+          <button type="button" aria-label="Close" onClick={onClose} className="-mr-2 flex size-9 items-center justify-center rounded-lg text-text-muted hover:text-text">
             <X aria-hidden className="size-5" />
           </button>
-        </div>
-        <Field label="Title" required autoFocus {...field('title')} />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Date" type="date" required {...field('due_date')} />
-          <Field label="Time (optional)" type="time" {...field('due_time')} />
-          <Select label="Time zone" {...field('timezone')}>
-            {zones(draft.timezone).map((z) => <option key={z}>{z}</option>)}
-          </Select>
-          <Select label="Reminder" {...field('remind_minutes')}>
-            {REMINDERS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-          </Select>
-          <Select label="Priority" {...field('priority')}>
-            <option value="low">Low</option>
-            <option value="normal">Normal</option>
-            <option value="high">High</option>
-          </Select>
-          <Select label="Category" {...field('category')}>
-            {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-          </Select>
-          <Select label="Repeats" {...field('recurrence')}>
-            <option value="none">Does not repeat</option>
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
-            <option value="monthly">Monthly</option>
-          </Select>
-          {draft.recurrence !== 'none' && <Field label="Repeat until" type="date" {...field('recurrence_until')} />}
-        </div>
-        <Select label="Application" {...field('application_id')}>
-          <option value="">None</option>
-          {(programmes.data?.programmes ?? []).map((p) => (
-            <option key={p.application_id} value={p.application_id}>{p.university.name} · {p.name}</option>
-          ))}
-        </Select>
-        {others.length > 0 && (
-          <fieldset className="space-y-1">
-            <legend className="text-sm text-text-muted">Waits for</legend>
-            <div className="max-h-32 space-y-1 overflow-y-auto">
-              {others.map((t) => (
-                <label key={t.id} className="flex min-h-9 items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-accent"
-                    checked={draft.depends_on.includes(t.id)}
-                    onChange={(event) =>
-                      set({ depends_on: event.target.checked ? [...draft.depends_on, t.id] : draft.depends_on.filter((x) => x !== t.id) })
-                    }
-                  />
-                  {t.title}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        )}
-        <TextArea label="Notes" {...field('notes')} />
+        </header>
 
-        {task && (
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-text-muted">Postpone</span>
-            <Button variant="secondary" className="min-h-9" onClick={() => postpone(1)}>1 day</Button>
-            <Button variant="secondary" className="min-h-9" onClick={() => postpone(7)}>1 week</Button>
-          </div>
-        )}
-        {error && <Notice tone="danger">{error.message}</Notice>}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" busy={save.isPending}>Save</Button>
-          {task && (
-            <Button
-              variant="secondary"
-              busy={finish.isPending}
-              onClick={() => finish.mutate(task.done ? 'reopen' : 'complete', { onSuccess: onClose })}
-            >
-              {task.done ? 'Reopen' : 'Mark done'}
-            </Button>
-          )}
-          {task && (
-            <Button
-              variant="secondary"
-              className="ml-auto text-danger"
-              busy={remove.isPending}
-              onClick={() => window.confirm(`Delete “${task.title}”?`) && remove.mutate(undefined, { onSuccess: onClose })}
-            >
-              Delete
-            </Button>
-          )}
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 [scrollbar-width:thin]">
+          <Panel title="What it is">
+            <Field label="Title" required autoFocus {...field('title')} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Select label="Category" {...field('category')}>
+                {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+              </Select>
+              <Select label="Priority" {...field('priority')}>
+                <option value="low">Low</option>
+                <option value="normal">Normal</option>
+                <option value="high">High</option>
+              </Select>
+            </div>
+          </Panel>
+
+          <Panel title="When">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Date" type="date" required {...field('due_date')} />
+              <Field label="Time (optional)" type="time" {...field('due_time')} />
+              <Select label="Time zone" {...field('timezone')}>
+                {zones(draft.timezone).map((z) => <option key={z}>{z}</option>)}
+              </Select>
+              <Select label="Reminder" {...field('remind_minutes')}>
+                {REMINDERS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+              </Select>
+              <Select label="Repeats" {...field('recurrence')}>
+                <option value="none">Does not repeat</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+              </Select>
+              {draft.recurrence !== 'none' && <Field label="Repeat until" type="date" {...field('recurrence_until')} />}
+            </div>
+            {task && (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-text-muted">Postpone</span>
+                <Button variant="secondary" className={small} onClick={() => postpone(1)}>1 day</Button>
+                <Button variant="secondary" className={small} onClick={() => postpone(7)}>1 week</Button>
+              </div>
+            )}
+          </Panel>
+
+          <Panel title="Belongs to" note="Link it to an application to see it on that programme.">
+            <Select label="Application" {...field('application_id')}>
+              <option value="">None</option>
+              {(programmes.data?.programmes ?? []).map((p) => (
+                <option key={p.application_id} value={p.application_id}>{p.university.name} · {p.name}</option>
+              ))}
+            </Select>
+            {others.length > 0 && (
+              <fieldset className="space-y-1">
+                <legend className="text-xs text-text-muted">Waits for</legend>
+                <div className="max-h-32 space-y-0.5 overflow-y-auto rounded-lg border border-border bg-surface-muted p-2 [scrollbar-width:thin]">
+                  {others.map((t) => (
+                    <label key={t.id} className="flex min-h-8 items-center gap-2 text-[13px]">
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-accent"
+                        checked={draft.depends_on.includes(t.id)}
+                        onChange={(event) =>
+                          set({ depends_on: event.target.checked ? [...draft.depends_on, t.id] : draft.depends_on.filter((x) => x !== t.id) })
+                        }
+                      />
+                      {t.title}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+          </Panel>
+
+          <Panel title="Notes">
+            <TextArea label="Notes" {...field('notes')} />
+          </Panel>
         </div>
-        {task && task.blocked_by.length > 0 && !task.done && (
-          <p className="text-xs text-text-muted">Waiting for: {task.blocked_by.join('; ')}.</p>
-        )}
+
+        <footer className="space-y-2 border-t border-border bg-surface px-5 py-3">
+          {task && task.blocked_by.length > 0 && !task.done && (
+            <p className="text-xs text-text-muted">Waiting for: {task.blocked_by.join('; ')}.</p>
+          )}
+          {error && <Notice tone="danger">{error.message}</Notice>}
+          <div className="flex flex-wrap items-center gap-2">
+            {task && (
+              <Button
+                variant="secondary"
+                className={small}
+                busy={remove.isPending}
+                onClick={() => window.confirm(`Delete “${task.title}”?`) && remove.mutate(undefined, { onSuccess: onClose })}
+              >
+                Delete
+              </Button>
+            )}
+            <span className="flex-1" />
+            {task && (
+              <Button
+                variant="secondary"
+                className={small}
+                busy={finish.isPending}
+                onClick={() => finish.mutate(task.done ? 'reopen' : 'complete', { onSuccess: onClose })}
+              >
+                {task.done ? 'Reopen' : 'Mark done'}
+              </Button>
+            )}
+            <Button variant="secondary" className={small} onClick={onClose}>Cancel</Button>
+            <Button type="submit" className="min-h-9 px-4 text-[13px]" busy={save.isPending}>Save</Button>
+          </div>
+        </footer>
       </form>
     </div>
   )

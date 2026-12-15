@@ -2,6 +2,7 @@
 import { X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Select, TextArea } from '../../components/form'
+import { COMPACT, Panel } from '../../components/layout'
 import { Documents, download } from '../../components/profile/Documents'
 import { ViewerContext } from '../../components/profile/viewerContext'
 import { Button, Field, Notice } from '../../components/ui'
@@ -122,117 +123,140 @@ export function ExpenseSheet({
   }
 
   const slot = expense ? `receipt:${expense.id}` : null
+  const title = expense ? 'Edit expense' : 'Add expense'
   return (
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-overlay sm:items-center sm:p-4">
       <form
         role="dialog"
         aria-modal="true"
-        aria-label={expense ? 'Edit expense' : 'Add expense'}
+        aria-label={title}
         onSubmit={submit}
-        className="max-h-dvh w-full max-w-xl space-y-4 overflow-y-auto rounded-t-2xl border border-border bg-surface p-5 sm:max-h-[90dvh] sm:rounded-2xl"
+        className={`flex max-h-dvh w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-border bg-background text-[13px] sm:max-h-[90dvh] sm:rounded-2xl ${COMPACT}`}
       >
-        <div className="flex items-center justify-between">
-          <h2 className="font-serif text-lg font-medium">{expense ? 'Edit expense' : 'Add expense'}</h2>
-          <button type="button" aria-label="Close" onClick={onClose} className="flex size-11 items-center justify-center">
+        <header className="flex items-start justify-between gap-3 border-b border-border bg-surface px-5 py-3">
+          <div>
+            <h2 className="font-serif text-lg font-medium">{title}</h2>
+            <p className="text-xs text-text-muted">Only the title and date are needed. An amount left empty is flagged, not counted.</p>
+          </div>
+          <button type="button" aria-label="Close" onClick={onClose} className="-mr-2 flex size-9 items-center justify-center rounded-lg text-text-muted hover:text-text">
             <X aria-hidden className="size-5" />
           </button>
-        </div>
+        </header>
 
-        <Field label="Title" required autoFocus placeholder="GRE General Test" {...field('title')} />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Select label="Category" value={draft.category} onChange={(e) => chooseCategory(e.target.value as Category)}>
-            {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-          </Select>
-          <Select
-            label="Stage"
-            value={draft.stage}
-            onChange={(e) => {
-              setStageTouched(true)
-              set({ stage: e.target.value as Stage })
-            }}
-          >
-            {STAGES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </Select>
-          <div className="space-y-1">
-            <Field label="Amount" type="number" min={0} step="any" inputMode="decimal" hint="Leave empty if you do not know it yet. It is flagged, not counted." {...field('amount')} />
-          </div>
-          <Select label="Currency" {...field('currency')}>
-            {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
-          </Select>
-        </div>
-        <Preview amount={draft.amount} currency={draft.currency as Currency} />
-
-        <div className="space-y-1">
-          <span className="block text-sm text-text-muted">Status</span>
-          <div role="radiogroup" aria-label="Status" className="flex flex-wrap gap-0.5 rounded-lg border border-border bg-surface-muted p-0.5">
-            {STATUSES.map((s) => (
-              <button
-                key={s.value}
-                type="button"
-                role="radio"
-                aria-checked={draft.status === s.value}
-                onClick={() => set({ status: s.value as ExpenseStatus })}
-                className={`min-h-9 flex-1 rounded-md px-3 text-sm ${draft.status === s.value ? 'bg-surface font-medium shadow-card' : 'text-text-muted'}`}
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 [scrollbar-width:thin]">
+          <Panel title="What it is">
+            <Field label="Title" required autoFocus placeholder="GRE General Test" {...field('title')} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Select label="Category" value={draft.category} onChange={(e) => chooseCategory(e.target.value as Category)}>
+                {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+              </Select>
+              <Select
+                label="Stage of the journey"
+                value={draft.stage}
+                onChange={(e) => {
+                  setStageTouched(true)
+                  set({ stage: e.target.value as Stage })
+                }}
               >
-                {s.label}
-              </button>
-            ))}
+                {STAGES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+              </Select>
+            </div>
+          </Panel>
+
+          <Panel title="Amount and status">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Amount" type="number" min={0} step="any" inputMode="decimal" {...field('amount')} />
+              <Select label="Currency" {...field('currency')}>
+                {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
+              </Select>
+            </div>
+            <Preview amount={draft.amount} currency={draft.currency as Currency} />
+            <div className="space-y-1">
+              <span className="block text-xs text-text-muted">Status</span>
+              <div role="radiogroup" aria-label="Status" className="grid grid-cols-4 gap-0.5 rounded-lg border border-border bg-surface-muted p-0.5">
+                {STATUSES.map((s) => (
+                  <button
+                    key={s.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={draft.status === s.value}
+                    onClick={() => set({ status: s.value as ExpenseStatus })}
+                    className={`min-h-8 rounded-md px-2 text-[13px] ${draft.status === s.value ? 'bg-surface font-medium shadow-card' : 'text-text-muted'}`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+              {draft.status === 'paid' && (
+                <p className="text-xs text-text-muted">Paying fixes the exchange rate to the date below, so later rate changes do not move it.</p>
+              )}
+            </div>
+          </Panel>
+
+          <Panel title="When">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={draft.status === 'paid' ? 'Paid on' : 'Date'} type="date" required {...field('expense_date')} />
+              <Select label="Repeats" {...field('recurrence')}>
+                <option value="none">One time</option>
+                <option value="monthly">Monthly</option>
+                <option value="quarterly">Every 3 months</option>
+                <option value="yearly">Yearly</option>
+              </Select>
+              {draft.recurrence !== 'none' && <Field label="Repeat until" type="date" {...field('recurrence_until')} />}
+            </div>
+          </Panel>
+
+          <Panel title="Belongs to" note="Link it to a programme to see it there and in that programme's cost.">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Select label="Country" {...field('country')}>
+                <option value="">Not specific</option>
+                <option value="us">US</option>
+                <option value="de">Germany</option>
+              </Select>
+              <Select label="Programme" value={draft.application_id} onChange={(e) => chooseProgramme(e.target.value)}>
+                <option value="">None</option>
+                {(programmes.data?.programmes ?? []).map((p) => (
+                  <option key={p.application_id} value={p.application_id}>{p.university.name} · {p.name}</option>
+                ))}
+              </Select>
+            </div>
+          </Panel>
+
+          <Panel title="Notes and receipts">
+            <TextArea label="Notes" {...field('notes')} />
+            {slot && profile.data ? (
+              <ViewerContext.Provider value={({ documentId }) => void download(documentId)}>
+                <Documents profile={profile.data} slot={slot} title="Receipts" prominent />
+              </ViewerContext.Provider>
+            ) : (
+              <p className="text-xs text-text-muted">Save the expense first, then open it to attach a receipt or take a photo.</p>
+            )}
+          </Panel>
+        </div>
+
+        <footer className="space-y-2 border-t border-border bg-surface px-5 py-3">
+          {error && <Notice tone="danger">{error.message}</Notice>}
+          <div className="flex flex-wrap items-center gap-2">
+            {expense && (
+              <Button
+                variant="secondary"
+                className="min-h-9 px-3 text-[13px]"
+                busy={remove.isPending}
+                onClick={() => window.confirm(`Delete “${expense.title}”? Its receipts stay under other files.`) && remove.mutate(undefined, { onSuccess: onClose })}
+              >
+                Delete
+              </Button>
+            )}
+            <span className="flex-1" />
+            {expense && expense.status !== 'paid' && (
+              <Button variant="secondary" className="min-h-9 px-3 text-[13px]" busy={pay.isPending} onClick={() => pay.mutate(undefined, { onSuccess: onClose })}>
+                Mark paid
+              </Button>
+            )}
+            <Button variant="secondary" className="min-h-9 px-3 text-[13px]" onClick={onClose}>Cancel</Button>
+            <Button type="submit" className="min-h-9 px-4 text-[13px]" busy={save.isPending}>Save</Button>
           </div>
-          {draft.status === 'paid' && (
-            <p className="text-xs text-text-muted">Paying fixes the exchange rate to the date below, so later rate changes do not move it.</p>
-          )}
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={draft.status === 'paid' ? 'Paid on' : 'Date'} type="date" required {...field('expense_date')} />
-          <Select label="Country" {...field('country')}>
-            <option value="">Not specific</option>
-            <option value="us">US</option>
-            <option value="de">Germany</option>
-          </Select>
-          <Select label="Repeats" {...field('recurrence')}>
-            <option value="none">One time</option>
-            <option value="monthly">Monthly</option>
-            <option value="quarterly">Every 3 months</option>
-            <option value="yearly">Yearly</option>
-          </Select>
-          {draft.recurrence !== 'none' && <Field label="Repeat until" type="date" {...field('recurrence_until')} />}
-        </div>
-        <Select label="Linked programme" value={draft.application_id} onChange={(e) => chooseProgramme(e.target.value)}>
-          <option value="">None</option>
-          {(programmes.data?.programmes ?? []).map((p) => (
-            <option key={p.application_id} value={p.application_id}>{p.university.name} · {p.name}</option>
-          ))}
-        </Select>
-        <TextArea label="Notes" {...field('notes')} />
-
-        {slot && profile.data ? (
-          <ViewerContext.Provider value={({ documentId }) => void download(documentId)}>
-            <Documents profile={profile.data} slot={slot} title="Receipts" prominent />
-          </ViewerContext.Provider>
-        ) : (
-          <p className="text-xs text-text-muted">Save the expense first, then open it to attach a receipt or take a photo.</p>
-        )}
-
-        {error && <Notice tone="danger">{error.message}</Notice>}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" busy={save.isPending}>Save</Button>
-          {expense && expense.status !== 'paid' && (
-            <Button variant="secondary" busy={pay.isPending} onClick={() => pay.mutate(undefined, { onSuccess: onClose })}>
-              Mark paid
-            </Button>
-          )}
-          {expense && (
-            <Button
-              variant="secondary"
-              className="ml-auto"
-              busy={remove.isPending}
-              onClick={() => window.confirm(`Delete “${expense.title}”? Its receipts stay under other files.`) && remove.mutate(undefined, { onSuccess: onClose })}
-            >
-              Delete
-            </Button>
-          )}
-        </div>
+        </footer>
       </form>
     </div>
   )

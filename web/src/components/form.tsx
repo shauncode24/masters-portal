@@ -175,3 +175,67 @@ export function saveAll() {
     }
   }
 }
+
+const OTHER = '__other__'
+
+/**
+ * A choice from a short list, styled like every other select, with "Other" to type your own.
+ * The value is plain text, so anything typed earlier still shows.
+ */
+export function ChoiceField({
+  label,
+  options,
+  value,
+  onChange,
+  placeholder,
+  hint,
+}: {
+  label: string
+  options: readonly string[]
+  value: string
+  onChange: (event: { target: { value: string } }) => void
+  placeholder?: string
+  hint?: string
+}) {
+  const id = useId()
+  // Picking "Other" with nothing typed yet has to survive until something is typed.
+  const [typing, setTyping] = useState(false)
+  const custom = typing || (value !== '' && !options.includes(value))
+  const set = (v: string) => onChange({ target: { value: v } })
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block text-sm text-text-muted">
+        {label}
+      </label>
+      <select
+        id={id}
+        className={controlClass}
+        value={custom ? OTHER : value}
+        onChange={(event) => {
+          const next = event.target.value
+          setTyping(next === OTHER)
+          set(next === OTHER ? '' : next)
+        }}
+      >
+        <option value="">Not set</option>
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+        <option value={OTHER}>Other…</option>
+      </select>
+      {custom && (
+        <input
+          aria-label={`${label}, other`}
+          className={controlClass}
+          value={value}
+          placeholder={placeholder}
+          autoFocus={typing && value === ''}
+          onChange={(event) => set(event.target.value)}
+        />
+      )}
+      {hint && <p className="text-xs text-text-muted">{hint}</p>}
+    </div>
+  )
+}

@@ -567,6 +567,163 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/applications/{application_id}/checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Standard Checklist */
+        post: operations["standard_checklist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/applications/{application_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Document */
+        post: operations["add_document"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checklist/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Document */
+        delete: operations["remove_document"];
+        options?: never;
+        head?: never;
+        /** Edit Document */
+        patch: operations["edit_document"];
+        trace?: never;
+    };
+    "/api/applications/{application_id}/recommenders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Recommender */
+        post: operations["add_recommender"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recommenders/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Recommender */
+        delete: operations["remove_recommender"];
+        options?: never;
+        head?: never;
+        /** Edit Recommender */
+        patch: operations["edit_recommender"];
+        trace?: never;
+    };
+    "/api/programmes/{programme_id}/funding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Funding */
+        post: operations["add_funding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/funding/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Funding */
+        delete: operations["remove_funding"];
+        options?: never;
+        head?: never;
+        /** Edit Funding */
+        patch: operations["edit_funding"];
+        trace?: never;
+    };
+    "/api/programmes/{programme_id}/fit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Fit Item */
+        post: operations["add_fit_item"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fit/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Fit Item */
+        delete: operations["remove_fit_item"];
+        options?: never;
+        head?: never;
+        /** Edit Fit Item */
+        patch: operations["edit_fit_item"];
+        trace?: never;
+    };
     "/api/tasks": {
         parameters: {
             query?: never;
@@ -1051,18 +1208,40 @@ export interface components {
             /** Confirm Email */
             confirm_email: string;
         };
+        /** AdmissionCheck */
+        AdmissionCheck: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "met" | "not_met" | "verify" | "unspecified";
+            /** Message */
+            message: string;
+        };
         /** ApplicationIn */
         ApplicationIn: {
             /** Status */
-            status?: ("interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "archived") | null;
+            status?: ("interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "enrolled" | "archived") | null;
             /** Status Note */
             status_note?: string | null;
+            /** Portal Name */
+            portal_name?: string | null;
             /** Portal Url */
             portal_url?: string | null;
+            /** Portal Username */
+            portal_username?: string | null;
             /** Fee Amount */
             fee_amount?: number | string | null;
             /** Fee Currency */
             fee_currency?: ("INR" | "USD" | "EUR") | null;
+            /** Fee Status */
+            fee_status?: ("unpaid" | "paid" | "waived") | null;
+            /** Fee Paid On */
+            fee_paid_on?: string | null;
             /** Submitted On */
             submitted_on?: string | null;
             /** Reference */
@@ -1281,6 +1460,14 @@ export interface components {
             /** Requirement Id */
             requirement_id?: string | null;
         };
+        /** ChecklistIn */
+        ChecklistIn: {
+            /**
+             * Standard
+             * @default true
+             */
+            standard: boolean;
+        };
         /** ConfirmIn */
         ConfirmIn: {
             /**
@@ -1311,6 +1498,43 @@ export interface components {
             source: string | null;
             /** Locked */
             locked: boolean;
+        };
+        /** CostEstimate */
+        CostEstimate: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR";
+            /** Lines */
+            lines: components["schemas"]["CostLine"][];
+            /** Total */
+            total: string;
+            /** Funding */
+            funding: string;
+            /** Net */
+            net: string;
+            /** Missing */
+            missing: string[];
+            /** Funds Proof */
+            funds_proof: string | null;
+            /** Budget */
+            budget: string | null;
+            /** Within Budget */
+            within_budget: boolean | null;
+            /** Budget Gap */
+            budget_gap: string | null;
+        };
+        /** CostLine */
+        CostLine: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Amount */
+            amount: string | null;
+            /** Note */
+            note?: string | null;
         };
         /** CourseIn */
         CourseIn: {
@@ -1414,6 +1638,43 @@ export interface components {
         DocumentIn: {
             /** Title */
             title: string;
+        };
+        /** DocumentItemIn */
+        DocumentItemIn: {
+            /** Kind */
+            kind?: ("sop" | "cv" | "transcripts" | "degree_certificate" | "lor" | "passport" | "aps" | "language_scores" | "motivation_letter" | "portfolio" | "writing_sample" | "other") | null;
+            /** Label */
+            label?: string | null;
+            /** Required */
+            required?: boolean | null;
+            /** Status */
+            status?: ("not_started" | "drafted" | "final" | "submitted") | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** DocumentItemOut */
+        DocumentItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "sop" | "cv" | "transcripts" | "degree_certificate" | "lor" | "passport" | "aps" | "language_scores" | "motivation_letter" | "portfolio" | "writing_sample" | "other";
+            /** Label */
+            label: string;
+            /** Required */
+            required: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_started" | "drafted" | "final" | "submitted";
+            /** Note */
+            note: string | null;
         };
         /** EducationIn */
         EducationIn: {
@@ -1763,6 +2024,103 @@ export interface components {
             /** Rates Date */
             rates_date: string | null;
         };
+        /** FitItemIn */
+        FitItemIn: {
+            /** Kind */
+            kind?: ("core_course" | "elective" | "research_group" | "lab" | "professor") | null;
+            /** Name */
+            name?: string | null;
+            /** Detail */
+            detail?: string | null;
+            /** Url */
+            url?: string | null;
+            /** Interest */
+            interest?: ("low" | "medium" | "high") | null;
+        };
+        /** FitItemOut */
+        FitItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "core_course" | "elective" | "research_group" | "lab" | "professor";
+            /** Name */
+            name: string;
+            /** Detail */
+            detail: string | null;
+            /** Url */
+            url: string | null;
+            /** Interest */
+            interest: ("low" | "medium" | "high") | null;
+        };
+        /** FundingIn */
+        FundingIn: {
+            /** Name */
+            name?: string | null;
+            /** Kind */
+            kind?: ("scholarship" | "assistantship" | "fellowship" | "other") | null;
+            /** Amount */
+            amount?: number | string | null;
+            /** Currency */
+            currency?: ("INR" | "USD" | "EUR") | null;
+            /** Period */
+            period?: ("month" | "semester" | "year" | "total") | null;
+            /** Deadline */
+            deadline?: string | null;
+            /** Eligibility */
+            eligibility?: string | null;
+            /** Url */
+            url?: string | null;
+            /** Status */
+            status?: ("considering" | "applying" | "applied" | "awarded" | "rejected") | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** FundingOut */
+        FundingOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "scholarship" | "assistantship" | "fellowship" | "other";
+            /** Amount */
+            amount: string | null;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "INR" | "USD" | "EUR";
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "month" | "semester" | "year" | "total";
+            /** Deadline */
+            deadline: string | null;
+            /** Eligibility */
+            eligibility: string | null;
+            /** Url */
+            url: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "considering" | "applying" | "applied" | "awarded" | "rejected";
+            /** Note */
+            note: string | null;
+        };
         /** GradeEntry */
         GradeEntry: {
             /** Grade */
@@ -1805,12 +2163,12 @@ export interface components {
              */
             id: string;
             /** From Status */
-            from_status: ("interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "archived") | null;
+            from_status: ("interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "enrolled" | "archived") | null;
             /**
              * To Status
              * @enum {string}
              */
-            to_status: "interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "archived";
+            to_status: "interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "enrolled" | "archived";
             /** Note */
             note: string | null;
             /**
@@ -1887,6 +2245,20 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** KeyDate */
+        KeyDate: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Days Left */
+            days_left: number;
         };
         /** Keyword */
         Keyword: {
@@ -2242,8 +2614,139 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "archived";
+            status: "interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "enrolled" | "archived";
             eligibility: components["schemas"]["Eligibility"];
+            /** Department */
+            department?: string | null;
+            /** Credits */
+            credits?: string | null;
+            /**
+             * Credit Unit
+             * @default ects
+             * @enum {string}
+             */
+            credit_unit: "ects" | "credit_hours";
+            /** Outcome */
+            outcome?: ("admitted" | "waitlisted" | "rejected") | null;
+            /**
+             * Documents Done
+             * @default 0
+             */
+            documents_done: number;
+            /**
+             * Documents Total
+             * @default 0
+             */
+            documents_total: number;
+            /**
+             * Recommenders Done
+             * @default 0
+             */
+            recommenders_done: number;
+            /**
+             * Recommenders Total
+             * @default 0
+             */
+            recommenders_total: number;
+            /**
+             * Fee Status
+             * @default unpaid
+             * @enum {string}
+             */
+            fee_status: "unpaid" | "paid" | "waived";
+            /** Logo Url */
+            logo_url?: string | null;
+            /** Grade Converted */
+            grade_converted?: string | null;
+            /** Grade How */
+            grade_how?: string | null;
+            /** Min Gpa */
+            min_gpa?: string | null;
+            /** Gpa Scale */
+            gpa_scale?: ("4" | "10" | "100" | "de") | null;
+            /** Pass Grade */
+            pass_grade?: string | null;
+            /** Grade Note */
+            grade_note?: string | null;
+            /** Background Note */
+            background_note?: string | null;
+            /** Gre Policy */
+            gre_policy?: ("required" | "optional" | "not_accepted") | null;
+            /** Gmat Policy */
+            gmat_policy?: ("required" | "optional" | "not_accepted") | null;
+            /** Test Note */
+            test_note?: string | null;
+            /** Aps Required */
+            aps_required?: boolean | null;
+            /** Work Experience Months */
+            work_experience_months?: number | null;
+            /** Work Experience Note */
+            work_experience_note?: string | null;
+            /** Document Deadline */
+            document_deadline?: string | null;
+            /** Lor Deadline */
+            lor_deadline?: string | null;
+            /** Test Score Deadline */
+            test_score_deadline?: string | null;
+            /** Scholarship Deadline */
+            scholarship_deadline?: string | null;
+            /** Decision Date */
+            decision_date?: string | null;
+            /** Semester Contribution */
+            semester_contribution?: string | null;
+            /** Living Cost Monthly */
+            living_cost_monthly?: string | null;
+            /** Funds Proof Amount */
+            funds_proof_amount?: string | null;
+            /** Funds Note */
+            funds_note?: string | null;
+            /** Thesis Requirement */
+            thesis_requirement?: ("thesis" | "project" | "either" | "none") | null;
+            /** Thesis Note */
+            thesis_note?: string | null;
+            /** Internship Option */
+            internship_option?: ("required" | "optional" | "none") | null;
+            /** Internship Note */
+            internship_note?: string | null;
+            /** Fit Note */
+            fit_note?: string | null;
+            /** Portal Name */
+            portal_name?: string | null;
+            /** Portal Username */
+            portal_username?: string | null;
+            /** Fee Paid On */
+            fee_paid_on?: string | null;
+            /**
+             * Admission Checks
+             * @default []
+             */
+            admission_checks: components["schemas"]["AdmissionCheck"][];
+            /**
+             * Documents
+             * @default []
+             */
+            documents: components["schemas"]["DocumentItemOut"][];
+            /**
+             * Recommenders
+             * @default []
+             */
+            recommenders: components["schemas"]["RecommenderOut"][];
+            /**
+             * Funding
+             * @default []
+             */
+            funding: components["schemas"]["FundingOut"][];
+            /**
+             * Fit Items
+             * @default []
+             */
+            fit_items: components["schemas"]["FitItemOut"][];
+            cost?: components["schemas"]["CostEstimate"] | null;
+            /**
+             * Key Dates
+             * @default []
+             */
+            key_dates: components["schemas"]["KeyDate"][];
             /** Fees Note */
             fees_note: string | null;
             /** Official Url */
@@ -2328,7 +2831,83 @@ export interface components {
             /** Recheck */
             recheck?: boolean | null;
             /** Status */
-            status?: ("interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "archived") | null;
+            status?: ("interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "enrolled" | "archived") | null;
+            /** Logo Url */
+            logo_url?: string | null;
+            /** Department */
+            department?: string | null;
+            /** Credits */
+            credits?: number | string | null;
+            /** Credit Unit */
+            credit_unit?: ("ects" | "credit_hours") | null;
+            /** Min Gpa */
+            min_gpa?: number | string | null;
+            /** Gpa Scale */
+            gpa_scale?: ("4" | "10" | "100" | "de") | null;
+            /** Pass Grade */
+            pass_grade?: number | string | null;
+            /** Grade Note */
+            grade_note?: string | null;
+            /** Background Note */
+            background_note?: string | null;
+            /** Gre Policy */
+            gre_policy?: ("required" | "optional" | "not_accepted") | null;
+            /** Gmat Policy */
+            gmat_policy?: ("required" | "optional" | "not_accepted") | null;
+            /** Test Note */
+            test_note?: string | null;
+            /** Aps Required */
+            aps_required?: boolean | null;
+            /** Work Experience Months */
+            work_experience_months?: number | null;
+            /** Work Experience Note */
+            work_experience_note?: string | null;
+            /** Document Deadline */
+            document_deadline?: string | null;
+            /** Lor Deadline */
+            lor_deadline?: string | null;
+            /** Test Score Deadline */
+            test_score_deadline?: string | null;
+            /** Scholarship Deadline */
+            scholarship_deadline?: string | null;
+            /** Decision Date */
+            decision_date?: string | null;
+            /** Semester Contribution */
+            semester_contribution?: number | string | null;
+            /** Living Cost Monthly */
+            living_cost_monthly?: number | string | null;
+            /** Funds Proof Amount */
+            funds_proof_amount?: number | string | null;
+            /** Funds Note */
+            funds_note?: string | null;
+            /** Thesis Requirement */
+            thesis_requirement?: ("thesis" | "project" | "either" | "none") | null;
+            /** Thesis Note */
+            thesis_note?: string | null;
+            /** Internship Option */
+            internship_option?: ("required" | "optional" | "none") | null;
+            /** Internship Note */
+            internship_note?: string | null;
+            /** Fit Note */
+            fit_note?: string | null;
+            /** Portal Name */
+            portal_name?: string | null;
+            /** Portal Url */
+            portal_url?: string | null;
+            /** Portal Username */
+            portal_username?: string | null;
+            /** Fee Amount */
+            fee_amount?: number | string | null;
+            /** Fee Currency */
+            fee_currency?: ("INR" | "USD" | "EUR") | null;
+            /** Fee Status */
+            fee_status?: ("unpaid" | "paid" | "waived") | null;
+            /** Fee Paid On */
+            fee_paid_on?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /** Submitted On */
+            submitted_on?: string | null;
         };
         /** ProgrammeList */
         ProgrammeList: {
@@ -2402,8 +2981,46 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "archived";
+            status: "interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "enrolled" | "archived";
             eligibility: components["schemas"]["Eligibility"];
+            /** Department */
+            department?: string | null;
+            /** Credits */
+            credits?: string | null;
+            /**
+             * Credit Unit
+             * @default ects
+             * @enum {string}
+             */
+            credit_unit: "ects" | "credit_hours";
+            /** Outcome */
+            outcome?: ("admitted" | "waitlisted" | "rejected") | null;
+            /**
+             * Documents Done
+             * @default 0
+             */
+            documents_done: number;
+            /**
+             * Documents Total
+             * @default 0
+             */
+            documents_total: number;
+            /**
+             * Recommenders Done
+             * @default 0
+             */
+            recommenders_done: number;
+            /**
+             * Recommenders Total
+             * @default 0
+             */
+            recommenders_total: number;
+            /**
+             * Fee Status
+             * @default unpaid
+             * @enum {string}
+             */
+            fee_status: "unpaid" | "paid" | "waived";
         };
         /** Provenance */
         Provenance: {
@@ -2477,6 +3094,52 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** RecommenderIn */
+        RecommenderIn: {
+            /** Name */
+            name?: string | null;
+            /** Role */
+            role?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Status */
+            status?: ("to_ask" | "requested" | "submitted" | "declined") | null;
+            /** Requested On */
+            requested_on?: string | null;
+            /** Due On */
+            due_on?: string | null;
+            /** Submitted On */
+            submitted_on?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** RecommenderOut */
+        RecommenderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Role */
+            role: string | null;
+            /** Email */
+            email: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "to_ask" | "requested" | "submitted" | "declined";
+            /** Requested On */
+            requested_on: string | null;
+            /** Due On */
+            due_on: string | null;
+            /** Submitted On */
+            submitted_on: string | null;
+            /** Note */
+            note: string | null;
+        };
         /**
          * RegionIn
          * @description A box on a page, as fractions of its width and height.
@@ -2546,6 +3209,10 @@ export interface components {
             verified_on?: string | null;
             /** Evidence */
             evidence?: string | null;
+            /** Section Min */
+            section_min?: number | string | null;
+            /** Validity Months */
+            validity_months?: number | null;
         };
         /** RequirementOut */
         RequirementOut: {
@@ -2582,6 +3249,10 @@ export interface components {
             verified_on: string | null;
             /** Evidence */
             evidence: string | null;
+            /** Section Min */
+            section_min?: string | null;
+            /** Validity Months */
+            validity_months?: number | null;
             /**
              * Verdict
              * @enum {string}
@@ -2663,7 +3334,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "archived";
+            status: "interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "enrolled" | "archived";
             /** Count */
             count: number;
             /** Next Deadline */
@@ -3035,6 +3706,8 @@ export interface components {
             city: string | null;
             /** Website */
             website: string | null;
+            /** Logo Url */
+            logo_url?: string | null;
         };
         /** Unknown */
         Unknown: {
@@ -4412,6 +5085,445 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TimelineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    standard_checklist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentItemIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentItemIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_recommender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecommenderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_recommender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_recommender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecommenderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_funding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FundingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_funding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_funding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FundingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_fit_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FitItemIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_fit_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_fit_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FitItemIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgrammeDetail"];
                 };
             };
             /** @description Validation Error */

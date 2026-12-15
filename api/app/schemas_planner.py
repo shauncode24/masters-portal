@@ -15,7 +15,7 @@ Period = Literal["year", "semester", "total"]
 Route = Literal["direct", "uni_assist"]
 Status = Literal[
     "interested", "shortlisted", "researching", "preparing", "submitted",
-    "under_review", "decision", "archived",
+    "under_review", "decision", "enrolled", "archived",
 ]
 RequirementKind = Literal["cgpa", "test", "document", "subject_area", "other"]
 SourceKind = Literal["official", "third_party", "ai"]
@@ -32,8 +32,27 @@ Money = Annotated[Num, Field(ge=0, le=100000000)]
 
 STAGES: tuple[Status, ...] = (
     "interested", "shortlisted", "researching", "preparing", "submitted",
-    "under_review", "decision", "archived",
+    "under_review", "decision", "enrolled", "archived",
 )
+
+CreditUnit = Literal["ects", "credit_hours"]
+GpaScale = Literal["4", "10", "100", "de"]
+Policy = Literal["required", "optional", "not_accepted"]
+Thesis = Literal["thesis", "project", "either", "none"]
+Internship = Literal["required", "optional", "none"]
+FeeStatus = Literal["unpaid", "paid", "waived"]
+DocKind = Literal[
+    "sop", "cv", "transcripts", "degree_certificate", "lor", "passport", "aps", "language_scores",
+    "motivation_letter", "portfolio", "writing_sample", "other",
+]
+DocStatus = Literal["not_started", "drafted", "final", "submitted"]
+LorStatus = Literal["to_ask", "requested", "submitted", "declined"]
+FundingKind = Literal["scholarship", "assistantship", "fellowship", "other"]
+FundingPeriod = Literal["month", "semester", "year", "total"]
+FundingStatus = Literal["considering", "applying", "applied", "awarded", "rejected"]
+FitKind = Literal["core_course", "elective", "research_group", "lab", "professor"]
+Interest = Literal["low", "medium", "high"]
+Grade = Annotated[Num, Field(ge=0, le=1000)]
 
 
 # Inputs -----------------------------------------------------------------------
@@ -65,6 +84,50 @@ class ProgrammeIn(Input):
     notes: LongText | None = None
     recheck: bool | None = None
     status: Status | None = None
+    # Identity
+    logo_url: Url | None = None
+    department: Text | None = None
+    credits: Annotated[Num, Field(ge=0, le=1000)] | None = None
+    credit_unit: CreditUnit | None = None
+    # Admission policy
+    min_gpa: Grade | None = None
+    gpa_scale: GpaScale | None = None
+    pass_grade: Grade | None = None
+    grade_note: LongText | None = None
+    background_note: LongText | None = None
+    gre_policy: Policy | None = None
+    gmat_policy: Policy | None = None
+    test_note: LongText | None = None
+    aps_required: bool | None = None
+    work_experience_months: Annotated[int, Field(ge=0, le=240)] | None = None
+    work_experience_note: LongText | None = None
+    # Dates
+    document_deadline: date | None = None
+    lor_deadline: date | None = None
+    test_score_deadline: date | None = None
+    scholarship_deadline: date | None = None
+    decision_date: date | None = None
+    # Money
+    semester_contribution: Money | None = None
+    living_cost_monthly: Money | None = None
+    funds_proof_amount: Money | None = None
+    funds_note: LongText | None = None
+    # Fit
+    thesis_requirement: Thesis | None = None
+    thesis_note: LongText | None = None
+    internship_option: Internship | None = None
+    internship_note: LongText | None = None
+    fit_note: LongText | None = None
+    # The application made with the programme
+    portal_name: Text | None = None
+    portal_url: Url | None = None
+    portal_username: Text | None = None
+    fee_amount: Money | None = None
+    fee_currency: Currency | None = None
+    fee_status: FeeStatus | None = None
+    fee_paid_on: date | None = None
+    reference: Text | None = None
+    submitted_on: date | None = None
 
 
 class RequirementIn(Input):
@@ -79,17 +142,68 @@ class RequirementIn(Input):
     source_kind: SourceKind | None = None
     verified_on: date | None = None
     evidence: LongText | None = None
+    section_min: Annotated[Num, Field(ge=0, le=10000)] | None = None
+    validity_months: Annotated[int, Field(ge=1, le=120)] | None = None
 
 
 class ApplicationIn(Input):
     status: Status | None = None
     status_note: Text | None = None
+    portal_name: Text | None = None
     portal_url: Url | None = None
+    portal_username: Text | None = None
     fee_amount: Money | None = None
     fee_currency: Currency | None = None
+    fee_status: FeeStatus | None = None
+    fee_paid_on: date | None = None
     submitted_on: date | None = None
     reference: Text | None = None
     notes: LongText | None = None
+
+
+class DocumentItemIn(Input):
+    kind: DocKind | None = None
+    label: Text | None = None
+    required: bool | None = None
+    status: DocStatus | None = None
+    note: LongText | None = None
+
+
+class ChecklistIn(Input):
+    # Adds the usual documents for the country that are not on the list yet.
+    standard: bool = True
+
+
+class RecommenderIn(Input):
+    name: Text | None = None
+    role: Text | None = None
+    email: Text | None = None
+    status: LorStatus | None = None
+    requested_on: date | None = None
+    due_on: date | None = None
+    submitted_on: date | None = None
+    note: LongText | None = None
+
+
+class FundingIn(Input):
+    name: Text | None = None
+    kind: FundingKind | None = None
+    amount: Money | None = None
+    currency: Currency | None = None
+    period: FundingPeriod | None = None
+    deadline: date | None = None
+    eligibility: LongText | None = None
+    url: Url | None = None
+    status: FundingStatus | None = None
+    note: LongText | None = None
+
+
+class FitItemIn(Input):
+    kind: FitKind | None = None
+    name: Text | None = None
+    detail: LongText | None = None
+    url: Url | None = None
+    interest: Interest | None = None
 
 
 class OfferIn(Input):
@@ -130,6 +244,7 @@ class UniversityOut(BaseModel):
     country: Country
     city: str | None
     website: str | None
+    logo_url: str | None = None
 
 
 class Eligibility(BaseModel):
@@ -164,6 +279,23 @@ class ProgrammeRow(BaseModel):
     application_id: UUID
     status: Status
     eligibility: Eligibility
+    department: str | None = None
+    credits: Num | None = None
+    credit_unit: CreditUnit = "ects"
+    # The latest decision, once there is one.
+    outcome: Decision | None = None
+    documents_done: int = 0
+    documents_total: int = 0
+    recommenders_done: int = 0
+    recommenders_total: int = 0
+    fee_status: FeeStatus = "unpaid"
+
+
+class AdmissionCheck(BaseModel):
+    key: str
+    label: str
+    verdict: Verdict
+    message: str
 
 
 class RequirementOut(BaseModel):
@@ -179,6 +311,8 @@ class RequirementOut(BaseModel):
     source_kind: SourceKind
     verified_on: date | None
     evidence: str | None
+    section_min: Num | None = None
+    validity_months: int | None = None
     verdict: Verdict
     message: str
 
@@ -227,7 +361,119 @@ class TaskOut(BaseModel):
     programme: str | None = None
 
 
+class DocumentItemOut(BaseModel):
+    id: UUID
+    kind: DocKind
+    label: str
+    required: bool
+    status: DocStatus
+    note: str | None
+
+
+class RecommenderOut(BaseModel):
+    id: UUID
+    name: str
+    role: str | None
+    email: str | None
+    status: LorStatus
+    requested_on: date | None
+    due_on: date | None
+    submitted_on: date | None
+    note: str | None
+
+
+class FundingOut(BaseModel):
+    id: UUID
+    name: str
+    kind: FundingKind
+    amount: Num | None
+    currency: Currency
+    period: FundingPeriod
+    deadline: date | None
+    eligibility: str | None
+    url: str | None
+    status: FundingStatus
+    note: str | None
+
+
+class FitItemOut(BaseModel):
+    id: UUID
+    kind: FitKind
+    name: str
+    detail: str | None
+    url: str | None
+    interest: Interest | None
+
+
+class CostLine(BaseModel):
+    key: str
+    label: str
+    amount: Num | None
+    # Why a line is empty or how it was made.
+    note: str | None = None
+
+
+class CostEstimate(BaseModel):
+    currency: Currency
+    lines: list[CostLine]
+    total: Num
+    funding: Num
+    net: Num
+    # What is still unknown, so the total is never read as complete.
+    missing: list[str]
+    funds_proof: Num | None
+    budget: Num | None
+    # Whether the net cost is within the budget; null with no budget or an incomplete total.
+    within_budget: bool | None
+    budget_gap: Num | None
+
+
+class KeyDate(BaseModel):
+    key: str
+    label: str
+    date: date
+    days_left: int
+
+
 class ProgrammeDetail(ProgrammeRow):
+    logo_url: str | None = None
+    grade_converted: Num | None = None
+    grade_how: str | None = None
+    min_gpa: Num | None = None
+    gpa_scale: GpaScale | None = None
+    pass_grade: Num | None = None
+    grade_note: str | None = None
+    background_note: str | None = None
+    gre_policy: Policy | None = None
+    gmat_policy: Policy | None = None
+    test_note: str | None = None
+    aps_required: bool | None = None
+    work_experience_months: int | None = None
+    work_experience_note: str | None = None
+    document_deadline: date | None = None
+    lor_deadline: date | None = None
+    test_score_deadline: date | None = None
+    scholarship_deadline: date | None = None
+    decision_date: date | None = None
+    semester_contribution: Num | None = None
+    living_cost_monthly: Num | None = None
+    funds_proof_amount: Num | None = None
+    funds_note: str | None = None
+    thesis_requirement: Thesis | None = None
+    thesis_note: str | None = None
+    internship_option: Internship | None = None
+    internship_note: str | None = None
+    fit_note: str | None = None
+    portal_name: str | None = None
+    portal_username: str | None = None
+    fee_paid_on: date | None = None
+    admission_checks: list[AdmissionCheck] = []
+    documents: list[DocumentItemOut] = []
+    recommenders: list[RecommenderOut] = []
+    funding: list[FundingOut] = []
+    fit_items: list[FitItemOut] = []
+    cost: CostEstimate | None = None
+    key_dates: list[KeyDate] = []
     fees_note: str | None
     official_url: str | None
     notes: str | None
