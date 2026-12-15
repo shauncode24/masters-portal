@@ -120,31 +120,27 @@ export function Login() {
         />
         {captcha.element}
         {error && <Notice tone="danger">{error}</Notice>}
-        <Button
-          type="submit"
-          busy={busy === 'password'}
-          disabled={!captcha.ready}
-          className="w-full"
-        >
-          Sign in
-        </Button>
-        <Button
-          variant="secondary"
-          busy={busy === 'link'}
-          disabled={!captcha.ready || !email.includes('@')}
-          onClick={sendLink}
-          className="w-full"
-        >
-          Email me a sign-in link
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" busy={busy === 'password'} disabled={!captcha.ready}>
+            Sign in
+          </Button>
+          <Button
+            variant="secondary"
+            busy={busy === 'link'}
+            disabled={!captcha.ready || !email.includes('@')}
+            onClick={sendLink}
+          >
+            Email me a magic link
+          </Button>
+        </div>
       </form>
-      <p className="flex flex-wrap justify-between gap-2 text-sm">
+      <p className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <Link to="/forgot-password" className={linkClass}>
-          Forgot password?
+          Reset password
         </Link>
         {SIGNUP_ENABLED && (
           <Link to="/signup" className={linkClass}>
-            Create an account
+            Create account
           </Link>
         )}
       </p>

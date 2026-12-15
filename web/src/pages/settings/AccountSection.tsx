@@ -17,9 +17,6 @@ export function AccountSection() {
 
   return (
     <Card title="Account">
-      <p className="text-sm">
-        Signed in as <strong className="break-all">{me.email}</strong>
-      </p>
       <form onSubmit={save} className="space-y-4">
         <Field
           label="Name"
@@ -28,10 +25,11 @@ export function AccountSection() {
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
+        <Field label="Email" type="email" readOnly value={me.email} />
         {update.isSuccess && <Notice tone="success">Saved.</Notice>}
         {update.error && <Notice tone="danger">{update.error.message}</Notice>}
         <Button type="submit" busy={update.isPending}>
-          Save name
+          Save changes
         </Button>
       </form>
       <div className="flex flex-wrap items-center gap-4">

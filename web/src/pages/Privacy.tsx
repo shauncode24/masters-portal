@@ -15,7 +15,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /** A draft. It must be completed and approved before sign-up opens to others. */
 export function Privacy() {
   return (
-    <main className="mx-auto max-w-2xl space-y-6 px-4 py-8 text-sm leading-6">
+    <main className="mx-auto my-6 max-w-2xl space-y-6 rounded-2xl border border-border bg-surface p-6 text-sm leading-6 shadow-card max-sm:m-3">
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold">Privacy policy</h1>
         <p className="text-text-muted">

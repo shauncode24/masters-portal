@@ -8,6 +8,7 @@
 samples/
 backups/
 exports/
+designs/
 
 # dependencies and builds
 node_modules/

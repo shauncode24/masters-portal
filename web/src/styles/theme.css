@@ -5,37 +5,55 @@
  */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
   --background: #f7f8fa;
   --surface: #ffffff;
+  --surface-muted: #f3f5f8;
   --text: #171a1f;
   --text-muted: #5b6370;
   --border: #e3e6eb;
+  --border-strong: #c5cad3;
   --accent: #2f5bd3;
   --on-accent: #ffffff;
-  --success: #1a7f4b;
-  --warning: #9a6200;
-  --danger: #b93333;
+  --success: #17703f;
+  --warning: #855400;
+  --danger: #b03030;
   --overlay: rgb(15 17 21 / 0.5);
+  --shadow-card: 0 8px 24px rgb(15 17 21 / 0.06);
+  --sidebar: #ffffff;
+  --sidebar-text: #5b6370;
+  --sidebar-border: #e3e6eb;
+  /* The brand panel beside sign in and sign up. */
+  --hero: #1f3f99;
+  --on-hero: #ffffff;
   /* Stays light in dark mode, or cameras cannot read the two-factor QR code. */
   --qr-background: #ffffff;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0f1115;
-    --surface: #181b21;
-    --text: #e8eaed;
-    --text-muted: #9aa2af;
-    --border: #2a2f38;
-    --accent: #7c9cf5;
-    --on-accent: #0f1115;
-    --success: #52c38a;
-    --warning: #e0ab4a;
-    --danger: #f07b7b;
-    --overlay: rgb(0 0 0 / 0.65);
-  }
+/* The app sets data-theme from the user's choice, or from the device. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --background: #0f1115;
+  --surface: #181b21;
+  --surface-muted: #20242c;
+  --text: #e8eaed;
+  --text-muted: #9aa2af;
+  --border: #2a2f38;
+  --border-strong: #434a57;
+  --accent: #7c9cf5;
+  --on-accent: #0f1115;
+  --success: #52c38a;
+  --warning: #e0ab4a;
+  --danger: #f07b7b;
+  --overlay: rgb(0 0 0 / 0.65);
+  --shadow-card: 0 8px 24px rgb(0 0 0 / 0.3);
+  --sidebar: #181b21;
+  --sidebar-text: #9aa2af;
+  --sidebar-border: #2a2f38;
+  --hero: #161d33;
+  --on-hero: #e8eaed;
 }
 
 /* Tailwind: remove the built-in palette so only theme colours have utility classes. */
@@ -46,14 +64,22 @@
 
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-overlay: var(--overlay);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-text: var(--sidebar-text);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-hero: var(--hero);
+  --color-on-hero: var(--on-hero);
   --color-qr-background: var(--qr-background);
+  --shadow-card: var(--shadow-card);
 }

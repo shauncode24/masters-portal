@@ -6,9 +6,13 @@ A calm personal command center. The user checks it often, mostly to answer: what
 
 ## Navigation
 
-- **Phone:** bottom tabs for Dashboard, Profile, Universities, Calendar, Finance. Copilot and Settings in a top menu.
-- **Desktop:** left sidebar with all seven.
-- **Top bar:** page title, **US / Germany** toggle, search. The toggle persists and is always visible. Profile and documents are not affected by it.
+The layout follows the owner's screenshots in `designs/` (layout only; the colours are ours). The app is shown as **Departure**.
+
+- **Phone:** bottom tabs Home, Profile, Unis, Calendar, Money. Visa, Copilot and Settings are in the account menu.
+- **Desktop sidebar** (from the owner's second design): brand block with the chosen intake; Dashboard, My Profile, Universities, Calendar, Finance; a divider; Review queue (count of records to confirm), Visa, AI Copilot, Settings; the account card at the foot (sign out). Smaller type; headings use a serif (Newsreader).
+- **Desktop top bar:** search (Ctrl+K focuses it), the **US / Germany** switch, light/dark button.
+- **Phone:** the switch sits in the page header and the account is an avatar in the top bar.
+- The country choice persists. Profile and documents are not affected by it.
 
 ## Layout
 
@@ -27,7 +31,7 @@ Roles: `background`, `surface`, `text`, `text-muted`, `border`, `accent`, `on-ac
 Places that cannot read CSS variables (the PWA manifest, the `theme-color` meta tag, email templates) are generated from `theme.css` at build time. Icon image files are the one exception and are replaced by hand.
 
 - Font: Inter with system fallback; tabular numerals for marks and money.
-- Scale: 12, 14, 16, 20, 24, 32 px. Spacing in steps of 4 px. Radius 8 px. Light and dark follow the system.
+- Scale: 12, 14, 16, 20, 24, 32 px. Spacing in steps of 4 px. Radius 8 px. Light and dark follow the device until the user picks one (top bar or Settings); the choice is kept on that device. Cards have 16 px corners.
 - Icons: Lucide. Status always uses text or an icon as well as colour.
 - Motion: short (150 to 200 ms), only to show what changed; respect reduced motion.
 
@@ -36,15 +40,15 @@ Places that cannot read CSS variables (the PWA manifest, the `theme-color` meta 
 | Screen | Contents |
 | --- | --- |
 | Sign-up / login | Email, password or magic link, consent, bot check |
-| Onboarding | Stepper through profile sections, skip on every step, resume later |
-| Dashboard | Next deadlines, applications by status, missing items, budget against spend, profile completeness |
-| My Profile | Section cards with completeness, each with upload and edit |
+| Onboarding | Stepper through profile sections without the sidebar, skip on every step, resume later |
+| Dashboard | Date line and headline (profile percentage), Coming up (dates from the profile; deadlines and tasks later), Needs attention, Budget, Pipeline (empty until universities exist) |
+| My Profile | Same header rules as the dashboard (serif title, divider, full width). Tabs along the top with status dots. Personal and 10th/12th use label-and-box rows with boxes always visible, a large computed percentage and a segmented percentage rule; the other tabs still use the earlier card style until restyled. Upload overview page |
 | Universities | List with filters, programme detail, comparison, application board |
 | Calendar | Month, week, agenda; task sheet |
 | Finance | Totals, budgets, expense list, quick add with receipt |
 | Checklists | Visa and pre-departure steps for the selected country (under Dashboard and each application) |
 | Copilot | Chat, job progress, approval cards |
-| Settings | Account, security, intake, pipeline stages, export, delete |
+| Settings | Account, security, your data, appearance; pipeline stages later. Intake is under Profile, Preferences |
 | Admin | Accounts, quotas, job failures |
 
 ## Key patterns

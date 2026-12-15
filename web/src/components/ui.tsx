@@ -3,8 +3,8 @@ import { CircleAlert, CircleCheck, LoaderCircle, type LucideIcon } from 'lucide-
 import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
 
 const buttonStyles = {
-  primary: 'bg-accent text-on-accent',
-  secondary: 'border border-border bg-surface text-text',
+  primary: 'bg-accent text-on-accent shadow-card',
+  secondary: 'border border-border-strong bg-surface text-text',
   danger: 'bg-danger text-on-accent',
 }
 
@@ -37,17 +37,18 @@ export function Button({
 }
 
 export const controlClass =
-  'min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-text placeholder:text-text-muted'
+  'min-h-11 w-full rounded-lg border border-border-strong bg-surface px-3 text-text placeholder:text-text-muted read-only:bg-surface-muted'
 
 export function Field({
   label,
   hint,
+  labelClass = '',
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
+}: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; labelClass?: string }) {
   const id = useId()
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium">
+      <label htmlFor={id} className={`block text-sm text-text-muted ${labelClass}`}>
         {label}
       </label>
       <input
@@ -65,9 +66,19 @@ export function Field({
   )
 }
 
-export function Card({ title, children }: { title?: string; children: ReactNode }) {
+export function Card({
+  title,
+  children,
+  className = '',
+}: {
+  title?: string
+  children: ReactNode
+  className?: string
+}) {
   return (
-    <section className="space-y-4 rounded-lg border border-border bg-surface p-4 sm:p-6">
+    <section
+      className={`min-w-0 space-y-4 rounded-2xl border border-border bg-surface p-4 shadow-card sm:p-6 ${className}`}
+    >
       {title && <h2 className="text-base font-semibold">{title}</h2>}
       {children}
     </section>
@@ -120,7 +131,7 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-surface px-4 py-12 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-12 text-center shadow-card">
       <Icon aria-hidden className="size-8 text-text-muted" />
       <h2 className="text-base font-semibold">{title}</h2>
       <p className="max-w-sm text-sm text-text-muted">{children}</p>

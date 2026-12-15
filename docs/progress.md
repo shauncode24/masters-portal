@@ -17,7 +17,15 @@ Phase 2 (done):
 - Extraction: text layer or OCR, YAML templates, validation, provenance chips, confirm, never overwrites settled values. Box-to-read for everything else.
 - Export is now a zip with the files; account deletion removes them.
 
-Verified locally: 203 backend tests, 28 web tests, colour check, typecheck, build, the API image with OCR on Linux, and a browser run in Edge (desktop and 360 px, light and dark) from sign-in through upload, reading, editing, export and account deletion.
+**UI redesigned from the owner's screenshots (15 December 2026), not committed.** Every existing page uses the new layout, with a light/dark button, search over your own profile (`/search`), an upload overview (`/profile/uploads`), drag and drop, and the name "Departure". Colours and the Inter font are unchanged. Unbuilt areas are still placeholders, and dashboard cards for them say so. Checked: typecheck, 29 web tests, colour check, build, and Edge screenshots with made-up data (desktop and 360 px). Not checked: the new screens against the real backend or on a real phone.
+
+**Dashboard and sidebar redone a second time** from the owner's "Masterfile" screenshot (smaller type, serif headings, review queue, country switch in the top bar). Needs attention and Coming up use real profile data (flags, unconfirmed values, missing uploads, test and passport dates). Pipeline shows zeros until the university tracker exists.
+
+**Profile page restyled (Personal and 10th/12th only so far)** from the owner's third pair of screenshots, with the dashboard's header and full-width rules. The other profile tabs sit under the new header but keep their earlier card layout until the owner asks for them.
+
+Left out because they need backend work: City and Teaching language fields, linking a SOP or LOR to an application (phase 3).
+
+Verified locally before the redesign: 203 backend tests, 28 web tests, colour check, typecheck, build, the API image with OCR on Linux, and a browser run in Edge (desktop and 360 px, light and dark) from sign-in through upload, reading, editing, export and account deletion.
 
 Not verified: anything with a real document, the CI workflow changes (run on the next push), the GitHub Actions run for `a21043e`, a real phone camera, and anything hosted.
 
@@ -60,6 +68,7 @@ Settings live in one `.env` at the repository root (template: `.env.example`), r
 
 ## Open
 
+- Screens in `designs/` for unbuilt phases (universities, finance, calendar, visa, copilot, admin and others): follow them when those phases are built.
 - AI features for other users? (Suggested: off unless the admin enables them.)
 - Where backups are kept.
 - A free AI option (phase 7).

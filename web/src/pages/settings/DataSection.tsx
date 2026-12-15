@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
 import { DeleteAccount } from '../../components/DeleteAccount'
+import { Row, Rows } from '../../components/layout'
 import { Button, Card, Notice } from '../../components/ui'
 import { api, call, type Job } from '../../lib/api'
 import { useAccount } from '../../lib/me'
@@ -43,14 +44,17 @@ function Export() {
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-text-muted">A zip with everything stored about your account, including your files.</p>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+        <p className="text-sm">
+          All records and files
+          <span className="block text-xs text-text-muted">As one zip</span>
+        </p>
         <Button
           variant="secondary"
           busy={request.isPending || running(job)}
           onClick={() => request.mutate()}
         >
-          {running(job) ? `Preparing ${job!.progress}%` : 'Prepare export'}
+          {running(job) ? `Preparing ${job!.progress}%` : 'Export'}
         </Button>
         {job?.status === 'succeeded' && (
           <Button busy={download.isPending} onClick={() => download.mutate(job.id)}>
@@ -77,14 +81,14 @@ export function DataSection() {
   return (
     <Card title="Your data">
       <Export />
-      <hr className="border-border" />
-      <div className="space-y-2">
-        <p className="text-sm text-text-muted">
-          Deleting your account removes your data and cannot be undone. Export first if you want a
-          copy.
-        </p>
-        <DeleteAccount email={email} />
-      </div>
+      <Rows>
+        <Row label="Account">
+          <DeleteAccount email={email} />
+        </Row>
+      </Rows>
+      <p className="text-sm text-text-muted">
+        Deleting your account removes your data and cannot be undone. Export first if you want a copy.
+      </p>
     </Card>
   )
 }

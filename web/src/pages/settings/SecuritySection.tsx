@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { Pill, Row, Rows } from '../../components/layout'
 import { NewPasswordForm } from '../../components/NewPasswordForm'
 import { Button, Card, ErrorState, Field, Loading, Notice } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
@@ -63,14 +64,16 @@ function TwoFactor() {
   }
 
   return (
-    <div className="space-y-3">
-      <h3 className="text-sm font-semibold">Two-factor login</h3>
-      {active ? (
-        <>
-          <p className="flex items-center gap-2 text-sm">
-            <ShieldCheck aria-hidden className="size-4 shrink-0 text-success" />
-            On. You are asked for a code from your authenticator app when you sign in.
-          </p>
+    <div className="space-y-3 border-b border-border pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm">
+          Two-step code (TOTP)
+          <span className="flex items-center gap-1 text-xs text-text-muted">
+            {active && <ShieldCheck aria-hidden className="size-4 text-success" />}
+            {active ? 'On' : 'Off'}
+          </span>
+        </p>
+        {active ? (
           <Button
             variant="secondary"
             busy={remove.isPending}
@@ -82,8 +85,15 @@ function TwoFactor() {
           >
             Turn off
           </Button>
-        </>
-      ) : start.data ? (
+        ) : (
+          !start.data && (
+            <Button variant="secondary" busy={start.isPending} onClick={() => start.mutate()}>
+              Turn on
+            </Button>
+          )
+        )}
+      </div>
+      {!active && start.data && (
         <form onSubmit={confirm} className="space-y-3">
           <p className="text-sm">
             Scan this with an authenticator app, then enter the code it shows.
@@ -120,15 +130,6 @@ function TwoFactor() {
             </Button>
           </div>
         </form>
-      ) : (
-        <>
-          <p className="text-sm text-text-muted">
-            Off. It adds a code from your phone to every sign-in.
-          </p>
-          <Button variant="secondary" busy={start.isPending} onClick={() => start.mutate()}>
-            Set up two-factor login
-          </Button>
-        </>
       )}
       {error && <Notice tone="danger">{error.message}</Notice>}
     </div>
@@ -136,6 +137,7 @@ function TwoFactor() {
 }
 
 export function SecuritySection() {
+  const [changing, setChanging] = useState(false)
   const everywhere = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.auth.signOut({ scope: 'global' })
@@ -145,16 +147,27 @@ export function SecuritySection() {
 
   return (
     <Card title="Security">
-      <NewPasswordForm />
-      <hr className="border-border" />
-      <TwoFactor />
-      <hr className="border-border" />
-      <div className="space-y-2">
-        <Button variant="secondary" busy={everywhere.isPending} onClick={() => everywhere.mutate()}>
-          Sign out on all devices
-        </Button>
-        {everywhere.error && <Notice tone="danger">{everywhere.error.message}</Notice>}
+      <div className="space-y-3 border-b border-border pb-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm">Password</p>
+          <Button variant="secondary" aria-expanded={changing} onClick={() => setChanging(!changing)}>
+            {changing ? 'Close' : 'Change'}
+          </Button>
+        </div>
+        {changing && <NewPasswordForm />}
       </div>
+      <TwoFactor />
+      <Rows>
+        <Row label="All devices">
+          <Button variant="secondary" busy={everywhere.isPending} onClick={() => everywhere.mutate()}>
+            Sign out everywhere
+          </Button>
+        </Row>
+        <Row label="AI processing">
+          <Pill>No AI in use</Pill>
+        </Row>
+      </Rows>
+      {everywhere.error && <Notice tone="danger">{everywhere.error.message}</Notice>}
     </Card>
   )
 }

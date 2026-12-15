@@ -35,8 +35,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon-32.png'],
       manifest: {
-        name: "Master's Application Portal",
-        short_name: "Master's",
+        name: 'Departure',
+        short_name: 'Departure',
         description: "Track a Master's journey to the US or Germany.",
         start_url: '/',
         display: 'standalone',
@@ -50,7 +50,7 @@ export default defineConfig({
       },
       workbox: {
         // The app shell only. No runtime caching, so signed-in data is never stored.
-        globPatterns: ['**/*.{js,css,html}', '**/inter-latin-*.woff2'],
+        globPatterns: ['**/*.{js,css,html}', '**/inter-latin-*.woff2', '**/newsreader-latin-*.woff2'],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
       },

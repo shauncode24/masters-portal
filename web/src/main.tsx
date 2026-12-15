@@ -21,6 +21,14 @@ const queries = new QueryClient({
   },
 })
 
+// A saved copy of an older build would otherwise answer instead of the live dev server.
+if (import.meta.env.DEV && 'serviceWorker' in navigator) {
+  void navigator.serviceWorker.getRegistrations().then((list) => {
+    list.forEach((registration) => void registration.unregister())
+    if (list.length) void caches.keys().then((keys) => keys.forEach((key) => void caches.delete(key)))
+  })
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queries}>

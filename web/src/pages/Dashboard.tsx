@@ -1,33 +1,236 @@
-import { LayoutDashboard, Target } from 'lucide-react'
+import { Clock, FileUp, TriangleAlert, Wand2, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
-import { buttonClass, EmptyState } from '../components/ui'
+import { CountryToggle } from '../components/CountryToggle'
+import { headButton, PageHead, Pill, Progress } from '../components/layout'
+import { buttonClass, ErrorState, Loading } from '../components/ui'
+import { attention, upcoming, type Attention } from '../lib/attention'
 import { countryName, termName } from '../lib/countries'
 import { useAccount } from '../lib/me'
+import { useProfile, type Profile } from '../lib/profile'
+import { useWide } from '../lib/useWide'
 
-export function Dashboard() {
-  const { preferences } = useAccount()
-  const country = countryName(preferences.country)
-  const intake = preferences.intake?.[preferences.country]
+const percent = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0)
 
-  if (!intake) {
-    return (
-      <EmptyState
-        icon={Target}
-        title={`Choose your intake for ${country}`}
-        action={
-          <Link to="/settings" className={buttonClass()}>
-            Choose intake
-          </Link>
-        }
-      >
-        It decides which deadlines matter and how your timeline is built. You can change it later.
-      </EmptyState>
-    )
+const dateLine = (country: string) =>
+  `${new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())} · ${country}`
+
+const ICONS: Record<Attention['kind'], LucideIcon> = {
+  warning: TriangleAlert,
+  upload: FileUp,
+  clock: Clock,
+  setup: Wand2,
+}
+
+function SectionTitle({ title, aside }: { title: string; aside?: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <h2 className="font-serif text-lg font-medium">{title}</h2>
+      {aside && <span className="text-xs text-text-muted">{aside}</span>}
+    </div>
+  )
+}
+
+function ComingUp({ profile }: { profile: Profile }) {
+  const items = upcoming(profile)
+  const soon = new Date()
+  soon.setDate(soon.getDate() + 90)
+  const months = new Map<string, typeof items>()
+  for (const item of items) {
+    const month = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(item.date)
+    months.set(month, [...(months.get(month) ?? []), item])
   }
 
   return (
-    <EmptyState icon={LayoutDashboard} title={`${country}, ${termName(intake.term)} ${intake.year}`}>
-      Deadlines, applications, missing items and budget will appear here as those parts are built.
-    </EmptyState>
+    <section className="space-y-3">
+      <SectionTitle title="Coming up" aside={`${items.length} ${items.length === 1 ? 'item' : 'items'}`} />
+      {items.length ? (
+        <div className="border-t border-border">
+          {[...months].map(([month, list]) => (
+            <div key={month} className="border-b border-border py-3">
+              <p className="mb-2 text-xs text-text-muted">{month}</p>
+              <ul className="space-y-3">
+                {list.map((item) => (
+                  <li key={item.key} className="flex items-center gap-4">
+                    <span className="w-9 shrink-0 text-center leading-tight">
+                      <span className="block font-serif text-lg">{item.date.getDate()}</span>
+                      <span className="block text-[11px] text-text-muted">
+                        {new Intl.DateTimeFormat('en-GB', { weekday: 'short' }).format(item.date)}
+                      </span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] font-medium">{item.title}</span>
+                      <span className="block text-xs text-text-muted">{item.meta}</span>
+                    </span>
+                    {item.date < soon && <Pill tone="warning">Soon</Pill>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="border-t border-border pt-3 text-[13px] text-text-muted">
+          Nothing dated yet. Test and passport dates show here; university deadlines and tasks follow
+          once the tracker and calendar are built.
+        </p>
+      )}
+    </section>
+  )
+}
+
+function Pipeline() {
+  const stages = ['Interested', 'Shortlisted', 'Preparing', 'Submitted']
+  return (
+    <section className="space-y-3">
+      <SectionTitle
+        title="Pipeline"
+        aside={
+          <Link to="/universities" className="text-accent">
+            All programmes →
+          </Link>
+        }
+      />
+      <ul className="grid grid-cols-2 divide-x divide-border overflow-hidden rounded-lg border border-border bg-surface sm:grid-cols-4">
+        {stages.map((stage) => (
+          <li key={stage} className="space-y-1 p-3">
+            <p className="text-xs text-text-muted">{stage}</p>
+            <p className="font-serif text-xl tabular-nums">0</p>
+            <p className="text-xs text-text-muted">—</p>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-text-muted">Programmes appear here once the university tracker is built.</p>
+    </section>
+  )
+}
+
+function Attentions({ profile, resume }: { profile: Profile; resume?: string | null }) {
+  const items = attention(profile, resume).slice(0, 6)
+  return (
+    <section className="space-y-3">
+      <SectionTitle title="Needs attention" aside={items.length} />
+      {items.length ? (
+        <ul className="divide-y divide-border border-y border-border">
+          {items.map((item) => {
+            const Icon = ICONS[item.kind]
+            return (
+              <li key={item.key} className="flex gap-3 py-3">
+                <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-[13px] font-medium">{item.title}</p>
+                  <p className="text-xs text-text-muted">{item.detail}</p>
+                  <Link to={item.to} className="inline-block pt-1 text-xs font-medium text-accent">
+                    {item.action} →
+                  </Link>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <p className="border-t border-border pt-3 text-[13px] text-text-muted">Nothing needs attention.</p>
+      )}
+    </section>
+  )
+}
+
+function Budget() {
+  const { preferences } = useAccount()
+  const amount = preferences.budget_amount
+  const money = (value: number) =>
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: preferences.budget_currency ?? 'INR',
+      maximumFractionDigits: 0,
+    }).format(value)
+
+  return (
+    <section className="space-y-3">
+      <SectionTitle
+        title="Budget"
+        aside={
+          <Link to="/finance" className="text-accent">
+            Finance →
+          </Link>
+        }
+      />
+      {amount ? (
+        <>
+          <p className="font-serif text-2xl tabular-nums">{money(amount)}</p>
+          <Progress value={0} />
+          <p className="text-xs text-text-muted">Total budget. Spending is not tracked yet.</p>
+        </>
+      ) : (
+        <p className="text-[13px] text-text-muted">
+          No budget set.{' '}
+          <Link to="/profile/preferences" className="font-medium text-accent">
+            Set one
+          </Link>
+        </p>
+      )}
+    </section>
+  )
+}
+
+function Content({ profile }: { profile: Profile }) {
+  const me = useAccount()
+  const wide = useWide()
+  const { preferences } = me
+  const intake = preferences.intake?.[preferences.country]
+  const sections = profile.sections.length
+  const done = profile.sections.filter((s) => s.status === 'complete').length
+  const missing = profile.uploads.filter((u) => !u.uploaded).length
+  const resume = preferences.onboarding_step
+  const step = resume ?? profile.sections.find((s) => s.status !== 'complete')?.key
+
+  const notes = [
+    missing ? `${missing} ${missing === 1 ? 'document is' : 'documents are'} still missing.` : 'All documents are in.',
+    intake ? `${termName(intake.term)} ${intake.year} intake.` : 'No intake chosen yet.',
+  ]
+
+  return (
+    <div className="space-y-8">
+      <PageHead
+        eyebrow={dateLine(countryName(preferences.country))}
+        title={`Your profile is ${percent(done, sections)}% ready`}
+        note={notes.join(' ')}
+      >
+        {!wide && <CountryToggle />}
+        <Link to="/calendar" className={headButton('outline')}>
+          Open calendar
+        </Link>
+        {step && (
+          <Link to={`/onboarding/${step}`} className={headButton('dark')}>
+            {resume ? 'Resume setup' : 'Continue profile'}
+          </Link>
+        )}
+      </PageHead>
+
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-24">
+        <div className="min-w-0 space-y-8">
+          <ComingUp profile={profile} />
+          <Pipeline />
+        </div>
+        <div className="min-w-0 space-y-8">
+          <Attentions profile={profile} resume={resume} />
+          <Budget />
+        </div>
+      </div>
+
+      <Link to="/profile/uploads" className={`${buttonClass()} w-full lg:hidden`}>
+        Scan a document
+      </Link>
+    </div>
+  )
+}
+
+export function Dashboard() {
+  const profile = useProfile()
+  return profile.data ? (
+    <Content profile={profile.data} />
+  ) : profile.error ? (
+    <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />
+  ) : (
+    <Loading />
   )
 }

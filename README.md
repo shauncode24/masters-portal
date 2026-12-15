@@ -19,7 +19,9 @@ To change the colour theme, edit [theme.css](web/src/styles/theme.css).
 .\run
 ```
 
-This starts Supabase, applies new migrations, builds the app and runs it in Docker. The app is at http://localhost:5173, and the emails it sends appear at http://127.0.0.1:54324. Press Ctrl+C to stop the app. Supabase keeps running until `npx supabase@3.6.0 stop`.
+This starts Supabase, applies new migrations, runs the API in Docker and the web app on your computer. The app is at http://localhost:5173 and reloads by itself when you save a file in `web/src`; changes to the API need `.\run` again. The emails it sends appear at http://127.0.0.1:54324. Press Ctrl+C to stop. Supabase keeps running until `npx supabase@3.6.0 stop`.
+
+`.\run built` builds the web app too and runs everything in Docker, as it is when deployed (it does not reload; an installed or visited copy may show a saved older version until you clear site data).
 
 It needs Docker Desktop and Node 22.12 or later.
 

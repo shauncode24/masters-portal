@@ -1,63 +1,123 @@
 import {
   CalendarDays,
+  ClipboardCheck,
   GraduationCap,
-  LayoutDashboard,
-  Menu,
-  Settings,
-  Sparkles,
+  House,
+  IdCard,
+  MessageSquare,
+  Search,
+  SlidersHorizontal,
   User,
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { reviewCount } from '../lib/attention'
+import { APP_NAME } from '../lib/config'
+import { termName } from '../lib/countries'
+import { useAccount } from '../lib/me'
+import { useProfile } from '../lib/profile'
+import { supabase } from '../lib/supabase'
+import { useWide } from '../lib/useWide'
 import { CountryToggle } from './CountryToggle'
 import { InstallHint } from './InstallHint'
+import { ThemeToggle } from './ThemeToggle'
 
 interface Destination {
   to: string
   label: string
+  /** Shorter wording for the phone tabs. */
+  short?: string
   icon: LucideIcon
+  /** Not highlighted while the path starts with this (a more specific item owns it). */
+  exclude?: string
 }
 
-/** Bottom tabs on phones. */
-const MAIN: Destination[] = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/profile', label: 'Profile', icon: User },
-  { to: '/universities', label: 'Universities', icon: GraduationCap },
-  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
-  { to: '/finance', label: 'Finance', icon: Wallet },
-]
+const DASHBOARD = { to: '/', label: 'Dashboard', short: 'Home', icon: House }
+const PROFILE = {
+  to: '/profile',
+  label: 'My Profile',
+  short: 'Profile',
+  icon: User,
+  exclude: '/profile/uploads',
+}
+const UNIVERSITIES = { to: '/universities', label: 'Universities', short: 'Unis', icon: GraduationCap }
+const CALENDAR = { to: '/calendar', label: 'Calendar', icon: CalendarDays }
+const FINANCE = { to: '/finance', label: 'Finance', short: 'Money', icon: Wallet }
 
-/** In the top menu on phones; the desktop sidebar lists all seven together. */
+/** Bottom tabs on phones, and the first group in the sidebar. */
+const MAIN: Destination[] = [DASHBOARD, PROFILE, UNIVERSITIES, CALENDAR, FINANCE]
+
+/** Records waiting for a look; the uploads page lists them beside their documents. */
+const REVIEW: Destination = { to: '/profile/uploads', label: 'Review queue', icon: ClipboardCheck }
+
+/** In the avatar menu on phones; the sidebar lists them under the review queue. */
 const MORE: Destination[] = [
-  { to: '/copilot', label: 'Copilot', icon: Sparkles },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/visa', label: 'Visa', icon: IdCard },
+  { to: '/copilot', label: 'AI Copilot', icon: MessageSquare },
+  { to: '/settings', label: 'Settings', icon: SlidersHorizontal },
 ]
 
 const ALL = [...MAIN, ...MORE]
 
-function SideLink({ to, label, icon: Icon }: Destination) {
+function SideLink({ to, label, icon: Icon, exclude, badge }: Destination & { badge?: number }) {
+  const { pathname } = useLocation()
   return (
     <NavLink
       to={to}
       end={to === '/'}
       className={({ isActive }) =>
-        `flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium ${
-          isActive ? 'bg-accent text-on-accent' : 'text-text-muted hover:bg-background'
+        `flex min-h-11 items-center gap-2.5 rounded-md px-2.5 text-[13px] lg:min-h-9 ${
+          isActive && !(exclude && pathname.startsWith(exclude))
+            ? 'bg-surface-muted font-semibold text-text'
+            : 'font-medium text-sidebar-text hover:bg-surface-muted'
         }`
       }
     >
-      <Icon aria-hidden className="size-5" />
-      {label}
+      <Icon aria-hidden className="size-4 shrink-0" />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {!!badge && (
+        <span
+          aria-label={`${badge} waiting`}
+          className="rounded-md bg-warning/15 px-1.5 text-[11px] font-semibold tabular-nums text-warning"
+        >
+          {badge}
+        </span>
+      )}
     </NavLink>
   )
 }
 
-function MoreMenu() {
+function Brand() {
+  const { preferences } = useAccount()
+  const intake = preferences.intake?.[preferences.country]
+  return (
+    <div className="flex items-center gap-2.5 px-2.5 pt-1">
+      <span
+        aria-hidden
+        className="flex size-8 shrink-0 items-center justify-center rounded-md bg-text font-serif text-lg font-semibold text-surface"
+      >
+        {APP_NAME.charAt(0)}
+      </span>
+      <div className="min-w-0 leading-tight">
+        <p className="font-serif text-base font-semibold">{APP_NAME}</p>
+        <p className="truncate text-[11px] text-text-muted">
+          {intake ? `${termName(intake.term)} ${intake.year}` : 'Intake not set'}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** The account: an avatar in the top bar on phones, a card at the foot of the sidebar on desktop. */
+function AccountMenu({ card = false }: { card?: boolean }) {
   const [open, setOpen] = useState(false)
   const container = useRef<HTMLDivElement>(null)
   const { pathname } = useLocation()
+  const me = useAccount()
+  const name = me.display_name || me.email.split('@')[0]
+  const initials = name.trim().slice(0, 2).toUpperCase()
 
   useEffect(() => setOpen(false), [pathname])
   useEffect(() => {
@@ -74,83 +134,178 @@ function MoreMenu() {
   }, [open])
 
   return (
-    <div ref={container} className="relative lg:hidden">
+    <div ref={container} className="relative">
       <button
         type="button"
         aria-label="Menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex size-11 items-center justify-center rounded-lg"
+        className={
+          card
+            ? 'flex w-full items-center gap-2.5 rounded-md p-2 text-left hover:bg-surface-muted'
+            : 'flex size-11 items-center justify-center rounded-full bg-accent font-semibold text-on-accent'
+        }
       >
-        <Menu aria-hidden className="size-5" />
+        {card ? (
+          <>
+            <span
+              aria-hidden
+              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent/15 text-xs font-semibold text-accent"
+            >
+              {initials}
+            </span>
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-[13px] font-medium">{name}</span>
+              <span className="block truncate text-[11px] text-text-muted">{me.email}</span>
+            </span>
+          </>
+        ) : (
+          initials.charAt(0)
+        )}
       </button>
       {open && (
-        <nav
-          aria-label="More"
-          className="absolute right-0 top-full z-20 mt-1 w-48 rounded-lg border border-border bg-surface p-1"
+        <div
+          className={`absolute z-20 w-56 rounded-xl border border-border bg-surface p-2 shadow-card ${
+            card ? 'bottom-full left-0 mb-2' : 'top-full right-0 mt-2'
+          }`}
         >
-          {MORE.map((destination) => (
-            <SideLink key={destination.to} {...destination} />
-          ))}
-        </nav>
+          <p className="truncate px-3 py-2 text-xs text-text-muted">{me.email}</p>
+          <nav aria-label="More" className="lg:hidden">
+            {MORE.map((destination) => (
+              <SideLink key={destination.to} {...destination} />
+            ))}
+          </nav>
+          <button
+            type="button"
+            onClick={() => supabase.auth.signOut({ scope: 'local' })}
+            className="flex min-h-11 w-full items-center rounded-md px-2.5 text-[13px] font-medium lg:min-h-9"
+          >
+            Sign out
+          </button>
+        </div>
       )}
     </div>
   )
 }
 
-export function AppShell() {
-  const { pathname } = useLocation()
-  // Guided setup is part of the profile.
-  const first = `/${pathname.split('/')[1]}`.replace('/onboarding', '/profile')
-  const title = ALL.find((destination) => destination.to === first)?.label ?? 'Not found'
+function SearchBox() {
+  const navigate = useNavigate()
+  const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    document.title = `${title} · Master's Portal`
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        input.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const field = event.currentTarget.elements.namedItem('q') as HTMLInputElement
+    void navigate(`/search?q=${encodeURIComponent(field.value.trim())}`)
+    field.value = ''
+    field.blur()
+  }
+
+  return (
+    <form role="search" onSubmit={submit} className="relative min-w-0 max-w-md flex-1">
+      <Search aria-hidden className="absolute top-3.5 left-3 size-4 text-text-muted lg:top-2.5" />
+      <input
+        ref={input}
+        name="q"
+        type="search"
+        aria-label="Search your records"
+        placeholder="Search your records"
+        className="min-h-11 w-full rounded-lg border border-border bg-surface-muted pr-10 pl-9 text-base placeholder:text-text-muted lg:min-h-9 lg:text-[13px]"
+      />
+      <kbd
+        aria-hidden
+        className="pointer-events-none absolute top-2.5 right-2.5 hidden rounded border border-border bg-surface px-1.5 text-[11px] text-text-muted lg:block"
+      >
+        K
+      </kbd>
+    </form>
+  )
+}
+
+export function AppShell() {
+  const { pathname } = useLocation()
+  const wide = useWide()
+  const profile = useProfile()
+  const first = `/${pathname.split('/')[1]}`
+  const title =
+    ALL.find((destination) => destination.to === first)?.label ??
+    (first === '/search' ? 'Search' : 'Not found')
+
+  useEffect(() => {
+    document.title = `${title} · ${APP_NAME}`
     window.scrollTo(0, 0)
   }, [title])
 
   return (
-    <div className="min-h-dvh lg:pl-60">
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col gap-4 border-r border-border bg-surface p-3 lg:flex">
-        <p className="px-3 pt-2 text-base font-semibold">Master's Portal</p>
-        <nav aria-label="Main" className="flex flex-col gap-1">
-          {ALL.map((destination) => (
+    <div className="min-h-dvh lg:pl-52">
+      <aside className="fixed inset-y-0 left-0 hidden w-52 flex-col gap-4 overflow-y-auto border-r border-sidebar-border bg-sidebar p-3 lg:flex">
+        <Brand />
+        <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5">
+          {MAIN.map((destination) => (
+            <SideLink key={destination.to} {...destination} />
+          ))}
+          <hr className="my-2 border-sidebar-border" />
+          <SideLink {...REVIEW} badge={reviewCount(profile.data)} />
+          {MORE.map((destination) => (
             <SideLink key={destination.to} {...destination} />
           ))}
         </nav>
+        <div className="border-t border-sidebar-border pt-3">
+          <AccountMenu card />
+        </div>
       </aside>
 
       <header className="sticky top-0 z-10 border-b border-border bg-surface pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex min-h-14 max-w-5xl items-center gap-2 px-[max(1rem,env(safe-area-inset-left))]">
-          <h1 className="min-w-0 flex-1 truncate text-base font-semibold min-[360px]:text-xl">{title}</h1>
-          <CountryToggle />
-          <MoreMenu />
+        <div className="flex min-h-16 items-center gap-3 px-4 lg:min-h-12 lg:px-8">
+          <SearchBox />
+          <div className="ml-auto flex shrink-0 items-center gap-3">
+            {wide && <CountryToggle segmented />}
+            <ThemeToggle />
+            <div className="lg:hidden">
+              <AccountMenu />
+            </div>
+          </div>
         </div>
       </header>
 
       {/* Bottom padding keeps content clear of the phone tab bar. */}
-      <main className="mx-auto max-w-5xl px-4 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-8">
+      {/* The dashboard and the profile use the full width, with a small margin at each end. */}
+      <main
+        className={`mx-auto px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10 ${
+          pathname === '/' ? 'space-y-6 lg:px-5' : pathname.startsWith('/profile') ? 'space-y-3 lg:px-5' : 'max-w-6xl space-y-6 lg:px-8'
+        }`}
+      >
         <InstallHint />
         <Outlet />
       </main>
 
       <nav
         aria-label="Tabs"
-        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 gap-1 border-t border-border bg-surface px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
       >
-        {MAIN.map(({ to, label, icon: Icon }) => (
+        {MAIN.map(({ to, label, short, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
             end={to === '/'}
             className={({ isActive }) =>
-              `flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 text-xs max-[359px]:tracking-tighter ${
-                isActive ? 'font-semibold text-accent' : 'text-text-muted'
+              `flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border text-xs ${
+                isActive ? 'border-accent font-semibold text-accent' : 'border-border text-text-muted'
               }`
             }
           >
-            <Icon aria-hidden className="size-5" />
-            <span className="max-w-full truncate">{label}</span>
+            <Icon aria-hidden className="size-4" />
+            <span className="max-w-full truncate">{short ?? label}</span>
           </NavLink>
         ))}
       </nav>

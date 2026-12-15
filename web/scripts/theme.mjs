@@ -13,7 +13,7 @@ function variables(block) {
 export function readTheme(css = readFileSync(themeFile, 'utf8')) {
   const source = css.replace(/\/\*[\s\S]*?\*\//g, '')
   const light = source.match(/:root\s*\{([^}]*)\}/)
-  const dark = source.match(/prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{([^}]*)\}/)
+  const dark = source.match(/:root\[data-theme=['"]dark['"]\]\s*\{([^}]*)\}/)
   if (!light || !dark) throw new Error('theme.css needs a light :root block and a dark one')
   const lightValues = variables(light[1])
   return { light: lightValues, dark: { ...lightValues, ...variables(dark[1]) } }

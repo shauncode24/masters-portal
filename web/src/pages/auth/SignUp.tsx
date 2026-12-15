@@ -22,7 +22,7 @@ export function SignUp() {
   const signIn = (
     <p className="text-sm">
       <Link to="/login" className={linkClass}>
-        Back to sign in
+        Sign in instead
       </Link>
     </p>
   )
@@ -105,7 +105,7 @@ export function SignUp() {
         </label>
         {captcha.element}
         {error && <Notice tone="danger">{error}</Notice>}
-        <Button type="submit" busy={busy} disabled={!captcha.ready} className="w-full">
+        <Button type="submit" busy={busy} disabled={!captcha.ready}>
           Create account
         </Button>
       </form>

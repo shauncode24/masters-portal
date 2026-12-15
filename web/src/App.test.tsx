@@ -36,6 +36,20 @@ const account = {
 }
 
 let me: typeof account
+const profile = {
+  personal: {},
+  educations: [],
+  semesters: [],
+  cgpa: { value: null, flags: [] },
+  grading_scale: [],
+  tests: [],
+  aps: {},
+  experiences: [],
+  provenance: [],
+  documents: [],
+  sections: [{ key: 'personal', label: 'Personal', status: 'empty' }],
+  uploads: [],
+}
 const requests: { method: string; path: string; body: unknown; authorization: string | null }[] = []
 
 beforeEach(() => {
@@ -54,7 +68,7 @@ beforeEach(() => {
       authorization: request.headers.get('Authorization'),
     })
     if (request.method === 'PATCH') me.preferences = { ...me.preferences, ...(body as object) }
-    return Response.json(me)
+    return Response.json(path === '/api/profile' ? profile : me)
   })
 })
 
@@ -100,12 +114,12 @@ describe('access', () => {
 })
 
 describe('shell', () => {
-  it('lists five phone tabs and all seven screens in the sidebar', async () => {
+  it('lists five phone tabs and the eight screens and the review queue in the sidebar', async () => {
     open('/')
     const tabs = await screen.findByRole('navigation', { name: 'Tabs' })
     expect(within(tabs).getAllByRole('link')).toHaveLength(5)
     const sidebar = screen.getByRole('navigation', { name: 'Main' })
-    expect(within(sidebar).getAllByRole('link')).toHaveLength(7)
+    expect(within(sidebar).getAllByRole('link')).toHaveLength(9)
     expect(requests[0].authorization).toBe('Bearer token')
   })
 
@@ -122,6 +136,19 @@ describe('shell', () => {
         expect.objectContaining({ method: 'PATCH', path: '/api/me', body: { country: 'de' } }),
       ),
     )
+  })
+})
+
+describe('theme', () => {
+  it('switches between light and dark and remembers the choice', async () => {
+    open('/')
+    fireEvent.click(await screen.findByRole('button', { name: 'Switch to dark mode' }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(localStorage.getItem('theme')).toBe('dark')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to light mode' }))
+    expect(document.documentElement.dataset.theme).toBe('light')
+    localStorage.clear()
   })
 })
 

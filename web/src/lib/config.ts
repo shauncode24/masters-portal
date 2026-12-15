@@ -13,3 +13,5 @@ export const TURNSTILE_SITE_KEY: string = import.meta.env.VITE_TURNSTILE_SITE_KE
  * blocks new accounts is in the Supabase Auth settings.
  */
 export const SIGNUP_ENABLED = import.meta.env.VITE_SIGNUP_ENABLED === 'true'
+export const APP_NAME = 'Departure'
+export const APP_TAGLINE = 'From your first marksheet to your boarding pass.'
