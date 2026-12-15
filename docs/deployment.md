@@ -1,0 +1,112 @@
+# Deployment
+
+First-time setup of the live app, then backups. Passwords and keys go in your password manager and the hosts' settings, never in the repository.
+
+## 1. Supabase
+
+1. Create the project. Pick a region near you and a plan with backups and no inactivity pause (check the current terms).
+2. Apply the schema from the repository folder:
+
+   ```
+   npx supabase@3.6.0 login
+   npx supabase@3.6.0 link --project-ref <ref>
+   npx supabase@3.6.0 db push
+   ```
+
+   Do **not** run `config push`: `supabase/config.jsonc` holds local settings such as `localhost` addresses.
+3. In the SQL editor, give the backend's login role a long random password:
+
+   ```sql
+   alter role portal_api with password '...';
+   ```
+
+4. Authentication settings:
+
+   | Setting | Value |
+   | --- | --- |
+   | Allow new users to sign up | **Off** until the launch gate |
+   | Confirm email | On |
+   | Minimum password length | 10 |
+   | Multi-factor (TOTP) | Enrol and verify on |
+   | Site URL and redirect URLs | The app's address (add `<address>/**`) |
+   | SMTP | Your email provider |
+   | Bot protection | Turnstile, with its secret key |
+   | Magic Link email template | Contents of [magic_link.html](../supabase/templates/magic_link.html) |
+
+5. JWT signing keys: the backend accepts only asymmetric keys (ES256 or RS256). Check the project uses one.
+6. Data API: the exposed schemas must **not** include `app`.
+
+## 2. Your account
+
+Sign-up is off, so add yourself in the dashboard: Authentication, Users, Add user, with auto-confirm. The app asks you to accept the privacy policy at first sign-in. To make yourself admin:
+
+```sql
+update app.role set role = 'admin'
+where user_id = (select id from auth.users where email = '...');
+```
+
+## 3. Backend
+
+Any host that runs a container and an always-on worker. Build from the `api` folder with its `Dockerfile`, deploying from `main`. Two processes from the same image:
+
+| Process | Command | Notes |
+| --- | --- | --- |
+| API | the image default | Health check path `/api/health` |
+| Worker | `python -m app.worker` | No public address |
+
+Both need these variables (described in [api/.env.example](../api/.env.example)):
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | Session pooler connection string, with user `portal_api.<ref>` and the password above |
+| `SUPABASE_URL` | Project URL |
+| `SUPABASE_SECRET_KEY` | Secret key |
+| `ALLOWED_ORIGINS` | The app's address |
+| `ENVIRONMENT` | `production` |
+
+## 4. Frontend (Cloudflare Workers)
+
+Connect the repository with Workers Builds.
+
+| Setting | Value |
+| --- | --- |
+| Root directory | `web` |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+| Production branch | `main`, with builds for other branches off |
+| Build variables | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_API_URL` (the backend's address), `VITE_TURNSTILE_SITE_KEY`, `VITE_SIGNUP_ENABLED=false` |
+
+## 5. Backups
+
+`scripts/backup.py` copies accounts, app data and stored files to a folder you choose. It keeps the newest 30.
+
+The copies are **not encrypted** and contain personal data (including two-factor secrets). Use a disk or folder only you can reach. A synced cloud folder means that provider holds them too.
+
+1. Copy `scripts/.env.example` to `scripts/.env` and fill in the `BACKUP_` values. Use the `postgres` connection string here, not `portal_api`.
+2. Run it once. It needs Docker running, or the PostgreSQL 17 client tools installed.
+
+   ```
+   api\.venv\Scripts\python scripts\backup.py
+   ```
+
+3. Schedule it daily on Windows (use full paths):
+
+   ```
+   schtasks /Create /SC DAILY /ST 20:00 /TN MastersPortalBackup /TR "\"<repo>\api\.venv\Scripts\python.exe\" \"<repo>\scripts\backup.py\""
+   ```
+
+   The computer must be on at that time, so check the folder now and then.
+
+## 6. Restore
+
+1. Create an empty Supabase project and apply the schema (step 1.2).
+2. Fill in the `RESTORE_` values in `scripts/.env`.
+3. Run:
+
+   ```
+   api\.venv\Scripts\python scripts\restore.py <backup folder>
+   ```
+
+4. Set the `portal_api` password and the Auth settings again, then point the hosts at the new project.
+
+Users sign in again after a restore; passwords and two-factor keep working. The restore has been rehearsed on the local stack only. Rehearse it once against a second hosted project before real documents are uploaded.

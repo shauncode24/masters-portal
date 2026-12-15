@@ -1,0 +1,34 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter } from 'react-router'
+import { App } from './App'
+import './lib/install'
+import { SessionProvider } from './lib/session'
+import './styles/index.css'
+
+const queries = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // When offline, fail with a message and a retry button instead of waiting silently.
+      networkMode: 'always',
+      retry: 1,
+      staleTime: 30_000,
+      // Picks up changes made on another device when you come back to this one.
+      refetchOnWindowFocus: true,
+    },
+    mutations: { networkMode: 'always' },
+  },
+})
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <QueryClientProvider client={queries}>
+      <SessionProvider>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </SessionProvider>
+    </QueryClientProvider>
+  </StrictMode>,
+)

@@ -4,30 +4,32 @@ Each phase ships to the live site and ends at a gate. Tick tasks as they are don
 
 ## Phase 0: accounts and setup (owner)
 
-- [ ] GitHub repository connected to this folder
+- [x] GitHub repository connected to this folder
 - [ ] Supabase project (choose plan)
 - [ ] Cloudflare account
 - [ ] Backend host account
 - [ ] Email provider for sign-up mail; Turnstile keys
-- [ ] Local tools: Node, Python, Docker, Tesseract, Supabase CLI
+- [x] Local tools: Node, Python, Docker, Tesseract, Supabase CLI (run through `npx`)
 
 **Gate:** accounts exist and keys are stored outside the repository.
 
 ## Phase 1: foundation (spec §2, §3, §14, §15)
 
-- [ ] `web/`, `api/`, `supabase/` skeletons, `.env.example`, tests in GitHub Actions
-- [ ] First migration: user_profile, role, consent, usage_counter, job, activity_log, with RLS
-- [ ] Auth: sign-up, verification, login, magic link, reset, TOTP, bot protection
-- [ ] FastAPI: token check, per-request identity, health check, CORS, rate limit, typed client
-- [ ] Job table and worker
-- [ ] App shell: navigation, country toggle, light and dark, empty screens, using `web/src/styles/theme.css`
-- [ ] Check in GitHub Actions that fails on colour values outside `theme.css`; generate manifest and meta colours from it
-- [ ] PWA: manifest, icons, service worker, offline message, install hint
-- [ ] Settings: account and security; export and account deletion
-- [ ] Deploy frontend and backend from `main`
-- [ ] Backups, scheduled export, restore rehearsal
+- [x] `web/`, `api/`, `supabase/` skeletons, `.env.example`, tests in GitHub Actions
+- [x] First migration: user_profile, role, consent, usage_counter, job, activity_log, with RLS
+- [x] Auth: sign-up, verification, login, magic link, reset, TOTP, bot protection
+- [x] FastAPI: token check, per-request identity, health check, CORS, rate limit, typed client
+- [x] Job table and worker
+- [x] App shell: navigation, country toggle, light and dark, empty screens, using `web/src/styles/theme.css`
+- [x] Check in GitHub Actions that fails on colour values outside `theme.css`; generate manifest and meta colours from it
+- [x] PWA: manifest, icons, service worker, offline message, install hint
+- [x] Settings: account and security; export and account deletion
+- [ ] Deploy frontend and backend from `main` (ready; needs the accounts, see [deployment.md](deployment.md))
+- [ ] Backups, scheduled export, restore rehearsal (scripts written and rehearsed locally; schedule and live rehearsal pending)
 
 **Gate:** installs on the phone; isolation tests pass; a restore has worked. Public sign-up stays switched off until the launch gate below.
+
+**Gate status:** isolation tests pass and a restore has worked on the local stack. Installing on the phone waits for deployment.
 
 ## Phase 2: profile, documents, marks (spec §4, §5, §6)
 
@@ -84,7 +86,7 @@ Each phase ships to the live site and ends at a gate. Tick tasks as they are don
 ## Launch gate: opening sign-up to others
 
 - [ ] Privacy policy, consent, retention rules published
-- [ ] Quotas, rate limits and bot protection tested
+- [ ] Quotas, rate limits and bot protection tested (include limiting requests that carry invalid tokens)
 - [ ] Admin screen
 - [ ] Security review and isolation tests pass
 

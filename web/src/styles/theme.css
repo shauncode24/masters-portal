@@ -18,6 +18,8 @@
   --warning: #9a6200;
   --danger: #b93333;
   --overlay: rgb(15 17 21 / 0.5);
+  /* Stays light in dark mode, or cameras cannot read the two-factor QR code. */
+  --qr-background: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -53,4 +55,5 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-overlay: var(--overlay);
+  --color-qr-background: var(--qr-background);
 }

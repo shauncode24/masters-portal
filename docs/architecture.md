@@ -20,8 +20,9 @@ api/app/services/     business logic (calculations, deadlines, status)
 api/app/pipeline/     extraction and syllabus
 api/app/worker/       job runner
 api/app/agents/       phase 7
-api/templates/        declarative issuer templates
+api/templates/        declarative issuer templates (phase 2)
 api/tests/
+scripts/              backup and restore
 supabase/migrations/
 docs/
 samples/              real documents, never committed
@@ -33,7 +34,13 @@ The browser signs in with Supabase Auth and sends the access token to FastAPI. T
 
 API models are Pydantic; the OpenAPI spec generates the typed frontend client. CORS allows only the app's origin. There is a health check.
 
-Routers: profile, documents, universities, applications, calendar, finance, checklists, agents, settings, admin.
+Routers: profile, documents, universities, applications, calendar, finance, checklists, agents, settings, admin, plus jobs and health.
+
+### Database access
+
+All app tables are in the `app` schema, which Supabase's Data API does not expose, so a signed-in user cannot reach them except through the backend. The backend logs in as `portal_api`, which has no rights of its own. Each transaction switches to `authenticated` with the caller's claims, or to `portal_worker`, which can see only the job queue.
+
+On each request the backend also checks that the account and session still exist, so sign-out, deletion and bans take effect before the token expires, and that a user with two-factor login has entered the code.
 
 ## Files
 
@@ -82,7 +89,7 @@ A Postgres `job` table. The worker claims rows with `FOR UPDATE SKIP LOCKED`, th
 
 ## Backups
 
-A Supabase plan with backups and no inactivity pause, plus a scheduled export of database and files to a private location the owner controls. Rehearse one restore before real documents are uploaded. Check current plan terms when choosing.
+A Supabase plan with backups and no inactivity pause, plus a scheduled export of database and files to a private location the owner controls. `scripts/backup.py` does the export; see [deployment.md](deployment.md). Rehearse one restore before real documents are uploaded. Check current plan terms when choosing.
 
 ## Recommended choices for open items
 

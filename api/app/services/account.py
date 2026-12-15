@@ -1,0 +1,86 @@
+from uuid import UUID
+
+import httpx
+from psycopg.types.json import Jsonb
+
+from ..config import PRIVACY_POLICY_VERSION, Settings
+from ..db import Conn
+from ..schemas import Me, MeUpdate, Preferences
+from .activity import log
+
+
+def get_me(conn: Conn, user_id: UUID, email: str) -> Me:
+    row = conn.execute(
+        """
+        select p.display_name, p.preferences, r.role,
+               exists (
+                 select 1 from app.consent c
+                 where c.user_id = p.user_id and c.kind = 'privacy_policy'
+                   and c.version = %(version)s and c.withdrawn_at is null
+               ) as consented
+        from app.user_profile p join app.role r using (user_id)
+        where p.user_id = %(user_id)s
+        """,
+        {"user_id": user_id, "version": PRIVACY_POLICY_VERSION},
+    ).fetchone()
+    return Me(
+        user_id=user_id,
+        email=email,
+        display_name=row["display_name"],
+        role=row["role"],
+        preferences=Preferences.model_validate(row["preferences"]),
+        consent_required=not row["consented"],
+    )
+
+
+def update_me(conn: Conn, user_id: UUID, change: MeUpdate) -> None:
+    row = conn.execute(
+        "select display_name, preferences from app.user_profile where user_id = %s for update",
+        [user_id],
+    ).fetchone()
+    preferences = Preferences.model_validate(row["preferences"])
+    display_name = row["display_name"]
+
+    if "display_name" in change.model_fields_set:
+        display_name = (change.display_name or "").strip() or None
+    if change.country is not None:
+        preferences.country = change.country
+    for country, intake in (change.intake or {}).items():
+        if intake is None:
+            preferences.intake.pop(country, None)
+        else:
+            preferences.intake[country] = intake
+
+    # Keep any stored keys this version of the model does not know about.
+    stored = {**row["preferences"], **preferences.model_dump(mode="json")}
+    conn.execute(
+        "update app.user_profile set display_name = %s, preferences = %s where user_id = %s",
+        [display_name, Jsonb(stored), user_id],
+    )
+
+
+def record_consent(conn: Conn, user_id: UUID, version: str) -> None:
+    conn.execute(
+        """
+        insert into app.consent (user_id, kind, version) values (%s, 'privacy_policy', %s)
+        on conflict (user_id, kind, version) do update
+          set withdrawn_at = null, granted_at = now()
+        """,
+        [user_id, version],
+    )
+    log(conn, user_id, "consent.granted", {"kind": "privacy_policy", "version": version})
+
+
+def delete_account(settings: Settings, user_id: UUID) -> None:
+    """Delete the auth user. Every app table cascades from it.
+
+    Phase 2 must remove the user's stored files here first: storage does not cascade.
+    """
+    key = settings.supabase_secret_key.get_secret_value()
+    response = httpx.delete(
+        f"{settings.auth_url}/admin/users/{user_id}",
+        headers={"apikey": key, "Authorization": f"Bearer {key}"},
+        timeout=20,
+    )
+    if response.status_code != 404:
+        response.raise_for_status()
