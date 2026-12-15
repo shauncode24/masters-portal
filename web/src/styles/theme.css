@@ -20,7 +20,7 @@
   --warning: #855400;
   --danger: #b03030;
   --overlay: rgb(15 17 21 / 0.5);
-  --shadow-card: 0 8px 24px rgb(15 17 21 / 0.06);
+  --shadow-card: none;
   --sidebar: #ffffff;
   --sidebar-text: #5b6370;
   --sidebar-border: #e3e6eb;
@@ -48,7 +48,7 @@
   --warning: #e0ab4a;
   --danger: #f07b7b;
   --overlay: rgb(0 0 0 / 0.65);
-  --shadow-card: 0 8px 24px rgb(0 0 0 / 0.3);
+  --shadow-card: none;
   --sidebar: #181b21;
   --sidebar-text: #9aa2af;
   --sidebar-border: #2a2f38;

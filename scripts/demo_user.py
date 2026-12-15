@@ -70,13 +70,13 @@ def two(value: Decimal) -> str:
 
 def page(title: str, lines: list[str]) -> bytes:
     """A plain made-up document page, so there is something to open and view."""
-    image = Image.new("RGB", (1000, 1400), "white")
+    image = Image.new("L", (1000, 1400), 255)
     draw = ImageDraw.Draw(image)
-    draw.rectangle((40, 40, 960, 1360), outline="black", width=3)
-    draw.text((80, 90), "SAMPLE ONLY - NOT A REAL DOCUMENT", fill="black")
-    draw.text((80, 150), title, fill="black")
+    draw.rectangle((40, 40, 960, 1360), outline=0, width=3)
+    draw.text((80, 90), "SAMPLE ONLY - NOT A REAL DOCUMENT", fill=0)
+    draw.text((80, 150), title, fill=0)
     for i, line in enumerate(lines):
-        draw.text((80, 230 + i * 36), line, fill="black")
+        draw.text((80, 230 + i * 36), line, fill=0)
     out = io.BytesIO()
     image.save(out, "PNG")
     return out.getvalue()

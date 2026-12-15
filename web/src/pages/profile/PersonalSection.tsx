@@ -1,6 +1,6 @@
 import { Documents } from '../../components/profile/Documents'
 import { Form, useDraft } from '../../components/form'
-import { RowField, RowText, SubHead } from '../../components/rows'
+import { Panel, RowField, RowText } from '../../components/rows'
 import { api, call } from '../../lib/api'
 import { asInput, text, useProfileChange, type Profile } from '../../lib/profile'
 
@@ -33,31 +33,37 @@ export function PersonalSection({ profile }: { profile: Profile }) {
       error={save.error}
     >
       <div className="space-y-5">
-        <section>
+        <Panel title="Identity" note="Exactly as on your passport.">
           {field('legal_name', 'Legal name', 'text', 'As in your passport')}
           {field('preferred_name', 'Preferred name')}
           {field('date_of_birth', 'Date of birth', 'date', 'Stored encrypted')}
+          {field('nationality', 'Nationality')}
+        </Panel>
+
+        <Panel title="Contact" collapsible>
           {field('contact_email', 'Email', 'email')}
           {field('phone', 'Phone', 'tel')}
           {field('residence_country', 'Country of residence')}
-          {field('nationality', 'Nationality')}
           <RowText
             label="Address"
             value={form.draft.address ?? ''}
             onChange={(event) => form.set({ address: event.target.value })}
           />
-        </section>
+        </Panel>
 
-        <section className="space-y-2">
-          <SubHead title="Passport">Only when an application or visa step asks for it.</SubHead>
-          <div className="border-t border-border">
-            {field('passport_number', 'Number', 'text', 'Stored encrypted')}
-            {field('passport_country', 'Issuing country')}
-            {field('passport_issue_date', 'Issued', 'date')}
-            {field('passport_expiry_date', 'Expires', 'date')}
+        <Panel
+          title="Passport"
+          note="Only when an application or visa step asks for it."
+          collapsible
+        >
+          {field('passport_number', 'Number', 'text', 'Stored encrypted')}
+          {field('passport_country', 'Issuing country')}
+          {field('passport_issue_date', 'Issued', 'date')}
+          {field('passport_expiry_date', 'Expires', 'date')}
+          <div className="py-2">
+            <Documents profile={profile} slot="passport" title="Passport scan" />
           </div>
-          <Documents profile={profile} slot="passport" title="Passport scan" />
-        </section>
+        </Panel>
       </div>
     </Form>
   )

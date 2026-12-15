@@ -1,8 +1,13 @@
 // The calm, row-by-row style of the profile pages: a label, a value you can edit in place,
 // and a quiet note on the right. Colours come only from theme.css classes.
-import { Plus } from 'lucide-react'
+import { ChevronDown, Pencil, Plus } from 'lucide-react'
 import {
+  Children,
+  isValidElement,
+  useEffect,
   useId,
+  useRef,
+  useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
@@ -12,7 +17,7 @@ import {
 
 /** A visible box, so an empty value still shows where to type. */
 export const rowControl =
-  'min-h-9 w-full rounded-md border border-border-strong bg-surface px-2.5 text-base text-text ' +
+  'min-h-9 w-full rounded-md border border-border-strong bg-surface px-2.5 text-base text-text sm:text-sm ' +
   'placeholder:text-text-muted/70 hover:border-text-muted focus:border-accent'
 
 export function SubHead({ title, children }: { title: string; children?: ReactNode }) {
@@ -20,6 +25,96 @@ export function SubHead({ title, children }: { title: string; children?: ReactNo
     <div className="space-y-1">
       <h2 className="font-serif text-xl font-medium">{title}</h2>
       {children && <p className="text-[13px] text-text-muted">{children}</p>}
+    </div>
+  )
+}
+
+/**
+ * A separate card for one part of a tab: a serif title, an optional note and action, and the
+ * content. `collapsible` lets the title fold it away; the content stays mounted when folded.
+ */
+export function Panel({
+  title,
+  note,
+  action,
+  collapsible,
+  defaultOpen = true,
+  tone,
+  icon,
+  children,
+}: {
+  title: string
+  note?: ReactNode
+  action?: ReactNode
+  collapsible?: boolean
+  defaultOpen?: boolean
+  /** `accent` tints the header, for the part that fills the rest from a document. */
+  tone?: 'accent'
+  icon?: ReactNode
+  children: ReactNode
+}) {
+  const [open, setOpen] = useState(defaultOpen)
+  const body = useId()
+  const heading = (
+    <span className="flex min-w-0 items-start gap-3 text-left">
+      {icon}
+      <span className="min-w-0 space-y-0.5">
+        <span className="block font-serif text-lg font-medium leading-snug">{title}</span>
+        {note && <span className="block text-[13px] text-text-muted">{note}</span>}
+      </span>
+    </span>
+  )
+  return (
+    <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface">
+      <div
+        className={`flex items-center justify-between gap-3 px-4 py-3 ${
+          tone === 'accent' ? 'bg-accent/10' : 'bg-surface-muted'
+        } ${open ? 'border-b border-border' : ''}`}
+      >
+        {collapsible ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={body}
+            onClick={() => setOpen(!open)}
+            className="flex min-h-9 min-w-0 flex-1 items-center justify-between gap-3"
+          >
+            {heading}
+            <ChevronDown
+              aria-hidden
+              className={`size-4 shrink-0 text-text-muted transition-transform ${open ? 'rotate-180' : ''}`}
+            />
+          </button>
+        ) : (
+          heading
+        )}
+        {action}
+      </div>
+      <div id={body} hidden={!open} className="px-4 py-2">
+        {children}
+      </div>
+    </section>
+  )
+}
+
+/** One headline figure with a label, for results such as a percentage or CGPA. */
+export function StatTile({
+  label,
+  value,
+  note,
+  children,
+}: {
+  label: string
+  value: ReactNode
+  note?: ReactNode
+  children?: ReactNode
+}) {
+  return (
+    <div className="min-w-0 space-y-1 rounded-lg border border-border bg-surface-muted px-4 py-3">
+      <p className="text-xs text-text-muted">{label}</p>
+      <p className="font-serif text-3xl leading-tight tabular-nums">{value}</p>
+      {note && <p className="text-xs text-text-muted">{note}</p>}
+      {children}
     </div>
   )
 }
@@ -52,15 +147,88 @@ export function RowShell({
   )
 }
 
+/**
+ * A field that shows its value as plain text with a small edit icon once it has one, and as a
+ * box while it is empty or being edited. `show` is the text to display for the value.
+ */
+function useEditable(has: boolean) {
+  const [editing, setEditing] = useState(false)
+  const control = useRef<HTMLInputElement & HTMLTextAreaElement & HTMLSelectElement>(null)
+  const boxed = !has || editing
+  useEffect(() => {
+    if (editing) control.current?.focus()
+  }, [editing])
+  return {
+    boxed,
+    control,
+    edit: () => setEditing(true),
+    // Leaving a filled field folds it back to text.
+    done: () => setEditing(false),
+  }
+}
+
+function Shown({
+  id,
+  label,
+  text,
+  onEdit,
+  multiline,
+}: {
+  id: string
+  label: string
+  text: string
+  onEdit: () => void
+  multiline?: boolean
+}) {
+  return (
+    <div className="flex min-h-9 items-center justify-start gap-2 py-1.5">
+      <span
+        id={id}
+        className={`min-w-0 text-sm text-text ${multiline ? 'whitespace-pre-line' : 'break-words'}`}
+      >
+        {text}
+      </span>
+      <button
+        type="button"
+        aria-label={`Edit ${label}`}
+        onClick={onEdit}
+        className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-surface-muted hover:text-text"
+      >
+        <Pencil aria-hidden className="size-3.5" />
+      </button>
+    </div>
+  )
+}
+
+const hasText = (value: unknown) => String(value ?? '').trim() !== ''
+
 export function RowField({
   label,
   hint,
+  onBlur,
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode }) {
   const id = useId()
+  const field = useEditable(hasText(props.value))
+  const date = props.type === 'date' && hasText(props.value)
+  const text = date ? dayText(String(props.value)) : String(props.value ?? '')
   return (
     <RowShell id={id} label={label} hint={hint}>
-      <input id={id} aria-describedby={hint ? `${id}-hint` : undefined} className={rowControl} {...props} />
+      {field.boxed ? (
+        <input
+          id={id}
+          ref={field.control as React.RefObject<HTMLInputElement>}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          className={rowControl}
+          onBlur={(event) => {
+            onBlur?.(event)
+            field.done()
+          }}
+          {...props}
+        />
+      ) : (
+        <Shown id={id} label={label} text={text} onEdit={field.edit} />
+      )}
     </RowShell>
   )
 }
@@ -68,14 +236,41 @@ export function RowField({
 export function RowText({
   label,
   hint,
+  onBlur,
   ...props
 }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: ReactNode }) {
   const id = useId()
+  const field = useEditable(hasText(props.value))
   return (
     <RowShell id={id} label={label} hint={hint}>
-      <textarea id={id} rows={3} className={`${rowControl} py-2`} {...props} />
+      {field.boxed ? (
+        <textarea
+          id={id}
+          ref={field.control as React.RefObject<HTMLTextAreaElement>}
+          rows={3}
+          className={`${rowControl} py-2`}
+          onBlur={(event) => {
+            onBlur?.(event)
+            field.done()
+          }}
+          {...props}
+        />
+      ) : (
+        <Shown id={id} label={label} text={String(props.value)} onEdit={field.edit} multiline />
+      )}
     </RowShell>
   )
+}
+
+/** 2026-09-12 as 12 Sep 2026. */
+function dayText(iso: string) {
+  const [y, m, d] = iso.split('-').map(Number)
+  if (!y || !m || !d) return iso
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
 }
 
 /** One choice out of a few, shown side by side. */
@@ -109,7 +304,9 @@ export function Segmented<T extends string>({
             aria-checked={value === option.value}
             onClick={() => onChange(option.value)}
             className={`min-h-9 rounded-md px-4 text-sm transition-colors duration-150 ${
-              value === option.value ? 'bg-surface font-medium text-text shadow-card' : 'text-text-muted'
+              value === option.value
+                ? 'bg-surface font-medium text-text shadow-card'
+                : 'text-text-muted'
             }`}
           >
             {option.label}
@@ -124,14 +321,40 @@ export function RowSelect({
   label,
   hint,
   children,
+  onBlur,
   ...props
 }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: ReactNode }) {
   const id = useId()
+  // The text of the chosen option, or nothing when none is chosen (the empty choice).
+  let chosen = ''
+  Children.forEach(children, (child) => {
+    if (isValidElement<{ value?: string; children?: ReactNode }>(child)) {
+      const value = child.props.value ?? child.props.children
+      if (String(value) === String(props.value) && hasText(props.value)) {
+        chosen = String(child.props.children)
+      }
+    }
+  })
+  const field = useEditable(chosen !== '')
   return (
     <RowShell id={id} label={label} hint={hint}>
-      <select id={id} aria-describedby={hint ? `${id}-hint` : undefined} className={rowControl} {...props}>
-        {children}
-      </select>
+      {field.boxed ? (
+        <select
+          id={id}
+          ref={field.control as React.RefObject<HTMLSelectElement>}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          className={rowControl}
+          onBlur={(event) => {
+            onBlur?.(event)
+            field.done()
+          }}
+          {...props}
+        >
+          {children}
+        </select>
+      ) : (
+        <Shown id={id} label={label} text={chosen} onEdit={field.edit} />
+      )}
     </RowShell>
   )
 }
@@ -180,7 +403,7 @@ export function AddButton({ children, ...props }: ButtonHTMLAttributes<HTMLButto
 
 /** A value inside a table of editable rows. */
 const cellControl =
-  'min-h-9 w-full rounded-md border border-border-strong bg-surface px-2.5 text-base text-text ' +
+  'min-h-9 w-full rounded-md border border-border-strong bg-surface px-2.5 text-base text-text sm:text-sm ' +
   'hover:border-text-muted focus:border-accent'
 
 export function Cell({

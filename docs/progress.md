@@ -23,6 +23,10 @@ Phase 2 (done):
 
 **Profile page restyled (all tabs)** from the owner's screenshots, with the dashboard's header and full-width rules. B.Tech, Tests, APS, Experience, Projects, Preferences and Uploads follow the same row style. SOP and LOR are now separate tabs (frontend only; backend keeps one `letters` section, dashboard still counts 11 sections). Not verified: the real Docker stack and a real phone.
 
+**Profile tabs split into cards.** Every part of a tab (Result, Details, Subjects, each test, each semester, Identity, Contact, Passport and so on) is its own card with a title; long ones fold away. Inputs are 14 px on desktop. The marks on 10th, 12th and B.Tech are three tiles (computed, printed, check). B.Tech order is CGPA, degree details, grade scale, semesters; an open semester or test is tinted with an accent edge. The upload that fills a tab ("Fill from your ... marksheet") is now the first card on 10th, 12th, APS, each semester and each test.
+
+**Reading documents (OCR).** The backend reads uploads on school10, school12, semester, test and APS slots (text layer, then OCR, then YAML templates; values are marked as read and never overwrite confirmed ones). **No templates exist yet, so nothing fills automatically**: the upload says "not read automatically yet" and you can box an area in the viewer to read just that. Next step: write templates for the 10th, 12th and semester 1 marksheets from `samples/`. Passport, syllabus, SOP, LOR and experience files are stored only (no reader is planned for them in the spec).
+
 **Demo user.** `api\.venv\Scripts\python scripts\demo_user.py` creates (or resets) a fully filled, invented profile through the running API: `demo.student@example.com` / `Demo-Pass-2027!`. Every section, test, role, project and upload slot is filled; semester 5 is printed wrongly on purpose to show the mismatch state. It refuses to run against anything but a local Supabase.
 
 Left out because they need backend work: City and Teaching language fields, linking a SOP or LOR to an application (phase 3).

@@ -1,26 +1,25 @@
 // Syllabus, APS, SOP, LOR and preferences, in the row style of the other profile tabs.
 import { useQueryClient } from '@tanstack/react-query'
-import { Documents } from '../../components/profile/Documents'
+import { Documents, FillPanel } from '../../components/profile/Documents'
 import { Source } from '../../components/profile/Source'
 import { Checkbox, Form, useDraft } from '../../components/form'
 import { Pill } from '../../components/layout'
-import { RowField, RowGroup, RowSelect, rowControl, SubHead } from '../../components/rows'
+import { Panel, RowField, RowGroup, RowSelect, rowControl } from '../../components/rows'
 import { api, call, type MeUpdate } from '../../lib/api'
 import { COUNTRIES, TERMS, termName } from '../../lib/countries'
 import { useAccount, useUpdateMe } from '../../lib/me'
 import { asInput, profileKey, text, useProfileChange, type Profile } from '../../lib/profile'
 
-const note = 'text-[13px] text-text-muted'
-
 export function SyllabusSection({ profile }: { profile: Profile }) {
   return (
-    <section className="space-y-3">
-      <p className={note}>
-        Semester booklets or the whole degree syllabus. They are stored now; matching them to your
-        subjects comes later.
-      </p>
-      <Documents profile={profile} slot="syllabus" title="Syllabus files" rename />
-    </section>
+    <Panel
+      title="Syllabus files"
+      note="Semester booklets or the whole degree syllabus. They are stored now; matching them to your subjects comes later."
+    >
+      <div className="py-2">
+        <Documents profile={profile} slot="syllabus" title="Syllabus files" rename prominent />
+      </div>
+    </Panel>
   )
 }
 
@@ -66,16 +65,24 @@ export function ApsSection({ profile }: { profile: Profile }) {
       error={save.error}
     >
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <Pill tone={status.tone}>{status.label}</Pill>
-          <span className={note}>Used for applications to Germany.</span>
-        </div>
-        <div className="border-t border-border">
+        <FillPanel
+          profile={profile}
+          slot="aps"
+          title="your APS certificate"
+          note="Upload the certificate and the number and issue date are read for you. Check them, then save."
+        />
+        <Panel
+          title="Application"
+          note="Used for applications to Germany."
+          action={<Pill tone={status.tone}>{status.label}</Pill>}
+        >
           <RowSelect
             label="Application status"
             value={form.draft.status}
             onChange={(event) =>
-              form.set({ status: event.target.value as typeof form.draft.status })
+              form.set({
+                status: event.target.value as typeof form.draft.status,
+              })
             }
           >
             <option value="">Not set</option>
@@ -86,12 +93,8 @@ export function ApsSection({ profile }: { profile: Profile }) {
           {field('applied_on', 'Applied on', 'date')}
           {field('certificate_number', 'Certificate number')}
           {field('issued_on', 'Issued on', 'date')}
-        </div>
-        <Source profile={profile} type="aps" id={me.user_id} pending />
-        <section className="space-y-2">
-          <SubHead title="Document" />
-          <Documents profile={profile} slot="aps" title="APS certificate" />
-        </section>
+          <Source profile={profile} type="aps" id={me.user_id} pending />
+        </Panel>
       </div>
     </Form>
   )
@@ -100,10 +103,11 @@ export function ApsSection({ profile }: { profile: Profile }) {
 /** Files left behind when the test or experience they belonged to was deleted. */
 export function OtherFilesSection({ profile }: { profile: Profile }) {
   return (
-    <section className="space-y-3">
-      <p className={note}>Files that no longer belong to anything.</p>
-      <Documents profile={profile} slot="other" title="Files not attached to anything" rename />
-    </section>
+    <Panel title="Other files" note="Files that no longer belong to anything.">
+      <div className="py-2">
+        <Documents profile={profile} slot="other" title="Files not attached to anything" rename />
+      </div>
+    </Panel>
   )
 }
 
@@ -111,20 +115,24 @@ export function OtherFilesSection({ profile }: { profile: Profile }) {
 export function LettersSection({ profile, kind }: { profile: Profile; kind: 'sop' | 'lor' }) {
   const sop = kind === 'sop'
   return (
-    <section className="space-y-3">
-      <p className={note}>
-        {sop
+    <Panel
+      title={sop ? 'Statements of purpose' : 'Recommendation letters'}
+      note={`${
+        sop
           ? 'Write your statements elsewhere and keep the files here.'
-          : 'Keep the letters your referees send you here.'}{' '}
-        Linking a file to an application comes with the application tracker.
-      </p>
-      <Documents
-        profile={profile}
-        slot={kind}
-        title={sop ? 'Statements of purpose' : 'Recommendation letters'}
-        rename
-      />
-    </section>
+          : 'Keep the letters your referees send you here.'
+      } Linking a file to an application comes with the application tracker.`}
+    >
+      <div className="py-2">
+        <Documents
+          profile={profile}
+          slot={kind}
+          title={sop ? 'Statements of purpose' : 'Recommendation letters'}
+          rename
+          prominent
+        />
+      </div>
+    </Panel>
   )
 }
 
@@ -170,7 +178,9 @@ export function PreferencesSection() {
   function intakeRow(country: 'de' | 'us', label: string) {
     const value = form.draft.intake[country]
     const set = (patch: Partial<typeof value>) =>
-      form.set({ intake: { ...form.draft.intake, [country]: { ...value, ...patch } } })
+      form.set({
+        intake: { ...form.draft.intake, [country]: { ...value, ...patch } },
+      })
     const years = [...new Set([...[0, 1, 2, 3, 4].map((n) => String(thisYear + n)), value.year])]
       .filter(Boolean)
       .sort()
@@ -217,54 +227,58 @@ export function PreferencesSection() {
       saved={update.isSuccess}
       error={update.error}
     >
-      <div className="border-t border-border">
-        <RowGroup label="Countries you are considering">
-          {COUNTRIES.map(({ code, name }) => (
-            <Checkbox
-              key={code}
-              label={name}
-              checked={form.draft.countries.includes(code)}
-              onChange={(checked) =>
+      <div className="space-y-5">
+        <Panel title="Where and what" note="Drives which programmes and rules are shown.">
+          <RowGroup label="Countries you are considering">
+            {COUNTRIES.map(({ code, name }) => (
+              <Checkbox
+                key={code}
+                label={name}
+                checked={form.draft.countries.includes(code)}
+                onChange={(checked) =>
+                  form.set({
+                    countries: checked
+                      ? [...form.draft.countries, code]
+                      : form.draft.countries.filter((c) => c !== code),
+                  })
+                }
+              />
+            ))}
+          </RowGroup>
+          <RowField
+            label="Field of study"
+            value={form.draft.study_field}
+            onChange={(event) => form.set({ study_field: event.target.value })}
+          />
+        </Panel>
+        <Panel title="Intake and budget">
+          {intakeRow('us', 'US intake')}
+          {intakeRow('de', 'German intake')}
+          <RowGroup label="Total budget">
+            <input
+              aria-label="Total budget"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={form.draft.budget_amount}
+              onChange={(event) => form.set({ budget_amount: event.target.value })}
+              className={`${rowControl} w-auto! min-w-48`}
+            />
+            <select
+              aria-label="Currency"
+              value={form.draft.budget_currency}
+              onChange={(event) =>
                 form.set({
-                  countries: checked
-                    ? [...form.draft.countries, code]
-                    : form.draft.countries.filter((c) => c !== code),
+                  budget_currency: event.target.value as typeof form.draft.budget_currency,
                 })
               }
-            />
-          ))}
-        </RowGroup>
-        <RowField
-          label="Field of study"
-          value={form.draft.study_field}
-          onChange={(event) => form.set({ study_field: event.target.value })}
-        />
-        {intakeRow('us', 'US intake')}
-        {intakeRow('de', 'German intake')}
-        <RowGroup label="Total budget">
-          <input
-            aria-label="Total budget"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            value={form.draft.budget_amount}
-            onChange={(event) => form.set({ budget_amount: event.target.value })}
-            className={`${rowControl} w-auto! min-w-48`}
-          />
-          <select
-            aria-label="Currency"
-            value={form.draft.budget_currency}
-            onChange={(event) =>
-              form.set({
-                budget_currency: event.target.value as typeof form.draft.budget_currency,
-              })
-            }
-            className={`${rowControl} w-auto! min-w-24`}
-          >
-            {['INR', 'USD', 'EUR'].map((currency) => (
-              <option key={currency}>{currency}</option>
-            ))}
-          </select>
-        </RowGroup>
+              className={`${rowControl} w-auto! min-w-24`}
+            >
+              {['INR', 'USD', 'EUR'].map((currency) => (
+                <option key={currency}>{currency}</option>
+              ))}
+            </select>
+          </RowGroup>
+        </Panel>
       </div>
     </Form>
   )
