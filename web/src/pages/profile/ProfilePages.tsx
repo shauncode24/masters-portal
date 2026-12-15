@@ -10,7 +10,7 @@ import { APP_NAME } from '../../lib/config'
 import { useAccount, useUpdateMe } from '../../lib/me'
 import { useProfile, type Profile } from '../../lib/profile'
 import { SectionLayout } from './SectionLayout'
-import { SECTIONS } from './sections'
+import { profileTabs, SECTIONS, tabKey } from './sections'
 import { Uploads } from './Uploads'
 
 export function WithProfile({ children }: { children: (profile: Profile) => ReactNode }) {
@@ -31,7 +31,8 @@ const SHORT: Record<string, string> = {
   syllabus: 'Syllabus',
   tests: 'Tests',
   aps: 'APS',
-  letters: 'SOP / LOR',
+  sop: 'SOP',
+  lor: 'LOR',
   experience: 'Experience',
   projects: 'Projects',
   preferences: 'Preferences',
@@ -97,18 +98,18 @@ function Key() {
 
 function Tabs({ profile }: { profile: Profile }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 border-b border-border pb-2">
       <nav
         aria-label="Profile sections"
-        className="relative flex min-w-0 flex-1 justify-between gap-1 overflow-x-auto"
+        className="relative flex min-w-0 flex-1 justify-between gap-0.5 overflow-x-auto"
       >
-        {profile.sections.map((section) => (
+        {profileTabs(profile).map((section) => (
           <NavLink
             key={section.key}
             to={`/profile/${section.key}`}
             onClick={(event) => !leaving() && event.preventDefault()}
             className={({ isActive }) =>
-              `inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-sm transition-colors duration-150 ${
+              `inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2 text-[13px] transition-colors duration-150 ${
                 isActive
                   ? 'border-border bg-surface font-semibold shadow-card'
                   : 'border-transparent text-text-muted hover:bg-surface-muted'
@@ -137,7 +138,8 @@ function ProfileHeader({
 }) {
   const { preferences } = useAccount()
   const step =
-    preferences.onboarding_step ?? profile.sections.find((s) => s.status !== 'complete')?.key
+    tabKey(preferences.onboarding_step ?? '') ||
+    profileTabs(profile).find((s) => s.status !== 'complete')?.key
   const guard = (event: { preventDefault: () => void }) => !leaving() && event.preventDefault()
 
   return (
@@ -175,8 +177,11 @@ function ProfileHeader({
 }
 
 export function SectionPage() {
-  const { section = '' } = useParams()
-  if (!SECTIONS[section]) return <Navigate to="/profile" replace />
+  const { section: raw = '' } = useParams()
+  const section = tabKey(raw)
+  if (section !== raw || !SECTIONS[section]) {
+    return <Navigate to={SECTIONS[section] ? `/profile/${section}` : '/profile'} replace />
+  }
 
   return (
     <WithProfile>
@@ -200,9 +205,10 @@ export function UploadsPage() {
 function Step({ profile, section }: { profile: Profile; section: string }) {
   const navigate = useNavigate()
   const update = useUpdateMe()
-  const keys = profile.sections.map((s) => s.key)
+  const tabs = profileTabs(profile)
+  const keys = tabs.map((s) => s.key)
   const index = keys.indexOf(section)
-  const current = profile.sections[index]
+  const current = tabs[index]
   const last = index === keys.length - 1
 
   // Braces matter: some browsers return a promise from scrollTo.
@@ -231,7 +237,7 @@ function Step({ profile, section }: { profile: Profile; section: string }) {
       </div>
       <Stepper
         label="Setup steps"
-        items={profile.sections.map((s, i) => ({
+        items={tabs.map((s, i) => ({
           key: s.key,
           label: SHORT[s.key] ?? s.label,
           done: i < index,
@@ -267,7 +273,8 @@ function Step({ profile, section }: { profile: Profile; section: string }) {
 }
 
 export function Onboarding() {
-  const { section = '' } = useParams()
+  const { section: raw = '' } = useParams()
+  const section = tabKey(raw)
   if (!SECTIONS[section]) return <Navigate to="/profile" replace />
   return <WithProfile>{(profile) => <Step profile={profile} section={section} />}</WithProfile>
 }

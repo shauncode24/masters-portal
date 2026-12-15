@@ -4,8 +4,8 @@ export function sectionOf(slot: string) {
   const other: Record<string, string> = {
     semester: 'bachelor',
     test: 'tests',
-    sop: 'letters',
-    lor: 'letters',
+    sop: 'sop',
+    lor: 'lor',
     passport: 'personal',
   }
   return other[kind] ?? kind

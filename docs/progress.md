@@ -21,7 +21,9 @@ Phase 2 (done):
 
 **Dashboard and sidebar redone a second time** from the owner's "Masterfile" screenshot (smaller type, serif headings, review queue, country switch in the top bar). Needs attention and Coming up use real profile data (flags, unconfirmed values, missing uploads, test and passport dates). Pipeline shows zeros until the university tracker exists.
 
-**Profile page restyled (Personal and 10th/12th only so far)** from the owner's third pair of screenshots, with the dashboard's header and full-width rules. The other profile tabs sit under the new header but keep their earlier card layout until the owner asks for them.
+**Profile page restyled (all tabs)** from the owner's screenshots, with the dashboard's header and full-width rules. B.Tech, Tests, APS, Experience, Projects, Preferences and Uploads follow the same row style. SOP and LOR are now separate tabs (frontend only; backend keeps one `letters` section, dashboard still counts 11 sections). Not verified: the real Docker stack and a real phone.
+
+**Demo user.** `api\.venv\Scripts\python scripts\demo_user.py` creates (or resets) a fully filled, invented profile through the running API: `demo.student@example.com` / `Demo-Pass-2027!`. Every section, test, role, project and upload slot is filled; semester 5 is printed wrongly on purpose to show the mismatch state. It refuses to run against anything but a local Supabase.
 
 Left out because they need backend work: City and Teaching language fields, linking a SOP or LOR to an application (phase 3).
 

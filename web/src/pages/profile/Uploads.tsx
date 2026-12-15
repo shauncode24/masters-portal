@@ -1,6 +1,5 @@
 import { Link } from 'react-router'
-import { PageHeader, Pill, Table } from '../../components/layout'
-import { buttonClass, Card } from '../../components/ui'
+import { headButton, PageHead, Pill, Table } from '../../components/layout'
 import type { Profile } from '../../lib/profile'
 import { sectionOf } from './slots'
 
@@ -32,20 +31,22 @@ export function Uploads({ profile }: { profile: Profile }) {
   })
 
   return (
-    <>
-      <PageHeader title="Upload overview">
-        <Link to="/profile" className={buttonClass('secondary')}>
+    <div className="space-y-5">
+      <PageHead
+        eyebrow="Your master record."
+        title="Upload overview"
+        note="What is in and what is missing."
+      >
+        <Link to="/profile" className={headButton('outline')}>
           My Profile
         </Link>
-      </PageHeader>
-      <Card title="What is in and what is missing">
-        <Table columns={['Group', 'File', 'State']} rows={rows} empty="Nothing to upload yet." />
-        {profile.documents.some((d) => d.slot === 'other') && (
-          <Link to="/profile/other" className={buttonClass('secondary')}>
-            Other files
-          </Link>
-        )}
-      </Card>
-    </>
+      </PageHead>
+      <Table columns={['Group', 'File', 'State']} rows={rows} empty="Nothing to upload yet." />
+      {profile.documents.some((d) => d.slot === 'other') && (
+        <Link to="/profile/other" className={headButton('outline')}>
+          Other files
+        </Link>
+      )}
+    </div>
   )
 }

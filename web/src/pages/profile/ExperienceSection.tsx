@@ -1,16 +1,28 @@
-// Work experience and projects, which share a shape.
-import { Plus } from 'lucide-react'
+// Work experience and projects, which share a shape: a list, with an editor under each entry.
+import { ExternalLink, GitBranch } from 'lucide-react'
 import { useState } from 'react'
 import { Documents } from '../../components/profile/Documents'
-import { Form, grid, TextArea, useDraft } from '../../components/form'
-import { Split } from '../../components/layout'
-import { Button, Card, Field } from '../../components/ui'
+import { Form, useDraft } from '../../components/form'
+import { AddButton, RowField, RowText } from '../../components/rows'
+import { Button } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import { asInput, text, useProfileChange, type Experience, type Profile } from '../../lib/profile'
 
 type Kind = Experience['kind']
 
-function Entry({
+const month = (iso: string | null | undefined) => {
+  if (!iso) return null
+  const [y, m] = iso.split('-').map(Number)
+  return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
+}
+
+const period = (item: Experience) => {
+  const from = month(item.start_date)
+  const to = month(item.end_date) ?? (from ? 'now' : null)
+  return [from, to].filter(Boolean).join(' – ') || 'No dates'
+}
+
+function Editor({
   profile,
   kind,
   item,
@@ -53,23 +65,24 @@ function Entry({
     ),
   )
   const field = (name: keyof typeof form.draft, label: string, props = {}) => (
-    <Field
+    <RowField
       label={label}
       value={form.draft[name]}
       onChange={(event) => form.set({ [name]: event.target.value })}
       {...props}
     />
   )
-  const area = (name: 'description' | 'outcomes' | 'links', label: string) => (
-    <TextArea
+  const area = (name: 'description' | 'outcomes' | 'links', label: string, hint?: string) => (
+    <RowText
       label={label}
+      hint={hint}
       value={form.draft[name]}
       onChange={(event) => form.set({ [name]: event.target.value })}
     />
   )
 
   return (
-    <Card title={item?.title ?? (kind === 'project' ? 'New project' : 'New experience')}>
+    <div className="space-y-3 rounded-lg border border-border bg-surface px-4 py-3">
       <Form
         draft={form}
         onSave={() =>
@@ -87,6 +100,7 @@ function Entry({
           <Button
             variant="secondary"
             busy={remove.isPending}
+            className="min-h-9! px-3 text-[13px]"
             onClick={() => {
               if (!item) return onDone?.()
               if (window.confirm(`Delete "${item.title}"? Its files move to "other".`))
@@ -97,119 +111,107 @@ function Entry({
           </Button>
         }
       >
-        <div className={grid}>
+        <div className="border-t border-border">
           {field('title', 'Title', { required: true })}
           {field('organisation', kind === 'project' ? 'Made for' : 'Organisation')}
           {field('role', 'Your role')}
           {field('start_date', 'From', { type: 'date' })}
           {field('end_date', 'To', { type: 'date' })}
+          {area('description', 'What you did')}
+          {area('outcomes', 'Outcomes')}
+          {area('links', 'Links', 'One per line, starting with https://')}
         </div>
-        {area('description', 'What you did')}
-        {area('outcomes', 'Outcomes')}
-        {area('links', 'Links (GitHub, portfolio), one per line, starting with https://')}
-        {item && item.links.length > 0 && (
-          <ul className="space-y-1 text-sm">
-            {item.links.map((link) => (
-              <li key={link}>
-                <a href={link} target="_blank" rel="noreferrer" className="break-all text-accent">
-                  {link}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
       </Form>
       {item && <Documents profile={profile} slot={`experience:${item.id}`} title="Attachments" />}
-    </Card>
-  )
-}
-
-function Projects({ profile, items }: { profile: Profile; items: Experience[] }) {
-  const [editing, setEditing] = useState<string | null>(null)
-
-  return (
-    <div className="@container space-y-6">
-      {items.length > 0 && (
-        <ul className="grid gap-6 @xl:grid-cols-2 @3xl:grid-cols-3">
-          {items.map((item) => (
-            <li key={item.id} className="grid">
-              <Card title={item.title}>
-                <p className="line-clamp-3 text-sm text-text-muted">
-                  {item.description || item.role || 'No description yet.'}
-                </p>
-                <div className="flex flex-wrap items-center gap-4 text-sm">
-                  {item.links.map((link) => (
-                    <a
-                      key={link}
-                      href={link}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex min-h-11 items-center font-medium text-accent"
-                    >
-                      {link.includes('github.com') ? 'GitHub' : new URL(link).hostname}
-                    </a>
-                  ))}
-                  <Button
-                    variant="secondary"
-                    aria-expanded={editing === item.id}
-                    aria-label={`Edit ${item.title}`}
-                    onClick={() => setEditing(editing === item.id ? null : item.id)}
-                  >
-                    Edit
-                  </Button>
-                </div>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      )}
-      {/* All stay mounted, so typing survives closing one. */}
-      {items.map((item) => (
-        <div key={item.id} hidden={editing !== item.id}>
-          <Entry profile={profile} kind="project" item={item} />
-        </div>
-      ))}
-      {editing === 'new' ? (
-        <Entry profile={profile} kind="project" onDone={() => setEditing(null)} />
-      ) : (
-        <Button className="w-full" onClick={() => setEditing('new')}>
-          <Plus aria-hidden className="size-4" />
-          Add project
-        </Button>
-      )}
     </div>
   )
 }
 
-export function ExperienceSection({ profile, kind }: { profile: Profile; kind: Kind }) {
-  const [adding, setAdding] = useState(false)
-  const items = profile.experiences.filter((e) => e.kind === kind)
+function Links({ links }: { links: string[] }) {
+  if (!links.length) return null
+  return (
+    <ul className="flex flex-wrap gap-x-5 gap-y-1 pt-1 text-[13px]">
+      {links.map((link) => {
+        const github = link.includes('github.com')
+        const Icon = github ? GitBranch : ExternalLink
+        let label = link
+        try {
+          label = github ? link.replace(/^https?:\/\//, '') : new URL(link).hostname
+        } catch {
+          // Shown as typed.
+        }
+        return (
+          <li key={link}>
+            <a
+              href={link}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 font-medium text-accent"
+            >
+              <Icon aria-hidden className="size-3.5" />
+              {label}
+            </a>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
 
-  if (kind === 'project') return <Projects profile={profile} items={items} />
+export function ExperienceSection({ profile, kind }: { profile: Profile; kind: Kind }) {
+  const [editing, setEditing] = useState<string | null>(null)
+  const items = profile.experiences.filter((e) => e.kind === kind)
+  const project = kind === 'project'
 
   return (
-    <Split
-      aside={
-        <Card title="Add experience">
-          <p className="text-sm text-text-muted">
-            Add the role first, then attach a certificate to it (optional).
-          </p>
-          <Button disabled={adding} onClick={() => setAdding(true)}>
-            <Plus aria-hidden className="size-4" />
-            Add role
-          </Button>
-        </Card>
-      }
-    >
-      {adding && <Entry profile={profile} kind={kind} onDone={() => setAdding(false)} />}
-      {items.map((item) => (
-        <Entry key={item.id} profile={profile} kind={kind} item={item} />
-      ))}
-      {!adding && !items.length && (
-        <Card>
-          <p className="text-sm text-text-muted">No experience added yet.</p>
-        </Card>
+    <div className="space-y-3">
+      {!items.length && editing !== 'new' && (
+        <p className="border-t border-border pt-3 text-[13px] text-text-muted">
+          {project ? 'No projects added yet.' : 'No experience added yet.'}
+        </p>
       )}
-    </Split>
+      <ul className={items.length ? 'border-t border-border' : ''}>
+        {items.map((item) => (
+          <li key={item.id} className="border-b border-border py-3">
+            <div className="grid gap-1 sm:grid-cols-[12rem_minmax(0,1fr)_auto] sm:gap-6">
+              <p className="text-[13px] text-text-muted">{period(item)}</p>
+              <div className="min-w-0 space-y-1">
+                <h2 className="text-base font-medium">
+                  {item.title}{' '}
+                  {(item.organisation || item.role) && (
+                    <span className="text-[13px] font-normal text-text-muted">
+                      {[item.organisation, item.role].filter(Boolean).join(' · ')}
+                    </span>
+                  )}
+                </h2>
+                {item.description && <p className="text-[13px]">{item.description}</p>}
+                {item.outcomes && <p className="text-[13px] text-text-muted">{item.outcomes}</p>}
+                <Links links={item.links} />
+              </div>
+              <button
+                type="button"
+                aria-expanded={editing === item.id}
+                aria-label={`Edit ${item.title}`}
+                onClick={() => setEditing(editing === item.id ? null : item.id)}
+                className="inline-flex min-h-9 items-center self-start rounded-md px-2 text-[13px] font-medium text-text-muted hover:text-text"
+              >
+                {editing === item.id ? 'Close' : 'Edit'}
+              </button>
+            </div>
+            {/* Stays mounted, so typing survives closing it. */}
+            <div hidden={editing !== item.id} className="pt-3">
+              <Editor profile={profile} kind={kind} item={item} />
+            </div>
+          </li>
+        ))}
+      </ul>
+      {editing === 'new' ? (
+        <Editor profile={profile} kind={kind} onDone={() => setEditing(null)} />
+      ) : (
+        <AddButton onClick={() => setEditing('new')}>
+          {project ? 'Add project' : 'Add role'}
+        </AddButton>
+      )}
+    </div>
   )
 }

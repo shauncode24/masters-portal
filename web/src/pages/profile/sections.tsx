@@ -22,7 +22,8 @@ export const SECTIONS: Record<string, (profile: Profile) => ReactNode> = {
   syllabus: (profile) => <SyllabusSection profile={profile} />,
   tests: (profile) => <TestsSection profile={profile} />,
   aps: (profile) => <ApsSection profile={profile} />,
-  letters: (profile) => <LettersSection profile={profile} />,
+  sop: (profile) => <LettersSection key="sop" profile={profile} kind="sop" />,
+  lor: (profile) => <LettersSection key="lor" profile={profile} kind="lor" />,
   experience: (profile) => (
     <ExperienceSection key="experience" profile={profile} kind="experience" />
   ),
@@ -31,3 +32,19 @@ export const SECTIONS: Record<string, (profile: Profile) => ReactNode> = {
   // Not a step of the guided setup; linked from the overview when it has something.
   other: (profile) => <OtherFilesSection profile={profile} />,
 }
+
+/** The API has one "SOP and LOR" section; the app shows a tab for each. */
+export function profileTabs(profile: Profile): Profile['sections'] {
+  const has = (slot: string) => profile.documents.some((d) => d.slot === slot && !d.superseded)
+  return profile.sections.flatMap((section) =>
+    section.key === 'letters'
+      ? [
+          { key: 'sop', label: 'Statement of purpose', status: has('sop') ? 'complete' : 'empty' },
+          { key: 'lor', label: 'Recommendation letters', status: has('lor') ? 'complete' : 'empty' },
+        ]
+      : [section],
+  ) as Profile['sections']
+}
+
+/** Old links and saved setup steps still say "letters". */
+export const tabKey = (key: string) => (key === 'letters' ? 'sop' : key)

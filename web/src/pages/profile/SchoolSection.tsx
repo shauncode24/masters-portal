@@ -1,11 +1,11 @@
 // The 10th and 12th standard: the result first, then details, subjects and the file.
-import { Eye, FileText, Plus } from 'lucide-react'
+import { Eye, FileText } from 'lucide-react'
 import { Documents } from '../../components/profile/Documents'
 import { Flags, Source } from '../../components/profile/Source'
 import { useViewer } from '../../components/profile/viewerContext'
 import { Form, RemoveButton, useDraft } from '../../components/form'
 import { Pill } from '../../components/layout'
-import { RowField, Segmented, SubHead } from '../../components/rows'
+import { AddButton, Cell, RowField, Segmented, SubHead } from '../../components/rows'
 import { api, call } from '../../lib/api'
 import {
   asInput,
@@ -36,40 +36,6 @@ const blank: Row = {
   maximum: '100',
   grade: '',
   counts: true,
-}
-
-/** A value inside the subject table. */
-const cell =
-  'min-h-9 w-full rounded-md border border-border-strong bg-surface px-2.5 text-base text-text ' +
-  'hover:border-text-muted focus:border-accent'
-
-function Cell({
-  label,
-  value,
-  onChange,
-  align,
-  ...props
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  align?: boolean
-  required?: boolean
-  inputMode?: 'decimal'
-  pattern?: string
-}) {
-  return (
-    <label className="block min-w-0">
-      <span className="text-xs text-text-muted @xl:sr-only">{label}</span>
-      <input
-        aria-label={label}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={`${cell} ${align ? '@xl:text-right' : ''}`}
-        {...props}
-      />
-    </label>
-  )
 }
 
 export function SchoolSection({ profile, level }: { profile: Profile; level: Level }) {
@@ -142,9 +108,6 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
         <section className="space-y-2">
           <div className="flex flex-wrap items-start justify-between gap-6">
             <div className="space-y-2">
-              <p className="text-sm text-text-muted">
-                {[title, draft.board, draft.end_year].filter(Boolean).join(' · ')}
-              </p>
               <p className="flex flex-wrap items-baseline gap-3">
                 <span className="font-serif text-5xl leading-none tabular-nums">
                   {computed ? `${twoPlaces(computed)}%` : '—'}
@@ -291,14 +254,7 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
                 </li>
               ))}
             </ul>
-            <button
-              type="button"
-              onClick={() => form.set({ subjects: [...rows, blank] })}
-              className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-md px-1 text-sm font-medium text-text-muted hover:text-text"
-            >
-              <Plus aria-hidden className="size-4" />
-              Add subject
-            </button>
+            <AddButton onClick={() => form.set({ subjects: [...rows, blank] })}>Add subject</AddButton>
           </div>
           <Source profile={profile} type="education" id={record?.id} pending />
         </section>

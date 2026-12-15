@@ -1,12 +1,14 @@
-// The bachelor's degree: details, grading scale and one marksheet per semester.
-import { Plus } from 'lucide-react'
-import { useState } from 'react'
+// The bachelor's degree: the CGPA, the grade scale, one row per semester (opening into its
+// marksheet and courses), then the degree details.
+import { ChevronDown } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Documents } from '../../components/profile/Documents'
-import { Figure, Flags, Source } from '../../components/profile/Source'
-import { Form, grid, RemoveButton, Select, useDraft } from '../../components/form'
-import { Pill, Progress, Row as Line, Rows, Table } from '../../components/layout'
-import { Button, Card, Field, Notice } from '../../components/ui'
+import { Flags, Source } from '../../components/profile/Source'
+import { Form, RemoveButton, useDraft } from '../../components/form'
+import { Pill } from '../../components/layout'
+import { AddButton, Cell, RowField, RowSelect, SubHead } from '../../components/rows'
+import { Button, Notice } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import {
   asInput,
@@ -39,27 +41,26 @@ function Degree({ profile }: { profile: Profile }) {
     ),
   )
   const field = (name: keyof typeof form.draft, label: string, props = {}) => (
-    <div>
-      <Field
-        label={label}
-        value={form.draft[name]}
-        onChange={(event) => form.set({ [name]: event.target.value })}
-        {...props}
-      />
-      <Source profile={profile} type="education" id={record?.id} field={name} />
-    </div>
+    <RowField
+      label={label}
+      value={form.draft[name]}
+      onChange={(event) => form.set({ [name]: event.target.value })}
+      hint={<Source profile={profile} type="education" id={record?.id} field={name} />}
+      {...props}
+    />
   )
 
   return (
-    <Card title="Degree details">
-      <Form
-        draft={form}
-        onSave={() => save.mutate(undefined, { onSuccess: form.accept })}
-        saving={save.isPending}
-        saved={save.isSuccess}
-        error={save.error}
-      >
-        <div className={grid}>
+    <Form
+      draft={form}
+      onSave={() => save.mutate(undefined, { onSuccess: form.accept })}
+      saving={save.isPending}
+      saved={save.isSuccess}
+      error={save.error}
+    >
+      <section className="space-y-2">
+        <SubHead title="Degree details" />
+        <div className="border-t border-border">
           {field('institution', 'College')}
           {field('board', 'University')}
           {field('stream', 'Branch')}
@@ -69,8 +70,8 @@ function Degree({ profile }: { profile: Profile }) {
             inputMode: 'numeric',
             pattern: '[0-9]+',
           })}
-          <Select
-            label="Your university calls a semester average"
+          <RowSelect
+            label="Semester average is called"
             value={form.draft.gpa_label}
             onChange={(event) =>
               form.set({ gpa_label: event.target.value as typeof form.draft.gpa_label })
@@ -79,16 +80,16 @@ function Degree({ profile }: { profile: Profile }) {
             {['SGPA', 'SGPI', 'CGPA'].map((label) => (
               <option key={label}>{label}</option>
             ))}
-          </Select>
+          </RowSelect>
           {field('printed_cgpa', 'Overall CGPA printed by the university', number)}
         </div>
         <Source profile={profile} type="education" id={record?.id} pending />
-      </Form>
-    </Card>
+      </section>
+    </Form>
   )
 }
 
-function GradingScale({ profile }: { profile: Profile }) {
+function GradingScale({ profile, shown }: { profile: Profile; shown: boolean }) {
   const form = useDraft({
     entries: profile.grading_scale.map((e) => ({ grade: e.grade, points: e.points })),
   })
@@ -100,11 +101,8 @@ function GradingScale({ profile }: { profile: Profile }) {
     form.set({ entries: rows.map((row, i) => (i === index ? { ...row, ...patch } : row)) })
 
   return (
-    <Card title="Grading scale">
-      <p className="text-sm text-text-muted">
-        The points your university gives each grade. Needed unless the marksheet prints points per
-        course. Nothing is assumed.
-      </p>
+    // Hidden rather than removed, so typing survives closing it.
+    <div hidden={!shown}>
       <Form
         draft={form}
         onSave={() => save.mutate(undefined, { onSuccess: form.accept })}
@@ -113,38 +111,42 @@ function GradingScale({ profile }: { profile: Profile }) {
         error={save.error}
         label="Save scale"
       >
-        <ul className="space-y-2">
-          {rows.map((row, index) => (
-            <li key={index} className="flex items-end gap-2">
-              <Field
-                label="Grade"
-                required
-                value={row.grade}
-                onChange={(event) => change(index, { grade: event.target.value })}
-              />
-              <Field
-                label="Points"
-                required
-                {...number}
-                value={row.points}
-                onChange={(event) => change(index, { points: event.target.value })}
-              />
-              <RemoveButton
-                label={`Remove grade ${row.grade}`}
-                onClick={() => form.set({ entries: rows.filter((_, i) => i !== index) })}
-              />
-            </li>
-          ))}
-        </ul>
-        <Button
-          variant="secondary"
-          onClick={() => form.set({ entries: [...rows, { grade: '', points: '' }] })}
-        >
-          <Plus aria-hidden className="size-4" />
-          Add grade
-        </Button>
+        <div className="space-y-2 rounded-lg border border-border bg-surface px-4 py-3">
+          <p className="text-[13px] text-text-muted">
+            The points your university gives each grade. Needed unless the marksheet prints points
+            per course. Nothing is assumed.
+          </p>
+          <ul className="space-y-1.5">
+            {rows.map((row, index) => (
+              <li key={index} className="grid max-w-md grid-cols-[1fr_1fr_auto] items-end gap-2">
+                <Cell
+                  labelled
+                  label="Grade"
+                  required
+                  value={row.grade}
+                  onChange={(grade) => change(index, { grade })}
+                />
+                <Cell
+                  labelled
+                  label="Points"
+                  required
+                  {...number}
+                  value={row.points}
+                  onChange={(points) => change(index, { points })}
+                />
+                <RemoveButton
+                  label={`Remove grade ${row.grade}`}
+                  onClick={() => form.set({ entries: rows.filter((_, i) => i !== index) })}
+                />
+              </li>
+            ))}
+          </ul>
+          <AddButton onClick={() => form.set({ entries: [...rows, { grade: '', points: '' }] })}>
+            Add grade
+          </AddButton>
+        </div>
       </Form>
-    </Card>
+    </div>
   )
 }
 
@@ -169,18 +171,20 @@ const blank: Row = {
   grade_points: '',
 }
 
-function SemesterCard({
+const courseColumns =
+  '@3xl:grid-cols-[minmax(0,1fr)_5rem_4.5rem_4.5rem_5rem_5rem_5rem_6.5rem_2.5rem] @3xl:items-center'
+
+/** The marksheet, courses and printed figure of one semester. */
+function SemesterEditor({
   profile,
   number: semesterNumber,
   semester,
   label,
-  open,
 }: {
   profile: Profile
   number: number
   semester: Semester | undefined
   label: string
-  open: boolean
 }) {
   const form = useDraft({
     printed_gpa: text(semester?.printed_gpa),
@@ -208,93 +212,122 @@ function SemesterCard({
   const change = (index: number, patch: Partial<Row>) =>
     form.set({ courses: rows.map((row, i) => (i === index ? { ...row, ...patch } : row)) })
 
-  const column = (index: number, name: keyof Row, title: string, props = {}) => (
-    <Field
+  const cell = (index: number, name: keyof Row, title: string, props = {}) => (
+    <Cell
+      wide="3xl"
       label={title}
       value={rows[index][name] ?? ''}
-      onChange={(event) => change(index, { [name]: event.target.value })}
+      onChange={(value) => change(index, { [name]: value })}
       {...props}
     />
   )
 
   return (
-    // Hidden rather than removed, so typing survives closing it.
-    <div hidden={!open}>
-      <Card title={`Semester ${semesterNumber}`}>
-        <Documents
-          profile={profile}
-          slot={`semester:${semesterNumber}`}
-          title={`Semester ${semesterNumber} marksheet`}
-        />
-        <Form
-          draft={form}
-          onSave={() => save.mutate(undefined, { onSuccess: form.accept })}
-          saving={save.isPending}
-          saved={save.isSuccess}
-          error={save.error}
-          label={`Save semester ${semesterNumber}`}
-          actions={
-            semester && (
-              <Button
-                variant="secondary"
-                busy={remove.isPending}
-                onClick={() =>
-                  window.confirm(
-                    `Delete semester ${semesterNumber} and its courses? Uploaded files stay.`,
-                  ) && remove.mutate(undefined, { onSuccess: form.accept })
-                }
-              >
-                Delete semester
-              </Button>
-            )
-          }
-        >
-          <ul className="space-y-3">
+    <div className="space-y-3 rounded-lg border border-border bg-surface px-4 py-3">
+      <Documents
+        profile={profile}
+        slot={`semester:${semesterNumber}`}
+        title={`Semester ${semesterNumber} marksheet`}
+      />
+      <Form
+        draft={form}
+        onSave={() => save.mutate(undefined, { onSuccess: form.accept })}
+        saving={save.isPending}
+        saved={save.isSuccess}
+        error={save.error}
+        label={`Save semester ${semesterNumber}`}
+        actions={
+          semester && (
+            <Button
+              variant="secondary"
+              busy={remove.isPending}
+              className="min-h-9! px-3 text-[13px]"
+              onClick={() =>
+                window.confirm(
+                  `Delete semester ${semesterNumber} and its courses? Uploaded files stay.`,
+                ) && remove.mutate(undefined, { onSuccess: form.accept })
+              }
+            >
+              Delete semester
+            </Button>
+          )
+        }
+      >
+        <div className="@container">
+          <div
+            aria-hidden
+            className={`hidden gap-2 border-y border-border px-1 py-2 text-xs text-text-muted @3xl:grid ${courseColumns}`}
+          >
+            {['Course', 'Code', 'Credits', 'Grade', 'Points', 'Marks', 'Out of', 'Source'].map(
+              (name, index) => (
+                <span key={name} className={index >= 2 && index !== 3 && index !== 7 ? 'text-right' : ''}>
+                  {name}
+                </span>
+              ),
+            )}
+          </div>
+          <ul>
             {rows.map((row, index) => (
-              <li key={row.id ?? index} className="space-y-2 rounded-lg border border-border p-3">
-                <div className="flex items-end gap-2">
-                  <div className="min-w-0 flex-1">
-                    {column(index, 'name', 'Course', { required: true })}
-                  </div>
+              <li
+                key={row.id ?? index}
+                className={`grid grid-cols-3 gap-2 border-b border-border py-3 @3xl:px-1 @3xl:py-1 ${courseColumns}`}
+              >
+                <div className="col-span-3 min-w-0 @3xl:col-span-1">
+                  {cell(index, 'name', 'Course', { required: true })}
+                </div>
+                {cell(index, 'code', 'Code')}
+                {cell(index, 'credits', 'Credits', { align: true, ...number })}
+                {cell(index, 'grade', 'Grade')}
+                {cell(index, 'grade_points', 'Grade points', { align: true, ...number })}
+                {cell(index, 'marks', 'Marks', { align: true, ...number })}
+                {cell(index, 'maximum', 'Out of', { align: true, ...number })}
+                <div className="col-span-2 min-w-0 self-center @3xl:col-span-1">
+                  <Source profile={profile} type="course" id={row.id} compact />
+                </div>
+                <div className="justify-self-end">
                   <RemoveButton
                     label={`Remove ${row.name || 'course'}`}
                     onClick={() => form.set({ courses: rows.filter((_, i) => i !== index) })}
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {column(index, 'code', 'Code')}
-                  {column(index, 'credits', 'Credits', number)}
-                  {column(index, 'grade', 'Grade')}
-                  {column(index, 'grade_points', 'Grade points', number)}
-                  {column(index, 'marks', 'Marks', number)}
-                  {column(index, 'maximum', 'Out of', number)}
-                </div>
-                <Source profile={profile} type="course" id={row.id} />
               </li>
             ))}
           </ul>
-          <Button variant="secondary" onClick={() => form.set({ courses: [...rows, blank] })}>
-            <Plus aria-hidden className="size-4" />
-            Add course
-          </Button>
-          <div className="max-w-xs">
-            <Field
-              label={`${label} printed on the marksheet`}
-              {...number}
-              value={form.draft.printed_gpa}
-              onChange={(event) => form.set({ printed_gpa: event.target.value })}
-            />
-            <Source profile={profile} type="semester" id={semester?.id} />
-          </div>
-        </Form>
-        {semester && (
-          <div className="space-y-2 rounded-lg border border-border p-3">
-            <Figure label={`Computed ${label}`} value={twoPlaces(semester.gpa.value)} />
-            <Flags calc={semester.gpa} />
-          </div>
-        )}
-        {remove.error && <Notice tone="danger">{remove.error.message}</Notice>}
-      </Card>
+          <AddButton onClick={() => form.set({ courses: [...rows, blank] })}>Add course</AddButton>
+        </div>
+        <div className="border-t border-border">
+          <RowField
+            label={`${label} printed on the marksheet`}
+            {...number}
+            value={form.draft.printed_gpa}
+            onChange={(event) => form.set({ printed_gpa: event.target.value })}
+            hint={<Source profile={profile} type="semester" id={semester?.id} />}
+          />
+        </div>
+        {semester && <Flags calc={semester.gpa} />}
+      </Form>
+      {remove.error && <Notice tone="danger">{remove.error.message}</Notice>}
+    </div>
+  )
+}
+
+const columns =
+  '@xl:grid-cols-[5.5rem_minmax(0,1fr)_4.5rem_4.5rem_4.5rem_9.5rem_2.5rem] @xl:items-center'
+
+function statusOf(semester: Semester | undefined): { label: string; tone: 'success' | 'warning' | 'neutral' } {
+  const codes = semester?.gpa.flags.map((f) => f.code) ?? []
+  if (codes.includes('gpa_mismatch')) return { label: 'Mismatch', tone: 'warning' }
+  if (codes.includes('credits_missing')) return { label: 'Credits missing', tone: 'warning' }
+  if (codes.includes('grade_points_missing')) return { label: 'Points missing', tone: 'warning' }
+  if (semester?.printed_gpa && semester.gpa.value) return { label: 'Matches', tone: 'success' }
+  return { label: 'Not checked', tone: 'neutral' }
+}
+
+function Col({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 text-sm">
+      <span className="text-xs text-text-muted @xl:hidden">{label} </span>
+      {children}
     </div>
   )
 }
@@ -303,107 +336,195 @@ export function BachelorSection({ profile }: { profile: Profile }) {
   const record = profile.educations.find((e) => e.level === 'bachelor')
   const [extra, setExtra] = useState(0)
   const [selected, setSelected] = useState<number | null>(null)
+  const [scaleShown, setScaleShown] = useState(false)
   const filed = profile.documents
-    .filter((d) => d.slot.startsWith('semester:'))
-    .map((d) => Number(d.slot.split(':')[1]))
+    .filter((d) => d.slot.startsWith('semester:') && !d.superseded)
+    .map((d) => ({ n: Number(d.slot.split(':')[1]), name: d.filename }))
   const count = Math.min(
     16,
-    Math.max(record?.total_semesters ?? 0, extra, ...filed, ...profile.semesters.map((s) => s.number)),
+    Math.max(
+      record?.total_semesters ?? 0,
+      extra,
+      ...filed.map((f) => f.n),
+      ...profile.semesters.map((s) => s.number),
+    ),
   )
   const label = record?.gpa_label ?? 'SGPA'
   const numbers = Array.from({ length: count }, (_, i) => i + 1)
-  const scale = Math.max(0, ...profile.grading_scale.map((e) => Number(e.points)))
   const cgpa = twoPlaces(profile.cgpa.value)
-  const syllabus = profile.documents.some((d) => d.slot === 'syllabus' && !d.superseded)
+  const printed = twoPlaces(record?.printed_cgpa)
+  const syllabus = profile.documents.filter((d) => d.slot === 'syllabus' && !d.superseded).length
 
   return (
-    <div className="space-y-6">
-      <div className="grid items-start gap-6 md:grid-cols-2">
-        <Card title="Overall CGPA">
-          <p className="text-4xl font-bold tabular-nums">{cgpa ?? '—'}</p>
-          <p className="text-sm text-text-muted">
-            {profile.cgpa.credits
-              ? `Weighted by ${profile.cgpa.credits} credits`
-              : 'Weighted by credits'}
+    <div className="space-y-5">
+      <section className="space-y-2">
+        <div className="flex flex-wrap items-start justify-between gap-6">
+          <div className="space-y-2">
+            <p className="flex flex-wrap items-baseline gap-3">
+              <span className="font-serif text-5xl leading-none tabular-nums">{cgpa ?? '—'}</span>
+              <span className="text-sm text-text-muted">
+                {cgpa ? 'CGPA, computed' : 'CGPA not available yet'}
+              </span>
+            </p>
+            <p className="flex flex-wrap items-center gap-3 text-sm">
+              <span>
+                <span className="text-text-muted">Printed on transcript </span>
+                <span className="font-medium tabular-nums">{printed ?? 'not entered'}</span>
+              </span>
+              {printed && cgpa && (
+                <Pill tone={printed === cgpa ? 'success' : 'warning'}>
+                  {printed === cgpa ? 'Matches' : 'Differs'}
+                </Pill>
+              )}
+            </p>
+          </div>
+          <p className="max-w-xs text-xs text-text-muted">
+            Σ(grade points × credits) ÷ total credits
+            {profile.cgpa.credits ? `, over ${profile.cgpa.credits} credits` : ''}. A semester with
+            missing credits is left out until they are added.
           </p>
-          <Progress value={cgpa ? (Number(cgpa) / (scale || 10)) * 100 : 0} />
-          <Flags calc={profile.cgpa} />
-        </Card>
-        <Card title="College">
-          <Rows>
-            <Line label={record?.institution || 'College not entered'}>
-              <span>{record?.stream}</span>
-            </Line>
-            <Line label="Graduation">
-              <span>{record?.end_year ?? 'Not entered'}</span>
-            </Line>
-            <Line label="Scale">
-              <span>{scale ? `${scale} point` : 'Not set'}</span>
-            </Line>
-          </Rows>
-        </Card>
-      </div>
+        </div>
+        <Flags calc={profile.cgpa} />
+      </section>
 
-      <Card title="Semesters">
-        <Table
-          columns={['Semester', label, 'Marksheet', 'Syllabus']}
-          empty="Enter the number of semesters below, or add one."
-          rows={numbers.map((n) => ({
-            key: String(n),
-            cells: [
-              <button
-                type="button"
-                aria-expanded={selected === n}
-                onClick={() => setSelected(selected === n ? null : n)}
-                className="min-h-11 font-medium text-accent"
-              >
-                Semester {n}
-              </button>,
-              <span className="tabular-nums">
-                {twoPlaces(profile.semesters.find((s) => s.number === n)?.gpa.value) ?? '—'}
-              </span>,
-              filed.includes(n) ? (
-                <Pill tone="success">Uploaded</Pill>
-              ) : (
-                <Pill tone="danger">Missing</Pill>
-              ),
-              syllabus ? (
-                <Link to="/profile/syllabus" className="inline-flex min-h-11 items-center text-accent">
-                  View
-                </Link>
-              ) : (
-                <Pill tone="danger">Missing</Pill>
-              ),
-            ],
-          }))}
-        />
+      <section className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-2">
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <span className="text-text-muted">Grade scale</span>
+            {profile.grading_scale.length ? (
+              profile.grading_scale.map((entry) => (
+                <span key={entry.grade}>
+                  <span className="font-medium">{entry.grade}</span>{' '}
+                  <span className="text-text-muted">{entry.points}</span>
+                </span>
+              ))
+            ) : (
+              <span className="text-text-muted">Not set. Nothing is assumed.</span>
+            )}
+          </p>
+          <button
+            type="button"
+            aria-expanded={scaleShown}
+            onClick={() => setScaleShown(!scaleShown)}
+            className="min-h-9 rounded-md px-2 text-[13px] font-medium text-accent"
+          >
+            {scaleShown ? 'Close' : 'Edit scale'}
+          </button>
+        </div>
+        <GradingScale profile={profile} shown={scaleShown} />
+      </section>
+
+      <section className="@container space-y-2">
+        <SubHead title="Semesters" />
+        <div
+          aria-hidden
+          className={`hidden gap-2 border-y border-border px-1 py-2 text-xs text-text-muted @xl:grid ${columns}`}
+        >
+          {['Semester', 'Marksheet', 'Credits', 'Printed', 'Computed', 'Status', ''].map(
+            (name, index) => (
+              <span key={index} className={index >= 2 && index <= 4 ? 'text-right' : ''}>
+                {name}
+              </span>
+            ),
+          )}
+        </div>
+        {!numbers.length && (
+          <p className="text-[13px] text-text-muted">
+            Enter the number of semesters below, or add one.
+          </p>
+        )}
+        <ul>
+          {numbers.map((n) => {
+            const semester = profile.semesters.find((s) => s.number === n)
+            const file = filed.find((f) => f.n === n)
+            const status = statusOf(semester)
+            return (
+              <li key={n} className="border-b border-border">
+                <div className={`grid grid-cols-2 gap-2 px-1 py-2 @xl:py-1.5 ${columns}`}>
+                  <button
+                    type="button"
+                    aria-expanded={selected === n}
+                    onClick={() => setSelected(selected === n ? null : n)}
+                    className="min-h-9 text-left text-sm font-medium"
+                  >
+                    Semester {n}
+                  </button>
+                  <Col label="Marksheet">
+                    {file ? (
+                      <span className="break-all">{file.name}</span>
+                    ) : (
+                      <Pill tone="danger">Missing</Pill>
+                    )}
+                  </Col>
+                  <Col label="Credits">
+                    <span className="tabular-nums @xl:block @xl:text-right">
+                      {semester?.gpa.credits ?? '—'}
+                    </span>
+                  </Col>
+                  <Col label="Printed">
+                    <span className="tabular-nums @xl:block @xl:text-right">
+                      {twoPlaces(semester?.printed_gpa) ?? '—'}
+                    </span>
+                  </Col>
+                  <Col label="Computed">
+                    <span className="tabular-nums @xl:block @xl:text-right">
+                      {twoPlaces(semester?.gpa.value) ?? '—'}
+                    </span>
+                  </Col>
+                  <Col label="Status">
+                    <Pill tone={status.tone}>{status.label}</Pill>
+                  </Col>
+                  <button
+                    type="button"
+                    aria-expanded={selected === n}
+                    aria-label={`Open semester ${n}`}
+                    onClick={() => setSelected(selected === n ? null : n)}
+                    className="inline-flex size-9 items-center justify-center justify-self-end rounded-lg text-text-muted hover:bg-surface-muted"
+                  >
+                    <ChevronDown
+                      aria-hidden
+                      className={`size-4 transition-transform ${selected === n ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+                </div>
+                {/* Hidden rather than removed, so typing survives closing it. */}
+                <div hidden={selected !== n} className="pb-3">
+                  <SemesterEditor profile={profile} number={n} semester={semester} label={label} />
+                </div>
+              </li>
+            )
+          })}
+        </ul>
         {count < 16 && (
-          <Button
-            variant="secondary"
+          <AddButton
             onClick={() => {
               setExtra(count + 1)
               setSelected(count + 1)
             }}
           >
-            <Plus aria-hidden className="size-4" />
             Add semester {count + 1}
-          </Button>
+          </AddButton>
         )}
-      </Card>
-
-      {numbers.map((semesterNumber) => (
-        <SemesterCard
-          key={semesterNumber}
-          open={selected === semesterNumber}
-          profile={profile}
-          number={semesterNumber}
-          semester={profile.semesters.find((s) => s.number === semesterNumber)}
-          label={label}
-        />
-      ))}
+        <p className="text-xs text-text-muted">
+          {syllabus ? (
+            <>
+              Syllabus: {syllabus} {syllabus === 1 ? 'file' : 'files'} stored.{' '}
+              <Link to="/profile/syllabus" className="font-medium text-accent">
+                Open syllabus
+              </Link>
+            </>
+          ) : (
+            <>
+              No syllabus yet.{' '}
+              <Link to="/profile/syllabus" className="font-medium text-accent">
+                Add it
+              </Link>
+            </>
+          )}
+        </p>
+      </section>
 
       <Degree profile={profile} />
-      <GradingScale profile={profile} />
     </div>
   )
 }

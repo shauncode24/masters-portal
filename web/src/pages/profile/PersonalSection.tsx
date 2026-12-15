@@ -33,7 +33,7 @@ export function PersonalSection({ profile }: { profile: Profile }) {
       error={save.error}
     >
       <div className="space-y-5">
-        <section className="border-t border-border">
+        <section>
           {field('legal_name', 'Legal name', 'text', 'As in your passport')}
           {field('preferred_name', 'Preferred name')}
           {field('date_of_birth', 'Date of birth', 'date', 'Stored encrypted')}
