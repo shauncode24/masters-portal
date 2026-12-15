@@ -207,7 +207,10 @@ export function RowField({
   hint,
   onBlur,
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode }) {
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label: string
+  hint?: ReactNode
+}) {
   const id = useId()
   const field = useEditable(hasText(props.value))
   const date = props.type === 'date' && hasText(props.value)
@@ -238,7 +241,10 @@ export function RowText({
   hint,
   onBlur,
   ...props
-}: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: ReactNode }) {
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  label: string
+  hint?: ReactNode
+}) {
   const id = useId()
   const field = useEditable(hasText(props.value))
   return (
@@ -323,7 +329,10 @@ export function RowSelect({
   children,
   onBlur,
   ...props
-}: SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: ReactNode }) {
+}: SelectHTMLAttributes<HTMLSelectElement> & {
+  label: string
+  hint?: ReactNode
+}) {
   const id = useId()
   // The text of the chosen option, or nothing when none is chosen (the empty choice).
   let chosen = ''
@@ -446,5 +455,56 @@ export function Cell({
         {...props}
       />
     </label>
+  )
+}
+
+/**
+ * A table value that reads as plain text once it has one, and turns into a box on click.
+ * Empty values stay boxed so there is somewhere to type.
+ */
+export function QuietCell({
+  label,
+  value,
+  onChange,
+  align,
+  muted,
+  ...props
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  align?: boolean
+  muted?: boolean
+  required?: boolean
+  inputMode?: 'decimal' | 'numeric'
+  pattern?: string
+  type?: string
+}) {
+  const [editing, setEditing] = useState(false)
+  if (value.trim() === '' || editing) {
+    return (
+      <input
+        aria-label={label}
+        placeholder={label}
+        autoFocus={editing}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onBlur={() => setEditing(false)}
+        className={`${cellControl} placeholder:text-text-muted/60 ${align ? 'text-right' : ''}`}
+        {...props}
+      />
+    )
+  }
+  return (
+    <button
+      type="button"
+      aria-label={`Edit ${label}: ${value}`}
+      onClick={() => setEditing(true)}
+      className={`min-h-9 w-full min-w-0 break-words rounded-md px-2.5 py-1.5 text-sm hover:bg-surface-muted ${
+        align ? 'text-right tabular-nums' : 'text-left'
+      } ${muted ? 'text-text-muted' : 'text-text'}`}
+    >
+      {value}
+    </button>
   )
 }

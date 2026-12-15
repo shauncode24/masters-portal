@@ -1,11 +1,11 @@
 // The 10th and 12th standard: the result first, then details, subjects and the file.
-import { Eye, FileText } from 'lucide-react'
+import { Eye, FileText, TriangleAlert } from 'lucide-react'
 import { FillPanel } from '../../components/profile/Documents'
-import { Flags, Source } from '../../components/profile/Source'
+import { Flags } from '../../components/profile/Source'
 import { useViewer } from '../../components/profile/viewerContext'
 import { Form, RemoveButton, useDraft } from '../../components/form'
 import { Progress } from '../../components/layout'
-import { AddButton, Cell, Panel, RowField, Segmented, StatTile } from '../../components/rows'
+import { AddButton, Panel, QuietCell, RowField, Segmented, StatTile } from '../../components/rows'
 import { api, call } from '../../lib/api'
 import {
   asInput,
@@ -80,7 +80,7 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
     })
 
   const field = (
-    name: 'board' | 'institution' | 'stream' | 'end_year' | 'printed_percentage',
+    name: 'board' | 'institution' | 'stream' | 'end_year',
     label: string,
     props = {},
   ) => (
@@ -88,14 +88,36 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
       label={label}
       value={draft[name]}
       onChange={(event) => form.set({ [name]: event.target.value })}
-      hint={<Source profile={profile} type="education" id={record?.id} field={name} />}
       {...props}
     />
   )
 
   // Columns of the subject table once the card is wide enough; stacked below that.
-  const columns =
-    '@xl:grid-cols-[3.5rem_minmax(0,1fr)_5.5rem_5.5rem_5rem_7rem_2.75rem] @xl:items-center'
+  // The Counted column only matters when some subjects are left out.
+  const counted = draft.percentage_rule !== 'all'
+  const columns = counted
+    ? '@xl:grid-cols-[3.5rem_minmax(0,1fr)_5.5rem_5.5rem_5rem_4.5rem] @xl:items-center'
+    : '@xl:grid-cols-[minmax(0,1fr)_5.5rem_5.5rem_5rem_4.5rem] @xl:items-center'
+  const flagged = (id: string | undefined) =>
+    Boolean(
+      id &&
+        profile.provenance.some(
+          (p) => p.record_type === 'subject' && p.record_id === id && !p.valid,
+        ),
+    )
+  const cell = (
+    index: number,
+    name: 'name' | 'marks' | 'maximum' | 'grade',
+    label: string,
+    props = {},
+  ) => (
+    <QuietCell
+      label={label}
+      value={rows[index][name]}
+      onChange={(value) => change(index, { [name]: value })}
+      {...props}
+    />
+  )
   const mismatch = record?.percentage?.flags.some((f) => f.code === 'percentage_mismatch')
   const computed = record?.percentage?.value
   const verdict = !record?.printed_percentage || !computed ? '—' : mismatch ? 'Differs' : 'Matches'
@@ -167,7 +189,6 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
           {field('institution', 'School or college')}
           {level === 'school12' && field('stream', 'Stream')}
           {field('end_year', 'Year of passing', year)}
-          {field('printed_percentage', 'Percentage printed on the marksheet', number)}
         </Panel>
 
         <Panel title="Subjects" note="Pick which marks count towards the percentage." collapsible>
@@ -200,25 +221,31 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
                 aria-hidden
                 className={`hidden gap-2 border-y border-border px-1 py-2 text-xs text-text-muted @xl:grid ${columns}`}
               >
-                {['Counted', 'Subject', 'Marks', 'Max', 'Grade', 'Source'].map((name, index) => (
-                  <span key={name} className={index === 2 || index === 3 ? 'text-right' : ''}>
-                    {name}
-                  </span>
-                ))}
+                {[...(counted ? ['Counted'] : []), 'Subject', 'Marks', 'Max', 'Grade', ''].map(
+                  (name, index) => (
+                    <span
+                      key={index}
+                      className={
+                        name === 'Marks' || name === 'Max'
+                          ? 'pr-2.5 text-right'
+                          : name === 'Subject' || name === 'Grade'
+                            ? 'pl-2.5'
+                            : ''
+                      }
+                    >
+                      {name}
+                    </span>
+                  ),
+                )}
               </div>
               <ul>
                 {rows.map((row, index) => (
                   <li
                     key={row.id ?? index}
-                    className={`grid grid-cols-3 gap-2 border-b border-border py-2 @xl:px-1 @xl:py-1 ${columns}`}
+                    className={`grid grid-cols-3 items-center gap-2 border-b border-border py-2 @xl:px-1 @xl:py-0.5 ${columns}`}
                   >
-                    {draft.percentage_rule === 'all' ? (
-                      <span className="order-1 self-center text-sm @xl:order-none">
-                        <span className="text-text-muted @xl:sr-only">Counted: </span>
-                        Yes
-                      </span>
-                    ) : (
-                      <label className="order-1 flex min-h-11 items-center gap-2 text-sm @xl:order-none">
+                    {counted && (
+                      <label className="order-1 flex min-h-9 items-center gap-2 text-sm @xl:order-none">
                         <input
                           type="checkbox"
                           aria-label="Counted"
@@ -230,43 +257,23 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
                       </label>
                     )}
                     <div className="col-span-3 min-w-0 @xl:col-span-1">
-                      <Cell
-                        label="Subject"
-                        required
-                        value={row.name}
-                        onChange={(name) => change(index, { name })}
-                      />
+                      {cell(index, 'name', 'Subject', { required: true })}
                     </div>
-                    <Cell
-                      label="Marks"
-                      align
-                      {...number}
-                      value={row.marks}
-                      onChange={(marks) => change(index, { marks })}
-                    />
-                    <Cell
-                      label="Out of"
-                      align
-                      {...number}
-                      value={row.maximum}
-                      onChange={(maximum) => change(index, { maximum })}
-                    />
-                    <Cell
-                      label="Grade"
-                      value={row.grade}
-                      onChange={(grade) => change(index, { grade })}
-                    />
-                    <div className="order-2 col-span-2 min-w-0 self-center @xl:order-none @xl:col-span-1">
-                      <Source profile={profile} type="subject" id={row.id} compact />
-                    </div>
-                    <div className="order-2 justify-self-end @xl:order-none">
+                    {cell(index, 'marks', 'Marks', { align: true, ...number })}
+                    {cell(index, 'maximum', 'Out of', { align: true, ...number })}
+                    {cell(index, 'grade', 'Grade')}
+                    <div
+                      className={`order-2 flex items-center justify-end gap-0.5 justify-self-end @xl:order-none ${counted ? 'col-span-2' : 'col-span-3'} @xl:col-span-1`}
+                    >
+                      {flagged(row.id) && (
+                        <TriangleAlert
+                          aria-label="Check this row against the document"
+                          className="size-4 text-warning"
+                        />
+                      )}
                       <RemoveButton
                         label={`Remove ${row.name || 'subject'}`}
-                        onClick={() =>
-                          form.set({
-                            subjects: rows.filter((_, i) => i !== index),
-                          })
-                        }
+                        onClick={() => form.set({ subjects: rows.filter((_, i) => i !== index) })}
                       />
                     </div>
                   </li>
@@ -276,7 +283,18 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
                 Add subject
               </AddButton>
             </div>
-            <Source profile={profile} type="education" id={record?.id} pending />
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent/10 px-4 py-1">
+              <span className="text-sm font-medium">Percentage on the marksheet</span>
+              <div className="w-24">
+                <QuietCell
+                  label="Percentage"
+                  align
+                  {...number}
+                  value={draft.printed_percentage}
+                  onChange={(value) => form.set({ printed_percentage: value })}
+                />
+              </div>
+            </div>
           </div>
         </Panel>
       </div>

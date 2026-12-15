@@ -131,17 +131,17 @@ describe('profile', () => {
     expect(screen.getByText('Missing')).toBeTruthy()
   })
 
-  it('shows computed and printed figures, the mismatch and where a value came from', async () => {
+  it('shows computed and printed figures and the mismatch', async () => {
     open('/profile/school10')
     expect(await screen.findByText('Printed and computed differ.')).toBeTruthy()
     expect(screen.getByText('80.00%')).toBeTruthy()
     expect(screen.getByText('90.00%')).toBeTruthy()
-    expect(screen.getByText('Extracted')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'View source' })).toBeTruthy()
   })
 
   it('saves the rows as typed', async () => {
     open('/profile/school10')
+    // A filled value reads as text until it is clicked.
+    fireEvent.click(await screen.findByRole('button', { name: /^Edit Marks/ }))
     fireEvent.change(await screen.findByLabelText('Marks'), { target: { value: '82.5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 

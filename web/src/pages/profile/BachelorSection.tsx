@@ -1,13 +1,21 @@
 // The bachelor's degree: the CGPA, the grade scale, one row per semester (opening into its
 // marksheet and courses), then the degree details.
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, TriangleAlert } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { FillPanel } from '../../components/profile/Documents'
 import { Flags, Source } from '../../components/profile/Source'
 import { Form, RemoveButton, useDraft } from '../../components/form'
 import { Pill, Progress } from '../../components/layout'
-import { AddButton, Cell, Panel, RowField, RowSelect, StatTile } from '../../components/rows'
+import {
+  AddButton,
+  Cell,
+  Panel,
+  QuietCell,
+  RowField,
+  RowSelect,
+  StatTile,
+} from '../../components/rows'
 import { Button, Notice } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import {
@@ -181,9 +189,9 @@ const blank: Row = {
 }
 
 const courseColumnsPlain =
-  '@3xl:grid-cols-[minmax(0,1fr)_6rem_5rem_5rem_5rem_6.5rem_2.5rem] @3xl:items-center'
+  '@3xl:grid-cols-[minmax(0,1fr)_9rem_4.5rem_4.5rem_4.5rem_4.5rem] @3xl:items-center'
 const courseColumns =
-  '@3xl:grid-cols-[minmax(0,1fr)_5rem_4.5rem_4.5rem_5rem_5rem_5rem_6.5rem_2.5rem] @3xl:items-center'
+  '@3xl:grid-cols-[minmax(0,1fr)_9rem_4.5rem_4.5rem_4.5rem_4.5rem_4.5rem_4.5rem] @3xl:items-center'
 
 /** The marksheet, courses and printed figure of one semester. */
 function SemesterEditor({
@@ -232,14 +240,18 @@ function SemesterEditor({
     })
 
   const cell = (index: number, name: keyof Row, title: string, props = {}) => (
-    <Cell
-      wide="3xl"
+    <QuietCell
       label={title}
       value={rows[index][name] ?? ''}
       onChange={(value) => change(index, { [name]: value })}
       {...props}
     />
   )
+  const flagged = (id: string | undefined) =>
+    Boolean(
+      id &&
+      profile.provenance.some((p) => p.record_type === 'course' && p.record_id === id && !p.valid),
+    )
 
   return (
     <div className="space-y-4 px-1 pt-2 pb-3">
@@ -287,12 +299,14 @@ function SemesterEditor({
               'Grade',
               'Points',
               ...(marks ? ['Marks', 'Out of'] : []),
-              'Source',
-            ].map((name) => (
+              '',
+            ].map((name, index) => (
               <span
-                key={name}
+                key={index}
                 className={
-                  ['Credits', 'Points', 'Marks', 'Out of'].includes(name) ? 'text-right' : ''
+                  ['Credits', 'Points', 'Marks', 'Out of'].includes(name)
+                    ? 'text-right pr-2.5'
+                    : 'pl-2.5'
                 }
               >
                 {name}
@@ -300,61 +314,80 @@ function SemesterEditor({
             ))}
           </div>
           <ul>
-            {rows.map((row, index) => (
-              <li
-                key={row.id ?? index}
-                className={`grid grid-cols-3 gap-2 border-b border-border py-3 @3xl:px-1 @3xl:py-1 ${grid}`}
-              >
-                <div className="col-span-3 min-w-0 @3xl:col-span-1">
-                  {cell(index, 'name', 'Course', { required: true })}
-                </div>
-                {cell(index, 'code', 'Code')}
-                {cell(index, 'credits', 'Credits', { align: true, ...number })}
-                {cell(index, 'grade', 'Grade')}
-                {cell(index, 'grade_points', 'Grade points', {
-                  align: true,
-                  ...number,
-                })}
-                {marks && cell(index, 'marks', 'Marks', { align: true, ...number })}
-                {marks && cell(index, 'maximum', 'Out of', { align: true, ...number })}
-                <div className="col-span-2 min-w-0 self-center @3xl:col-span-1">
-                  <Source profile={profile} type="course" id={row.id} compact />
-                </div>
-                <div className="justify-self-end">
-                  <RemoveButton
-                    label={`Remove ${row.name || 'course'}`}
-                    onClick={() => form.set({ courses: rows.filter((_, i) => i !== index) })}
-                  />
-                </div>
-                {row.id && (
-                  <div className="col-span-3 min-w-0 @3xl:col-span-full">
-                    <CourseSyllabus courseId={row.id} />
+            {rows.map((row, index) => {
+              return (
+                <li
+                  key={row.id ?? index}
+                  className={`grid grid-cols-3 gap-2 py-2 @3xl:px-1 @3xl:py-0.5 ${grid} border-b border-border`}
+                >
+                  <div className="col-span-3 min-w-0 @3xl:col-span-1">
+                    {cell(index, 'name', 'Course', { required: true })}
                   </div>
-                )}
-              </li>
-            ))}
+                  {cell(index, 'code', 'Code')}
+                  {cell(index, 'credits', 'Credits', {
+                    align: true,
+                    ...number,
+                  })}
+                  {cell(index, 'grade', 'Grade')}
+                  {cell(index, 'grade_points', 'Points', {
+                    align: true,
+                    ...number,
+                  })}
+                  {marks && cell(index, 'marks', 'Marks', { align: true, ...number })}
+                  {marks &&
+                    cell(index, 'maximum', 'Out of', {
+                      align: true,
+                      ...number,
+                    })}
+                  <div className="flex items-center justify-end gap-0.5 justify-self-end">
+                    {flagged(row.id) && (
+                      <TriangleAlert
+                        aria-label="Check this row against the document"
+                        className="size-4 text-warning"
+                      />
+                    )}
+                    <RemoveButton
+                      label={`Remove ${row.name || 'course'}`}
+                      onClick={() =>
+                        form.set({
+                          courses: rows.filter((_, i) => i !== index),
+                        })
+                      }
+                    />
+                  </div>
+                  {row.id && (
+                    <div className="col-span-3 min-w-0 empty:hidden @3xl:col-span-full">
+                      <CourseSyllabus courseId={row.id} />
+                    </div>
+                  )}
+                </li>
+              )
+            })}
           </ul>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-4">
             <AddButton onClick={() => form.set({ courses: [...rows, blank] })}>
               Add course
             </AddButton>
             <button
               type="button"
               onClick={() => setMarks(!marks)}
-              className="min-h-9 rounded-md px-2 text-[13px] text-text-muted hover:text-text"
+              className="min-h-9 rounded-md px-1 text-[13px] text-text-muted hover:text-text"
             >
-              {marks ? 'Hide marks columns' : 'Marks are printed too'}
+              {marks ? 'Remove marks columns' : 'Add marks columns'}
             </button>
           </div>
         </div>
-        <div>
-          <RowField
-            label={`${label} printed on the marksheet`}
-            {...number}
-            value={form.draft.printed_gpa}
-            onChange={(event) => form.set({ printed_gpa: event.target.value })}
-            hint={<Source profile={profile} type="semester" id={semester?.id} />}
-          />
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent/10 px-4 py-1">
+          <span className="text-sm font-medium">{label} on the marksheet</span>
+          <div className="w-24">
+            <QuietCell
+              label={label}
+              align
+              {...number}
+              value={form.draft.printed_gpa}
+              onChange={(value) => form.set({ printed_gpa: value })}
+            />
+          </div>
         </div>
         {semester && <Flags calc={semester.gpa} />}
       </Form>
@@ -363,8 +396,7 @@ function SemesterEditor({
   )
 }
 
-const columns =
-  '@xl:grid-cols-[5.5rem_minmax(0,1fr)_4.5rem_4.5rem_4.5rem_9.5rem_2.5rem] @xl:items-center'
+const columns = '@xl:grid-cols-[5.5rem_minmax(0,1fr)_4.5rem_4.5rem_9.5rem_2.5rem] @xl:items-center'
 
 function statusOf(semester: Semester | undefined): {
   label: string
@@ -378,10 +410,12 @@ function statusOf(semester: Semester | undefined): {
   return { label: 'Not checked', tone: 'neutral' }
 }
 
-function Col({ label, children }: { label: string; children: ReactNode }) {
+function Col({ label, right, children }: { label: string; right?: boolean; children: ReactNode }) {
   return (
-    <div className="min-w-0 text-sm">
-      <span className="text-xs text-text-muted @xl:hidden">{label} </span>
+    <div
+      className={`flex min-h-9 min-w-0 items-center gap-1 text-sm ${right ? '@xl:justify-end' : ''}`}
+    >
+      <span className="text-xs text-text-muted @xl:hidden">{label}</span>
       {children}
     </div>
   )
@@ -486,15 +520,13 @@ export function BachelorSection({ profile }: { profile: Profile }) {
         <div className="@container space-y-2 py-1">
           <div
             aria-hidden
-            className={`hidden gap-2 border-b border-border px-1 py-2 text-xs text-text-muted @xl:grid ${columns}`}
+            className={`mb-0! hidden gap-2 border-b border-border px-1 py-2 text-xs text-text-muted @xl:grid ${columns}`}
           >
-            {['Semester', 'Marksheet', 'Credits', 'Printed', 'Computed', 'Status', ''].map(
-              (name, index) => (
-                <span key={index} className={index >= 2 && index <= 4 ? 'text-right' : ''}>
-                  {name}
-                </span>
-              ),
-            )}
+            {['Semester', 'Marksheet', 'Credits', label, 'Status', ''].map((name, index) => (
+              <span key={index} className={index === 2 || index === 3 ? 'text-right' : ''}>
+                {name}
+              </span>
+            ))}
           </div>
           {!numbers.length && (
             <p className="text-[13px] text-text-muted">
@@ -509,7 +541,7 @@ export function BachelorSection({ profile }: { profile: Profile }) {
               return (
                 <li key={n} className="border-b border-border">
                   <div
-                    className={`grid grid-cols-2 gap-2 px-1 py-2 @xl:py-1.5 ${selected === n ? 'bg-accent/5' : ''} ${columns}`}
+                    className={`grid grid-cols-2 items-center gap-2 px-1 py-1.5 ${selected === n ? 'bg-accent/5' : ''} ${columns}`}
                   >
                     <button
                       type="button"
@@ -526,19 +558,12 @@ export function BachelorSection({ profile }: { profile: Profile }) {
                         <Pill tone="danger">Missing</Pill>
                       )}
                     </Col>
-                    <Col label="Credits">
-                      <span className="tabular-nums @xl:block @xl:text-right">
-                        {semester?.gpa.credits ?? '—'}
-                      </span>
+                    <Col label="Credits" right>
+                      <span className="tabular-nums">{semester?.gpa.credits ?? '—'}</span>
                     </Col>
-                    <Col label="Printed">
-                      <span className="tabular-nums @xl:block @xl:text-right">
-                        {twoPlaces(semester?.printed_gpa) ?? '—'}
-                      </span>
-                    </Col>
-                    <Col label="Computed">
-                      <span className="tabular-nums @xl:block @xl:text-right">
-                        {twoPlaces(semester?.gpa.value) ?? '—'}
+                    <Col label={label} right>
+                      <span className="tabular-nums">
+                        {twoPlaces(semester?.gpa.value ?? semester?.printed_gpa) ?? '—'}
                       </span>
                     </Col>
                     <Col label="Status">

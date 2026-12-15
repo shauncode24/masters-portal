@@ -91,16 +91,20 @@ function Pick({
   )
 }
 
-function Reading({ doc }: { doc: Doc }) {
+function Reading({ doc, compact }: { doc: Doc; compact?: boolean }) {
   if (doc.extraction === 'queued') {
     return (
       <p role="status" className="flex items-center gap-2 text-sm text-text-muted">
         <LoaderCircle aria-hidden className="size-4 animate-spin" />
-        {doc.slot === 'syllabus' ? 'Splitting the syllabus into sections.' : 'Reading the document. This can take a minute.'}
+        {doc.slot === 'syllabus'
+          ? 'Splitting the syllabus into sections.'
+          : 'Reading the document. This can take a minute.'}
       </p>
     )
   }
   if (doc.extraction_note) {
+    // "Filled 41 of 41 values" is noise once the row is slim; problems still show.
+    if (compact && doc.extraction_note.startsWith('Filled')) return null
     return <p className="text-sm text-text-muted">{doc.extraction_note}</p>
   }
   if (doc.extraction === 'no_template') {
@@ -114,7 +118,17 @@ function Reading({ doc }: { doc: Doc }) {
   return null
 }
 
-function Entry({ doc, older, rename }: { doc: Doc; older: Doc[]; rename?: boolean }) {
+function Entry({
+  doc,
+  older,
+  rename,
+  compact,
+}: {
+  doc: Doc
+  older: Doc[]
+  rename?: boolean
+  compact?: boolean
+}) {
   const open = useViewer()
   const [title, setTitle] = useState(doc.title)
   const replace = useProfileChange((file: File) => uploadDocument(file, doc.slot, doc.id))
@@ -144,7 +158,7 @@ function Entry({ doc, older, rename }: { doc: Doc; older: Doc[]; rename?: boolea
     remove.mutate(target.id)
 
   return (
-    <li className="space-y-1 border-b border-border pb-1.5">
+    <li className={compact ? 'space-y-1' : 'space-y-1 border-b border-border pb-1.5'}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
         <FileText aria-hidden className="size-4 shrink-0 text-text-muted" />
         {rename ? (
@@ -158,7 +172,7 @@ function Entry({ doc, older, rename }: { doc: Doc; older: Doc[]; rename?: boolea
         ) : (
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{doc.filename}</span>
         )}
-        <Pill tone="success">Uploaded</Pill>
+        {!compact && <Pill tone="success">Uploaded</Pill>}
         <div className="flex flex-wrap items-center">
           <button
             type="button"
@@ -168,12 +182,16 @@ function Entry({ doc, older, rename }: { doc: Doc; older: Doc[]; rename?: boolea
             <Eye aria-hidden className="size-4" />
             View
           </button>
-          <button type="button" className={action} onClick={() => void download(doc.id)}>
-            <Download aria-hidden className="size-4" />
-            Download
-          </button>
+          {!compact && (
+            <button type="button" className={action} onClick={() => void download(doc.id)}>
+              <Download aria-hidden className="size-4" />
+              Download
+            </button>
+          )}
           <Pick plain label="Replace" icon={Upload} onPick={(file) => replace.mutate(file)} />
-          {(doc.extraction === 'failed' || doc.extraction === 'done') && (
+          {(compact
+            ? doc.extraction === 'failed'
+            : doc.extraction === 'failed' || doc.extraction === 'done') && (
             <button type="button" className={action} onClick={() => retry.mutate()}>
               <RefreshCw aria-hidden className="size-4" />
               Read again
@@ -182,7 +200,7 @@ function Entry({ doc, older, rename }: { doc: Doc; older: Doc[]; rename?: boolea
         </div>
         <RemoveButton label={`Delete ${doc.filename}`} onClick={() => confirmRemove(doc)} />
       </div>
-      <Reading doc={doc} />
+      <Reading doc={doc} compact={compact} />
       {replace.isPending && (
         <p role="status" className="text-sm text-text-muted">
           Uploading…
@@ -224,10 +242,12 @@ export function Documents({
   rename,
   prominent,
   dropOnlyWhenEmpty,
+  compact,
 }: {
   profile: Profile
   slot: string
   title: string
+  compact?: boolean
   rename?: boolean
   /** A larger drop area, for the upload that fills the form. */
   prominent?: boolean
@@ -285,7 +305,13 @@ export function Documents({
       {current.length > 0 ? (
         <ul className="space-y-1.5">
           {current.map((doc, index) => (
-            <Entry key={doc.id} doc={doc} rename={rename} older={index === 0 ? older : []} />
+            <Entry
+              key={doc.id}
+              doc={doc}
+              rename={rename}
+              compact={compact}
+              older={index === 0 ? older : []}
+            />
           ))}
         </ul>
       ) : (
@@ -318,16 +344,26 @@ export function FillPanel({
   const hint =
     note ?? 'Upload it and the values are read for you. Check what was filled, then save.'
   if (nested) {
+    const filed = profile.documents.some((d) => d.slot === slot && !d.superseded)
     return (
-      <div className="space-y-2 rounded-lg bg-accent/10 px-3 py-2.5">
-        <div className="flex items-start gap-2">
-          <ScanText aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
-          <div>
-            <p className="text-sm font-medium">Fill from {title}</p>
-            <p className="text-xs text-text-muted">{hint}</p>
+      <div className="space-y-2 rounded-lg bg-accent/10 px-3 py-2">
+        {!filed && (
+          <div className="flex items-start gap-2">
+            <ScanText aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
+            <div>
+              <p className="text-sm font-medium">Fill from {title}</p>
+              <p className="text-xs text-text-muted">{hint}</p>
+            </div>
           </div>
-        </div>
-        <Documents profile={profile} slot={slot} title={title} prominent dropOnlyWhenEmpty />
+        )}
+        <Documents
+          profile={profile}
+          slot={slot}
+          title={title}
+          prominent
+          dropOnlyWhenEmpty
+          compact
+        />
       </div>
     )
   }
