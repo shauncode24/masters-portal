@@ -2,7 +2,7 @@
 
     api/.venv/Scripts/python scripts/backup.py
 
-Settings are read from scripts/.env (see scripts/.env.example). The result is not
+Settings are read from .env at the repository root (see .env.example). The result is not
 encrypted and holds personal data, so keep it somewhere only you can reach.
 """
 

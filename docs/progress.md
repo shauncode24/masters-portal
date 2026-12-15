@@ -4,7 +4,7 @@ Update this after any task that changes something.
 
 ## Current state (15 December 2026)
 
-**Phase 1 is built and pushed (`a21043e`), not deployed. Phase 2 is built and tested on the local stack, not committed. Its templates and accuracy gate wait for the owner's samples.**
+**Phase 1 is built and pushed (`a21043e`), not deployed. Phase 2 is built, tested on the local stack and committed and pushed (`c9df645`). Its templates and accuracy gate wait for the owner's samples.**
 
 Phase 1 (done): database with Row Level Security, sign-in and account features, job worker, app shell, installable PWA, CI, deployment and backup scripts.
 
@@ -23,9 +23,11 @@ Not verified: anything with a real document, the CI workflow changes (run on the
 
 **No templates exist yet** (`api/templates/`), so no real document is read automatically.
 
+Settings live in one `.env` at the repository root (template: `.env.example`), read by the backend, web app, backup scripts and CI. Only `VITE_` names reach the browser.
+
 ## Next
 
-1. Owner: commit and push, then check the Actions run.
+1. Owner: check the Actions run for the latest push.
 2. Owner: put sample documents in `samples/`; then write templates and measure accuracy (phase 2 gate).
 3. Phase 3 (universities, applications, calendar) can be built meanwhile.
 4. Deployment is postponed by the owner; phase 1's gate stays open until then.

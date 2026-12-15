@@ -9,8 +9,14 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 PRIVACY_POLICY_VERSION = "draft-1"
 
 
+# The one settings file, at the repository root. In the container there is none and
+# the host's environment variables are used.
+ENV_FILE = Path(__file__).parents[2] / ".env"
+
+
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # `extra` skips the web and backup settings that share the file.
+    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
 
     database_url: str
     supabase_url: str

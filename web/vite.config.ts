@@ -25,6 +25,8 @@ function themeColorMeta(): Plugin {
 }
 
 export default defineConfig({
+  // One .env at the repository root. Only VITE_ names from it reach the bundle.
+  envDir: '..',
   plugins: [
     react(),
     tailwindcss(),

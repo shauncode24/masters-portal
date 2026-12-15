@@ -54,14 +54,14 @@ Any host that runs a container and an always-on worker. The image includes Tesse
 | API | the image default | Health check path `/api/health` |
 | Worker | `python -m app.worker` | No public address |
 
-Both need these variables (described in [api/.env.example](../api/.env.example)):
+Both need these variables (described in [.env.example](../.env.example)):
 
 | Variable | Value |
 | --- | --- |
 | `DATABASE_URL` | Session pooler connection string, with user `portal_api.<ref>` and the password above |
 | `SUPABASE_URL` | Project URL |
 | `SUPABASE_SECRET_KEY` | Secret key |
-| `FIELD_ENCRYPTION_KEY` | A new random key (command in [api/.env.example](../api/.env.example)). **Save it in your password manager**: without it passport numbers and dates of birth cannot be read, including from backups |
+| `FIELD_ENCRYPTION_KEY` | A new random key (command in [.env.example](../.env.example)). **Save it in your password manager**: without it passport numbers and dates of birth cannot be read, including from backups |
 | `ALLOWED_ORIGINS` | The app's address |
 | `ENVIRONMENT` | `production` |
 
@@ -83,7 +83,7 @@ Connect the repository with Workers Builds.
 
 The copies are **not encrypted** and contain personal data (including two-factor secrets). Use a disk or folder only you can reach. A synced cloud folder means that provider holds them too.
 
-1. Copy `scripts/.env.example` to `scripts/.env` and fill in the `BACKUP_` values. Use the `postgres` connection string here, not `portal_api`.
+1. In `.env` at the repository root, fill in the `BACKUP_` values. Use the `postgres` connection string here, not `portal_api`.
 2. Run it once. It needs Docker running, or the PostgreSQL 17 client tools installed.
 
    ```
@@ -101,7 +101,7 @@ The copies are **not encrypted** and contain personal data (including two-factor
 ## 6. Restore
 
 1. Create an empty Supabase project and apply the schema (step 1.2).
-2. Fill in the `RESTORE_` values in `scripts/.env`.
+2. Fill in the `RESTORE_` values in `.env`.
 3. Run:
 
    ```

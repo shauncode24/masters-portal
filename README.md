@@ -25,7 +25,7 @@ cd api && py -m venv .venv && .venv\Scripts\pip install -r requirements-dev.txt
 cd ..\web && npm ci
 ```
 
-Copy `api/.env.example` to `api/.env` and `web/.env.example` to `web/.env.local`, and fill in the keys printed by `npx supabase@3.6.0 status -o env`. `FIELD_ENCRYPTION_KEY` is one you generate; the command is in the example file.
+Copy `.env.example` to `.env` (one file for the backend, web app and backup scripts) and fill in the keys printed by `npx supabase@3.6.0 status -o env`. `FIELD_ENCRYPTION_KEY` is one you generate; the command is in the example file.
 
 After pulling new migrations, apply them with `npx supabase@3.6.0 migration up`.
 

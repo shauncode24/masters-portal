@@ -11,11 +11,11 @@ import httpx
 
 # Matches the database version of the Supabase project.
 POSTGRES_IMAGE = "postgres:17-alpine"
-ENV_FILE = Path(__file__).with_name(".env")
+ENV_FILE = Path(__file__).parents[1] / ".env"
 
 
 def setting(name: str, default: str | None = None) -> str:
-    """Read from the environment, then from scripts/.env."""
+    """Read from the environment, then from the .env at the repository root."""
     if name in os.environ:
         return os.environ[name]
     if ENV_FILE.exists():
