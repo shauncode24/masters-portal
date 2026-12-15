@@ -1,0 +1,169 @@
+"""Uploaded files: rules, storage and the records that point at them."""
+
+import hashlib
+import logging
+import re
+from uuid import UUID, uuid4
+
+from ..config import Settings
+from ..db import Conn
+from ..errors import api_error
+from ..pipeline import files
+from ..pipeline.templates import Template, kind_of
+from ..schemas_profile import Document
+from . import jobs
+from .activity import log
+from .storage import Storage
+
+_UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+_SLOT = re.compile(
+    rf"^(school10|school12|semester:([1-9]|1[0-6])|test:{_UUID}|experience:{_UUID}"
+    r"|syllabus|aps|sop|lor|passport|other)$"
+)
+# A whole-degree syllabus runs to a few hundred pages.
+MAX_PAGES = 500
+# Marksheets and score reports are short; reading more would only tie up the worker.
+MAX_READ_PAGES = 10
+
+
+def list_documents(conn: Conn, user_id: UUID) -> list[Document]:
+    rows = conn.execute(
+        "select *, superseded_by is not null as superseded from app.document "
+        "where user_id = %s order by slot, created_at desc",
+        [user_id],
+    ).fetchall()
+    return [Document(**row) for row in rows]
+
+
+def get_row(conn: Conn, user_id: UUID, document_id: UUID) -> dict:
+    row = conn.execute(
+        "select * from app.document where id = %s and user_id = %s", [document_id, user_id]
+    ).fetchone()
+    if row is None:
+        raise api_error(404, "document_not_found", "No such document.")
+    return row
+
+
+def viewable(row: dict) -> tuple[str, str]:
+    """The path and type to show on screen."""
+    if row["view_path"]:
+        return row["view_path"], "image/jpeg"
+    return row["storage_path"], row["mime_type"]
+
+
+def _check_slot(conn: Conn, user_id: UUID, slot: str) -> None:
+    if not _SLOT.match(slot):
+        raise api_error(400, "bad_slot", "That is not something a file can be attached to.")
+    kind, _, part = slot.partition(":")
+    table = {"test": "test_record", "experience": "experience_project"}.get(kind)
+    if table and not conn.execute(
+        f"select 1 from app.{table} where id = %s and user_id = %s", [part, user_id]
+    ).fetchone():
+        raise api_error(404, "record_not_found", "Save the entry before attaching a file to it.")
+
+
+def _check_quota(conn: Conn, user_id: UUID, adding: int, settings: Settings) -> None:
+    # Held until commit, so two uploads cannot both slip under the limit.
+    conn.execute("select pg_advisory_xact_lock(hashtext(%s))", [f"upload:{user_id}"])
+    used = conn.execute(
+        "select coalesce(sum(size_bytes + view_size_bytes), 0) as used "
+        "from app.document where user_id = %s",
+        [user_id],
+    ).fetchone()["used"]
+    if used + adding > settings.storage_quota_mb * 1024 * 1024:
+        raise api_error(
+            413,
+            "storage_full",
+            f"You have used your {settings.storage_quota_mb} MB of storage. Delete old files.",
+        )
+
+
+def upload(
+    conn: Conn,
+    storage: Storage,
+    settings: Settings,
+    templates: list[Template],
+    user_id: UUID,
+    slot: str,
+    filename: str,
+    data: bytes,
+    replaces: UUID | None,
+) -> UUID:
+    _check_slot(conn, user_id, slot)
+    if len(data) > settings.upload_limit_mb * 1024 * 1024:
+        raise api_error(413, "file_too_large", f"Files can be up to {settings.upload_limit_mb} MB.")
+    try:
+        mime = files.sniff(data)
+        pages = files.page_count(data, mime)
+        view = files.to_jpeg(data) if mime == files.HEIC else None
+    except files.BadFile as error:
+        raise api_error(415, "unsupported_file", str(error)) from None
+    if pages > MAX_PAGES:
+        raise api_error(413, "too_many_pages", f"Files can have up to {MAX_PAGES} pages.")
+    old = get_row(conn, user_id, replaces) if replaces else None
+    if old and old["slot"] != slot:
+        raise api_error(400, "bad_slot", "A file can only replace one in the same place.")
+    _check_quota(conn, user_id, len(data) + len(view or b""), settings)
+
+    document_id = uuid4()
+    folder = f"{user_id}/{document_id}"
+    path = f"{folder}/original.{files.EXTENSIONS[mime]}"
+    view_path = f"{folder}/view.jpg" if view else None
+    name = re.sub(r"[\x00-\x1f\\/]+", "_", filename).strip()[-120:] or "file"
+    kind = kind_of(slot)
+    readable = any(t.kind == kind for t in templates)
+    extraction = "none" if kind is None else "queued" if readable else "no_template"
+
+    stored = []
+    try:
+        storage.upload(path, data, mime)
+        stored.append(path)
+        if view:
+            storage.upload(view_path, view, "image/jpeg")
+            stored.append(view_path)
+        conn.execute(
+            """
+            insert into app.document (id, user_id, slot, title, filename, mime_type, size_bytes,
+              sha256, storage_path, view_path, view_size_bytes, page_count, extraction)
+            values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """,
+            [document_id, user_id, slot, name.rsplit(".", 1)[0], name, mime, len(data),
+             hashlib.sha256(data).hexdigest(), path, view_path, len(view or b""), pages,
+             extraction],
+        )
+        if old:
+            conn.execute(
+                "update app.document set superseded_by = %s where id = %s and user_id = %s",
+                [document_id, old["id"], user_id],
+            )
+        if extraction == "queued":
+            jobs.enqueue(conn, user_id, "extract", {"document_id": str(document_id)})
+        log(
+            conn,
+            user_id,
+            "document.replaced" if old else "document.uploaded",
+            {"document_id": str(document_id), "slot": slot},
+        )
+    except Exception:
+        if stored:
+            try:
+                storage.remove(stored)
+            except Exception:
+                logging.getLogger(__name__).exception("could not remove an abandoned upload")
+        raise
+    return document_id
+
+
+def delete(conn: Conn, storage: Storage, user_id: UUID, document_id: UUID) -> None:
+    row = get_row(conn, user_id, document_id)
+    # Older versions stay older. Only removing the newest brings the one before it back.
+    conn.execute(
+        "update app.document set superseded_by = %s where superseded_by = %s and user_id = %s",
+        [row["superseded_by"], document_id, user_id],
+    )
+    conn.execute(
+        "delete from app.document where id = %s and user_id = %s", [document_id, user_id]
+    )
+    log(conn, user_id, "document.deleted", {"document_id": str(document_id), "slot": row["slot"]})
+    # Last, so a failure here rolls the record back and the user can retry.
+    storage.remove([p for p in (row["storage_path"], row["view_path"]) if p])

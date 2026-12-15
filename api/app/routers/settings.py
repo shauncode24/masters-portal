@@ -1,13 +1,14 @@
-import json
 from uuid import UUID
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Request
+from fastapi.responses import StreamingResponse
 
 from ..deps import User, UserDb
 from ..errors import api_error
 from ..schemas import AccountDeletion, Job
 from ..services import account, jobs
 from ..services.activity import log
+from ..services.export import build_archive
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 
@@ -26,10 +27,10 @@ def latest_export(user: User, db: UserDb) -> Job | None:
 
 @router.get(
     "/export/{job_id}/download",
-    response_class=Response,
-    responses={200: {"content": {"application/json": {}}}},
+    response_class=StreamingResponse,
+    responses={200: {"content": {"application/zip": {}}}},
 )
-def download_export(job_id: UUID, user: User, db: UserDb) -> Response:
+def download_export(job_id: UUID, request: Request, user: User, db: UserDb) -> StreamingResponse:
     row = db.execute(
         "select result, updated_at from app.job "
         "where id = %s and user_id = %s and kind = 'export' and status = 'succeeded'",
@@ -38,16 +39,29 @@ def download_export(job_id: UUID, user: User, db: UserDb) -> Response:
     if row is None or row["result"] is None:
         raise api_error(404, "export_not_found", "That export is no longer available.")
     exported_at = row["updated_at"]
-    body = {
+    head = {
         "account": {"id": str(user.id), "email": user.email},
         "exported_at": exported_at.isoformat(),
-        **row["result"],
     }
+    archive = build_archive(
+        db,
+        user.id,
+        head,
+        row["result"],
+        request.app.state.cipher,
+        request.app.state.storage,
+    )
     log(db, user.id, "export.downloaded", job_id=job_id)
-    filename = f"masters-portal-export-{exported_at:%Y-%m-%d}.json"
-    return Response(
-        json.dumps(body, indent=2, ensure_ascii=False),
-        media_type="application/json",
+
+    def chunks():
+        with archive:
+            while chunk := archive.read(64 * 1024):
+                yield chunk
+
+    filename = f"masters-portal-export-{exported_at:%Y-%m-%d}.zip"
+    return StreamingResponse(
+        chunks(),
+        media_type="application/zip",
         headers={
             "Content-Disposition": f'attachment; filename="{filename}"',
             "Cache-Control": "no-store",
@@ -59,4 +73,4 @@ def download_export(job_id: UUID, user: User, db: UserDb) -> Response:
 def delete_account(confirmation: AccountDeletion, request: Request, user: User) -> None:
     if confirmation.confirm_email.strip().lower() != user.email.lower():
         raise api_error(400, "confirmation_mismatch", "Type your email address exactly to confirm.")
-    account.delete_account(request.app.state.settings, user.id)
+    account.delete_account(request.app.state.settings, request.app.state.storage, user.id)

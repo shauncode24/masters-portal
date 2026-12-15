@@ -17,6 +17,7 @@ def main() -> None:
         supabase_url="http://unused",
         supabase_secret_key="unused",
         allowed_origins="http://unused",
+        field_encryption_key="A" * 43 + "=",
     )
     spec = create_app(placeholder).openapi()
     sys.stdout.buffer.write((json.dumps(spec, indent=2) + "\n").encode())

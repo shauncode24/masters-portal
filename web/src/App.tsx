@@ -7,8 +7,10 @@ import { Login } from './pages/auth/Login'
 import { ResetPassword } from './pages/auth/ResetPassword'
 import { SignUp } from './pages/auth/SignUp'
 import { Dashboard } from './pages/Dashboard'
-import { Calendar, Copilot, Finance, NotFound, Profile, Universities } from './pages/placeholders'
+import { Calendar, Copilot, Finance, NotFound, Universities } from './pages/placeholders'
 import { Privacy } from './pages/Privacy'
+import { Onboarding, SectionPage } from './pages/profile/ProfilePages'
+import { Profile } from './pages/profile/Profile'
 import { Settings } from './pages/settings/Settings'
 
 export function App() {
@@ -25,6 +27,8 @@ export function App() {
           <Route element={<AppShell />}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/profile/:section" element={<SectionPage />} />
+            <Route path="/onboarding/:section" element={<Onboarding />} />
             <Route path="/universities" element={<Universities />} />
             <Route path="/calendar" element={<Calendar />} />
             <Route path="/finance" element={<Finance />} />

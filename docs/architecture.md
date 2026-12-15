@@ -8,7 +8,7 @@
 | Frontend hosting | Cloudflare Workers static assets with single-page-app fallback |
 | Backend | FastAPI (Python) in a container, API and worker from one image |
 | Database, auth, files | Supabase (Postgres, Auth, private Storage) |
-| Documents | pdfplumber (text and tables), pypdfium2 (page images), Tesseract (OCR), pillow-heif (HEIC) |
+| Documents | pdfplumber (text and tables), pypdfium2 (page images), Tesseract (OCR), pillow-heif (HEIC), YAML issuer templates |
 | CI/CD | GitHub; push to `main` deploys |
 
 ## Repository layout
@@ -44,7 +44,7 @@ On each request the backend also checks that the account and session still exist
 
 ## Files
 
-Private buckets, object paths prefixed with the user id, storage policies on that prefix. Uploads and downloads use short-lived signed links issued by the backend. The backend checks real file type and size after upload.
+One private bucket, `documents`, with object paths prefixed by the user id (a database constraint enforces the prefix). It has no storage policies, so a browser cannot list, read or write it even with a valid token. Uploads go through the backend, which checks the real type, size, page count and quota before storing anything. Downloads of originals use short-lived signed links, and page images are rendered by the backend. HEIC originals are kept unchanged with a JPEG copy for viewing.
 
 ## Data model
 
@@ -53,13 +53,15 @@ Every user-owned table has `user_id`, timestamps and Row Level Security.
 | Area | Tables |
 | --- | --- |
 | Account | user_profile, role, consent, usage_counter |
-| Education | education_record, subject_row, semester, academic_course, grading_scale, syllabus_section |
-| Tests and experience | test_record, experience_project |
+| Profile and education | personal_detail, education_record, subject_row, semester, academic_course, grading_scale, syllabus_section (phase 5) |
+| Tests and experience | test_record, aps_record, experience_project |
 | Documents | document, extracted_field, field_provenance |
 | Universities | university, programme, programme_requirement, application, status_history, offer |
 | Planning and money | task_event, task_dependency, expense, budget, exchange_rate (shared, read-only) |
 | Checklists | country_workflow_template (shared, read-only), checklist_item |
 | System | job, activity_log, agent_run, approval_request |
+
+`field_provenance` has a row for every value the user wrote or a document supplied. Extraction fills only empty fields and its own unconfirmed values; anything else is reported as a difference in `extracted_field`.
 
 `user_profile` holds one row per user. Per-country intake lives in preferences. University, programme and application are separate entities; documents link to applications many-to-many. Owner notes and outdated flags are fields on their records.
 

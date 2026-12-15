@@ -24,9 +24,11 @@ export function Privacy() {
       </header>
       <Section title="What is stored">
         <p>
-          Your email address, a protected form of your password, the name and preferences you enter,
-          your consent record, and a log of significant actions on your account. As more of the app
-          is built this will include the profile details and documents you choose to add.
+          Your email address, a protected form of your password, your consent record, a log of
+          significant actions on your account, and whatever you add: personal and passport details,
+          marks, test scores, experience, preferences, the files you upload and the text read from
+          them. Passport number and date of birth are stored encrypted. Files are read on our own
+          server; they are not sent to any AI service.
         </p>
       </Section>
       <Section title="Who can see it">

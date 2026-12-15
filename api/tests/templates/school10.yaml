@@ -1,0 +1,17 @@
+name: Synthetic board, class 10
+kind: school10
+match:
+  all: ["synthetic board", "secondary school"]
+fields:
+  - field: board
+    pattern: "(synthetic board of examinations)"
+  - field: end_year
+    pattern: "year of passing\\s*:?\\s*(\\d{4})"
+  - field: printed_percentage
+    pattern: "percentage\\s*:?\\s*([0-9.]+)"
+rows:
+  start: "subject"
+  end: "^total"
+  pattern: "^(?P<code>\\d{3})\\s+(?P<name>[A-Za-z ]+?)\\s+(?P<marks>\\d+)\\s+(?P<maximum>\\d+)$"
+totals:
+  marks: "^total\\s*:?\\s*(\\d+)"

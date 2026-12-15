@@ -19,7 +19,7 @@ async function save(jobId: string) {
   )
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob as Blob)
-  link.download = `masters-portal-export-${new Date().toISOString().slice(0, 10)}.json`
+  link.download = `masters-portal-export-${new Date().toISOString().slice(0, 10)}.zip`
   link.click()
   URL.revokeObjectURL(link.href)
 }
@@ -43,7 +43,7 @@ function Export() {
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-text-muted">A file with everything stored about your account.</p>
+      <p className="text-sm text-text-muted">A zip with everything stored about your account, including your files.</p>
       <div className="flex flex-wrap gap-2">
         <Button
           variant="secondary"

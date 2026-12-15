@@ -32,7 +32,43 @@ def rows_for_alice(admin_db, alice):
     admin_db.execute(
         "insert into app.activity_log (user_id, action) values (%s, 'test.action')", [alice.id]
     )
+    seed_profile(admin_db, alice.id)
     return alice
+
+
+def seed_profile(admin_db, user_id):
+    """One row in each profile and document table."""
+
+    def add(statement, *values):
+        return admin_db.execute(f"insert into app.{statement} returning *", values).fetchone()
+
+    add("personal_detail (user_id, legal_name) values (%s, 'A')", user_id)
+    education = add("education_record (user_id, level) values (%s, 'school10')", user_id)
+    add("subject_row (user_id, education_id) values (%s, %s)", user_id, education["id"])
+    semester = add("semester (user_id, number) values (%s, 1)", user_id)
+    add("academic_course (user_id, semester_id) values (%s, %s)", user_id, semester["id"])
+    add("grading_scale (user_id) values (%s)", user_id)
+    add("test_record (user_id, name) values (%s, 'IELTS')", user_id)
+    add("aps_record (user_id) values (%s)", user_id)
+    add("experience_project (user_id, kind, title) values (%s, 'project', 'P')", user_id)
+    document = add(
+        "document (user_id, slot, title, filename, mime_type, size_bytes, sha256, storage_path)"
+        " values (%s, 'other', 't', 't.pdf', 'application/pdf', 1, 'x', %s)",
+        user_id,
+        f"{user_id}/seed/original.pdf",
+    )
+    add(
+        "extracted_field (user_id, document_id, label, value, page, status)"
+        " values (%s, %s, 'l', 'v', 1, 'applied')",
+        user_id,
+        document["id"],
+    )
+    add(
+        "field_provenance (user_id, record_type, record_id, field, source)"
+        " values (%s, 'education', %s, 'board', 'manual')",
+        user_id,
+        education["id"],
+    )
 
 
 def app_tables(admin_db):
@@ -132,6 +168,56 @@ def test_cannot_write_as_another_user(database, admin_db, rows_for_alice, bob):
 def test_users_cannot_change_protected_data(database, rows_for_alice, statement):
     with refused(database, rows_for_alice) as conn:
         conn.execute(statement)
+
+
+def test_a_row_cannot_hang_off_another_users_record(database, admin_db, rows_for_alice, bob):
+    education = admin_db.execute(
+        "select id from app.education_record where user_id = %s", [rows_for_alice.id]
+    ).fetchone()
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+        with database.user(claims(bob)) as conn:
+            conn.execute(
+                "insert into app.subject_row (user_id, education_id) values (%s, %s)",
+                [bob.id, education["id"]],
+            )
+
+
+def test_a_document_path_must_be_in_the_owners_folder(database, rows_for_alice, bob):
+    with pytest.raises(psycopg.errors.CheckViolation):
+        with database.user(claims(bob)) as conn:
+            conn.execute(
+                "insert into app.document (user_id, slot, title, filename, mime_type, size_bytes,"
+                " sha256, storage_path) values (%s, 'other', 't', 't', 'application/pdf', 1, 'x',"
+                " %s)",
+                [bob.id, f"{rows_for_alice.id}/seed/original.pdf"],
+            )
+
+
+def test_the_browser_cannot_reach_stored_files(settings, auth, alice, bob):
+    """No storage policies: even the owner goes through the backend."""
+    path = f"{alice.id}/isolation/original.pdf"
+    auth.storage.upload(path, b"%PDF-1.4 synthetic", "application/pdf")
+    assert auth.storage.download(path)
+
+    base = f"{settings.supabase_url}/storage/v1"
+    for account in (alice, bob):
+        headers = auth.as_user(account)
+        for url in (
+            f"{base}/object/documents/{path}",
+            f"{base}/object/authenticated/documents/{path}",
+            f"{base}/object/public/documents/{path}",
+        ):
+            assert httpx.get(url, headers=headers).status_code >= 400, url
+        listed = httpx.post(
+            f"{base}/object/list/documents", headers=headers, json={"prefix": alice.id}
+        )
+        assert listed.status_code >= 400 or listed.json() == []
+        written = httpx.post(
+            f"{base}/object/documents/{account.id}/direct.txt",
+            headers={**headers, "Content-Type": "application/pdf"},
+            content=b"direct",
+        )
+        assert written.status_code >= 400
 
 
 def test_worker_role_sees_only_the_queue(database, rows_for_alice):

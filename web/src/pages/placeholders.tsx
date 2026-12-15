@@ -1,19 +1,11 @@
 // Screens whose contents arrive in later phases.
-import { CalendarDays, FileQuestion, GraduationCap, Sparkles, User, Wallet } from 'lucide-react'
+import { CalendarDays, FileQuestion, GraduationCap, Sparkles, Wallet } from 'lucide-react'
 import { Link } from 'react-router'
 import { buttonClass, EmptyState } from '../components/ui'
 import { countryName } from '../lib/countries'
 import { useAccount } from '../lib/me'
 
 const useCountry = () => countryName(useAccount().preferences.country)
-
-export function Profile() {
-  return (
-    <EmptyState icon={User} title="Your profile is not built yet">
-      Marks, tests, experience and documents will live here. They are shared between both countries.
-    </EmptyState>
-  )
-}
 
 export function Universities() {
   return (

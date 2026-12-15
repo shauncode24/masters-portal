@@ -17,9 +17,19 @@ class Intake(Strict):
     year: int = Field(ge=2024, le=2040)
 
 
+Currency = Literal["INR", "USD", "EUR"]
+
+
 class Preferences(BaseModel):
     country: Country = "us"
     intake: dict[Country, Intake] = Field(default_factory=dict)
+    # Where the user is considering, which is separate from the toggle above.
+    countries: list[Country] = Field(default_factory=list)
+    study_field: str | None = None
+    budget_amount: int | None = None
+    budget_currency: Currency = "INR"
+    # The onboarding step to resume at; null once finished or never started.
+    onboarding_step: str | None = None
 
 
 class Me(BaseModel):
@@ -36,6 +46,11 @@ class MeUpdate(Strict):
     country: Country | None = None
     # Countries to change; a null value clears that country's intake.
     intake: dict[Country, Intake | None] | None = None
+    countries: list[Country] | None = Field(default=None, max_length=2)
+    study_field: str | None = Field(default=None, max_length=200)
+    budget_amount: int | None = Field(default=None, ge=0, le=1_000_000_000)
+    budget_currency: Currency | None = None
+    onboarding_step: str | None = Field(default=None, max_length=40)
 
 
 class ConsentIn(Strict):

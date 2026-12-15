@@ -31,6 +31,10 @@ def enqueue_once(conn: Conn, user_id: UUID, kind: str, payload: dict | None = No
     existing = latest_job(conn, user_id, kind)
     if existing and existing.status in ("queued", "running"):
         return existing
+    return enqueue(conn, user_id, kind, payload)
+
+
+def enqueue(conn: Conn, user_id: UUID, kind: str, payload: dict | None = None) -> Job:
     row = conn.execute(
         f"insert into app.job (user_id, kind, payload) values (%s, %s, %s) returning {_COLUMNS}",
         [user_id, kind, Jsonb(payload or {})],

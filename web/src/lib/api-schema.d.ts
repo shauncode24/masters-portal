@@ -56,6 +56,325 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Profile */
+        get: operations["read_profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/personal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Personal */
+        put: operations["save_personal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/education/{level}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Education */
+        put: operations["save_education"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/semesters/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Semester */
+        put: operations["save_semester"];
+        post?: never;
+        /** Delete Semester */
+        delete: operations["delete_semester"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/grading-scale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Grading Scale */
+        put: operations["save_grading_scale"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Test */
+        post: operations["add_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/tests/{test_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Test */
+        put: operations["save_test"];
+        post?: never;
+        /** Delete Test */
+        delete: operations["delete_test"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/aps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Aps */
+        put: operations["save_aps"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/experience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Experience */
+        post: operations["add_experience"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/experience/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Experience */
+        put: operations["save_experience"];
+        post?: never;
+        /** Delete Experience */
+        delete: operations["delete_experience"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Values
+         * @description Accept the extracted values of one record as they are.
+         */
+        post: operations["confirm_values"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Document */
+        post: operations["upload_document"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Document */
+        delete: operations["delete_document"];
+        options?: never;
+        head?: never;
+        /** Rename Document */
+        patch: operations["rename_document"];
+        trace?: never;
+    };
+    "/api/documents/{document_id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Document Link
+         * @description A short-lived address for the original file.
+         */
+        get: operations["document_link"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{document_id}/pages/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Document Page */
+        get: operations["document_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{document_id}/read-region": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Document Region
+         * @description OCR a box the user drew, for documents that were not read automatically.
+         */
+        post: operations["read_document_region"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{document_id}/extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Again */
+        post: operations["read_again"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{document_id}/extraction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Extraction Report */
+        get: operations["extraction_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{job_id}": {
         parameters: {
             query?: never;
@@ -134,10 +453,326 @@ export interface components {
             /** Confirm Email */
             confirm_email: string;
         };
+        /** Aps */
+        Aps: {
+            /** Status */
+            status?: ("not_started" | "applied" | "received") | null;
+            /** Applied On */
+            applied_on?: string | null;
+            /** Issued On */
+            issued_on?: string | null;
+            /** Certificate Number */
+            certificate_number?: string | null;
+        };
+        /** ApsIn */
+        ApsIn: {
+            /** Status */
+            status?: ("not_started" | "applied" | "received") | null;
+            /** Applied On */
+            applied_on?: string | null;
+            /** Issued On */
+            issued_on?: string | null;
+            /** Certificate Number */
+            certificate_number?: string | null;
+        };
+        /** Body_upload_document */
+        Body_upload_document: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Slot */
+            slot: string;
+            /** Replaces */
+            replaces?: string | null;
+        };
+        /** Calc */
+        Calc: {
+            /** Value */
+            value: string | null;
+            /** Credits */
+            credits?: string | null;
+            /** Flags */
+            flags: components["schemas"]["CalcFlag"][];
+        };
+        /** CalcFlag */
+        CalcFlag: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /** ConfirmIn */
+        ConfirmIn: {
+            /**
+             * Record Type
+             * @enum {string}
+             */
+            record_type: "education" | "subject" | "semester" | "course" | "test" | "aps";
+            /**
+             * Record Id
+             * Format: uuid
+             */
+            record_id: string;
+        };
         /** ConsentIn */
         ConsentIn: {
             /** Version */
             version: string;
+        };
+        /** CourseIn */
+        CourseIn: {
+            /** Id */
+            id?: string | null;
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name: string;
+            /** Grade */
+            grade?: string | null;
+            /** Marks */
+            marks?: number | string | null;
+            /** Maximum */
+            maximum?: number | string | null;
+            /** Credits */
+            credits?: number | string | null;
+            /** Grade Points */
+            grade_points?: number | string | null;
+        };
+        /** CourseOut */
+        CourseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string | null;
+            /** Name */
+            name: string | null;
+            /** Grade */
+            grade: string | null;
+            /** Marks */
+            marks: string | null;
+            /** Maximum */
+            maximum: string | null;
+            /** Credits */
+            credits: string | null;
+            /** Grade Points */
+            grade_points: string | null;
+        };
+        /** Document */
+        Document: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slot */
+            slot: string;
+            /** Title */
+            title: string;
+            /** Filename */
+            filename: string;
+            /** Mime Type */
+            mime_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Page Count */
+            page_count: number;
+            /** Superseded */
+            superseded: boolean;
+            /**
+             * Extraction
+             * @enum {string}
+             */
+            extraction: "none" | "queued" | "done" | "no_template" | "failed";
+            /** Extraction Note */
+            extraction_note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** DocumentIn */
+        DocumentIn: {
+            /** Title */
+            title: string;
+        };
+        /** EducationIn */
+        EducationIn: {
+            /** Institution */
+            institution?: string | null;
+            /** Board */
+            board?: string | null;
+            /** Stream */
+            stream?: string | null;
+            /** Start Year */
+            start_year?: number | null;
+            /** End Year */
+            end_year?: number | null;
+            /**
+             * Percentage Rule
+             * @default all
+             * @enum {string}
+             */
+            percentage_rule: "all" | "marked" | "best_of";
+            /** Best N */
+            best_n?: number | null;
+            /** Printed Percentage */
+            printed_percentage?: number | string | null;
+            /**
+             * Gpa Label
+             * @default SGPA
+             * @enum {string}
+             */
+            gpa_label: "SGPA" | "SGPI" | "CGPA";
+            /** Total Semesters */
+            total_semesters?: number | null;
+            /** Printed Cgpa */
+            printed_cgpa?: number | string | null;
+            /**
+             * Subjects
+             * @default []
+             */
+            subjects: components["schemas"]["SubjectIn"][];
+        };
+        /** EducationOut */
+        EducationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "school10" | "school12" | "bachelor";
+            /** Institution */
+            institution: string | null;
+            /** Board */
+            board: string | null;
+            /** Stream */
+            stream: string | null;
+            /** Start Year */
+            start_year: number | null;
+            /** End Year */
+            end_year: number | null;
+            /**
+             * Percentage Rule
+             * @enum {string}
+             */
+            percentage_rule: "all" | "marked" | "best_of";
+            /** Best N */
+            best_n: number | null;
+            /** Printed Percentage */
+            printed_percentage: string | null;
+            /**
+             * Gpa Label
+             * @enum {string}
+             */
+            gpa_label: "SGPA" | "SGPI" | "CGPA";
+            /** Total Semesters */
+            total_semesters: number | null;
+            /** Printed Cgpa */
+            printed_cgpa: string | null;
+            /** Subjects */
+            subjects: components["schemas"]["SubjectOut"][];
+            percentage: components["schemas"]["Calc"] | null;
+        };
+        /** ExperienceIn */
+        ExperienceIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "experience" | "project";
+            /** Title */
+            title: string;
+            /** Organisation */
+            organisation?: string | null;
+            /** Role */
+            role?: string | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Outcomes */
+            outcomes?: string | null;
+            /**
+             * Links
+             * @default []
+             */
+            links: string[];
+        };
+        /** ExperienceOut */
+        ExperienceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "experience" | "project";
+            /** Title */
+            title: string;
+            /** Organisation */
+            organisation: string | null;
+            /** Role */
+            role: string | null;
+            /** Start Date */
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
+            /** Description */
+            description: string | null;
+            /** Outcomes */
+            outcomes: string | null;
+            /** Links */
+            links: string[];
+        };
+        /** ExtractedField */
+        ExtractedField: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+            /** Page */
+            page: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "applied" | "kept" | "invalid";
+            /** Message */
+            message: string | null;
+        };
+        /** GradeEntry */
+        GradeEntry: {
+            /** Grade */
+            grade: string;
+            /** Points */
+            points: number | string;
+        };
+        /** GradeOut */
+        GradeOut: {
+            /** Grade */
+            grade: string;
+            /** Points */
+            points: string;
+        };
+        /** GradingScaleIn */
+        GradingScaleIn: {
+            /** Entries */
+            entries: components["schemas"]["GradeEntry"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -193,6 +828,11 @@ export interface components {
              */
             updated_at: string;
         };
+        /** Link */
+        Link: {
+            /** Url */
+            url: string;
+        };
         /** Me */
         Me: {
             /**
@@ -223,6 +863,70 @@ export interface components {
             intake?: {
                 [key: string]: components["schemas"]["Intake"] | null;
             } | null;
+            /** Countries */
+            countries?: ("us" | "de")[] | null;
+            /** Study Field */
+            study_field?: string | null;
+            /** Budget Amount */
+            budget_amount?: number | null;
+            /** Budget Currency */
+            budget_currency?: ("INR" | "USD" | "EUR") | null;
+            /** Onboarding Step */
+            onboarding_step?: string | null;
+        };
+        /** Personal */
+        Personal: {
+            /** Legal Name */
+            legal_name?: string | null;
+            /** Preferred Name */
+            preferred_name?: string | null;
+            /** Date Of Birth */
+            date_of_birth?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Contact Email */
+            contact_email?: string | null;
+            /** Address */
+            address?: string | null;
+            /** Residence Country */
+            residence_country?: string | null;
+            /** Nationality */
+            nationality?: string | null;
+            /** Passport Number */
+            passport_number?: string | null;
+            /** Passport Country */
+            passport_country?: string | null;
+            /** Passport Issue Date */
+            passport_issue_date?: string | null;
+            /** Passport Expiry Date */
+            passport_expiry_date?: string | null;
+        };
+        /** PersonalIn */
+        PersonalIn: {
+            /** Legal Name */
+            legal_name?: string | null;
+            /** Preferred Name */
+            preferred_name?: string | null;
+            /** Date Of Birth */
+            date_of_birth?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Contact Email */
+            contact_email?: string | null;
+            /** Address */
+            address?: string | null;
+            /** Residence Country */
+            residence_country?: string | null;
+            /** Nationality */
+            nationality?: string | null;
+            /** Passport Number */
+            passport_number?: string | null;
+            /** Passport Country */
+            passport_country?: string | null;
+            /** Passport Issue Date */
+            passport_issue_date?: string | null;
+            /** Passport Expiry Date */
+            passport_expiry_date?: string | null;
         };
         /** Preferences */
         Preferences: {
@@ -236,6 +940,233 @@ export interface components {
             intake?: {
                 [key: string]: components["schemas"]["Intake"];
             };
+            /** Countries */
+            countries?: ("us" | "de")[];
+            /** Study Field */
+            study_field?: string | null;
+            /** Budget Amount */
+            budget_amount?: number | null;
+            /**
+             * Budget Currency
+             * @default INR
+             * @enum {string}
+             */
+            budget_currency: "INR" | "USD" | "EUR";
+            /** Onboarding Step */
+            onboarding_step?: string | null;
+        };
+        /** Profile */
+        Profile: {
+            personal: components["schemas"]["Personal"];
+            /** Educations */
+            educations: components["schemas"]["EducationOut"][];
+            /** Semesters */
+            semesters: components["schemas"]["SemesterOut"][];
+            cgpa: components["schemas"]["Calc"];
+            /** Grading Scale */
+            grading_scale: components["schemas"]["GradeOut"][];
+            /** Tests */
+            tests: components["schemas"]["TestOut"][];
+            aps: components["schemas"]["Aps"];
+            /** Experiences */
+            experiences: components["schemas"]["ExperienceOut"][];
+            /** Provenance */
+            provenance: components["schemas"]["Provenance"][];
+            /** Documents */
+            documents: components["schemas"]["Document"][];
+            /** Sections */
+            sections: components["schemas"]["SectionStatus"][];
+            /** Uploads */
+            uploads: components["schemas"]["UploadSlot"][];
+        };
+        /** Provenance */
+        Provenance: {
+            /** Record Type */
+            record_type: string;
+            /**
+             * Record Id
+             * Format: uuid
+             */
+            record_id: string;
+            /** Field */
+            field: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "manual" | "extracted" | "external";
+            /** Confirmed */
+            confirmed: boolean;
+            /** Document Id */
+            document_id: string | null;
+            /** Page */
+            page: number | null;
+            /** Valid */
+            valid: boolean;
+        };
+        /**
+         * RegionIn
+         * @description A box on a page, as fractions of its width and height.
+         */
+        RegionIn: {
+            /** Page */
+            page: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+        };
+        /** RegionText */
+        RegionText: {
+            /** Text */
+            text: string;
+        };
+        /** Section */
+        Section: {
+            /** Name */
+            name: string;
+            /** Score */
+            score?: string | null;
+        };
+        /** SectionOut */
+        SectionOut: {
+            /** Name */
+            name: string;
+            /** Score */
+            score: string | null;
+        };
+        /** SectionStatus */
+        SectionStatus: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "complete" | "partial" | "empty";
+        };
+        /** SemesterIn */
+        SemesterIn: {
+            /** Printed Gpa */
+            printed_gpa?: number | string | null;
+            /**
+             * Courses
+             * @default []
+             */
+            courses: components["schemas"]["CourseIn"][];
+        };
+        /** SemesterOut */
+        SemesterOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Printed Gpa */
+            printed_gpa: string | null;
+            /** Courses */
+            courses: components["schemas"]["CourseOut"][];
+            gpa: components["schemas"]["Calc"];
+        };
+        /** SubjectIn */
+        SubjectIn: {
+            /** Id */
+            id?: string | null;
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name: string;
+            /** Marks */
+            marks?: number | string | null;
+            /** Maximum */
+            maximum?: number | string | null;
+            /** Grade */
+            grade?: string | null;
+            /**
+             * Counts
+             * @default true
+             */
+            counts: boolean;
+        };
+        /** SubjectOut */
+        SubjectOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string | null;
+            /** Name */
+            name: string | null;
+            /** Marks */
+            marks: string | null;
+            /** Maximum */
+            maximum: string | null;
+            /** Grade */
+            grade: string | null;
+            /** Counts */
+            counts: boolean;
+        };
+        /** TestIn */
+        TestIn: {
+            /** Name */
+            name: string;
+            /** Test Date */
+            test_date?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Score */
+            score?: string | null;
+            /**
+             * Sections
+             * @default []
+             */
+            sections: components["schemas"]["Section"][];
+            /**
+             * Use Score
+             * @default false
+             */
+            use_score: boolean;
+        };
+        /** TestOut */
+        TestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Test Date */
+            test_date: string | null;
+            /** Expiry Date */
+            expiry_date: string | null;
+            /** Score */
+            score: string | null;
+            /** Sections */
+            sections: components["schemas"]["SectionOut"][];
+            /** Use Score */
+            use_score: boolean;
+            /** Expired */
+            expired: boolean;
+        };
+        /** UploadSlot */
+        UploadSlot: {
+            /** Slot */
+            slot: string;
+            /** Label */
+            label: string;
+            /** Uploaded */
+            uploaded: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -365,6 +1296,716 @@ export interface operations {
             };
         };
     };
+    read_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+        };
+    };
+    save_personal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_education: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                level: "school10" | "school12" | "bachelor";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EducationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_semester: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SemesterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_semester: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_grading_scale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GradingScaleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                test_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                test_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_aps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_experience: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExperienceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_experience: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExperienceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_experience: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_values: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_document"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    document_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Link"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    document_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_document_region: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegionText"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_again: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    extraction_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractedField"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_job: {
         parameters: {
             query?: never;
@@ -453,7 +2094,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/zip": unknown;
                 };
             };
             /** @description Validation Error */

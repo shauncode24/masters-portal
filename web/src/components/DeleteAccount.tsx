@@ -37,7 +37,7 @@ export function DeleteAccount({ email }: { email: string }) {
             Delete your account?
           </h2>
           <p className="text-sm">
-            This permanently removes your account, profile, preferences, activity history and
+            This permanently removes your account, profile, uploaded files, preferences, activity history and
             exports. It cannot be undone.
           </p>
           <Field

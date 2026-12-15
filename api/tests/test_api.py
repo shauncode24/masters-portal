@@ -68,9 +68,10 @@ def test_preferences_are_saved_per_country(client, alice):
     me = patch({"intake": {"us": {"term": "fall", "year": 2027}}})
 
     assert me["display_name"] == "Sam"
-    assert me["preferences"] == {
-        "country": "de",
-        "intake": {"de": {"term": "winter", "year": 2027}, "us": {"term": "fall", "year": 2027}},
+    assert me["preferences"]["country"] == "de"
+    assert me["preferences"]["intake"] == {
+        "de": {"term": "winter", "year": 2027},
+        "us": {"term": "fall", "year": 2027},
     }
     assert patch({"intake": {"de": None}})["preferences"]["intake"].keys() == {"us"}
 

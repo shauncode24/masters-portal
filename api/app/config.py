@@ -1,4 +1,5 @@
 from functools import cached_property
+from pathlib import Path
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -17,6 +18,12 @@ class Settings(BaseSettings):
     allowed_origins: str
     rate_limit_per_minute: int = 120
     environment: str = "development"
+    # 32 random bytes, base64. Encrypts passport number and date of birth: losing it loses them.
+    field_encryption_key: SecretStr
+    upload_limit_mb: int = 20
+    storage_quota_mb: int = 500
+    tesseract_cmd: str = "tesseract"
+    templates_dir: Path = Path(__file__).parents[1] / "templates"
 
     @cached_property
     def origins(self) -> list[str]:

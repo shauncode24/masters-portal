@@ -3,6 +3,7 @@
 import os
 from collections.abc import Iterator
 from dataclasses import dataclass
+from pathlib import Path
 from uuid import uuid4
 
 import httpx
@@ -13,6 +14,9 @@ from psycopg.rows import dict_row
 
 from app.config import Settings
 from app.main import create_app
+from app.services.storage import Storage
+from app.worker.handlers import Services
+from app.worker.runner import Worker
 
 ADMIN_DATABASE_URL = os.environ.get(
     "TEST_ADMIN_DATABASE_URL", "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
@@ -41,6 +45,7 @@ class Auth:
         self.service_headers = {"apikey": key, "Authorization": f"Bearer {key}"}
         self.api_key = key
         self.created: list[str] = []
+        self.storage = Storage(settings)
         self.http = httpx.Client(timeout=30)
 
     def create(self, **metadata) -> Account:
@@ -74,6 +79,7 @@ class Auth:
 
     def cleanup(self) -> None:
         for user_id in self.created:
+            self.storage.remove(list(self.storage.paths(user_id)))
             self.http.delete(f"{self.base}/admin/users/{user_id}", headers=self.service_headers)
         self.http.close()
 
@@ -83,7 +89,13 @@ def settings() -> Settings:
     loaded = Settings()
     if "127.0.0.1" not in loaded.supabase_url and "localhost" not in loaded.supabase_url:
         pytest.exit("Refusing to run tests against a hosted Supabase project.", returncode=2)
-    return loaded.model_copy(update={"rate_limit_per_minute": 10_000})
+    # Synthetic templates: the real ones are written from the owner's documents.
+    return loaded.model_copy(
+        update={
+            "rate_limit_per_minute": 10_000,
+            "templates_dir": Path(__file__).with_name("templates"),
+        }
+    )
 
 
 @pytest.fixture(scope="session")
@@ -124,3 +136,8 @@ def admin_db() -> Iterator[psycopg.Connection]:
     """Superuser connection, for arranging data and checking what really happened."""
     with psycopg.connect(ADMIN_DATABASE_URL, autocommit=True, row_factory=dict_row) as conn:
         yield conn
+
+
+@pytest.fixture
+def worker(app, database, settings) -> Worker:
+    return Worker(database, Services(settings, app.state.storage, app.state.templates))

@@ -4,30 +4,38 @@ Update this after any task that changes something.
 
 ## Current state (15 December 2026)
 
-**Phase 1 is built and tested on the local stack. It is not deployed.** Not yet committed.
+**Phase 1 is built and pushed (`a21043e`), not deployed. Phase 2 is built and tested on the local stack, not committed. Its templates and accuracy gate wait for the owner's samples.**
 
-Done:
+Phase 1 (done): database with Row Level Security, sign-in and account features, job worker, app shell, installable PWA, CI, deployment and backup scripts.
 
-- Database foundation with Row Level Security, in a private `app` schema.
-- Backend: token and session checks, two-factor enforcement, rate limit, account endpoints, export, account deletion, job worker.
-- Web app: sign-up, login, magic link and email code, password reset, two-factor, consent, app shell with country toggle, settings, empty screens, installable PWA.
-- GitHub Actions workflow, API Dockerfile, Cloudflare config, backup and restore scripts, [deployment guide](deployment.md).
+Phase 2 (done):
 
-Verified locally: 76 backend tests, 24 web tests, an end-to-end browser run (sign-up to account deletion), a clean Linux web build, the API image build, and a backup, wipe and restore.
+- Profile with all eleven sections, guided setup that resumes, completeness and missing-upload overview.
+- Uploads (camera or file; PDF, JPEG, PNG, WebP, HEIC), replace, older versions, delete, download, 20 MB per file and 500 MB per user.
+- Passport number and date of birth encrypted.
+- Percentage rules, SGPA, CGPA, grading scale and mismatch flags.
+- Extraction: text layer or OCR, YAML templates, validation, provenance chips, confirm, never overwrites settled values. Box-to-read for everything else.
+- Export is now a zip with the files; account deletion removes them.
 
-Not verified: the GitHub Actions run (first push), anything on hosted services, installing on a real phone, the Turnstile bot check with real keys, real email delivery.
+Verified locally: 203 backend tests, 28 web tests, colour check, typecheck, build, the API image with OCR on Linux, and a browser run in Edge (desktop and 360 px, light and dark) from sign-in through upload, reading, editing, export and account deletion.
+
+Not verified: anything with a real document, the CI workflow changes (run on the next push), the GitHub Actions run for `a21043e`, a real phone camera, and anything hosted.
+
+**No templates exist yet** (`api/templates/`), so no real document is read automatically.
 
 ## Next
 
 1. Owner: commit and push, then check the Actions run.
-2. Owner: create the accounts, then deploy with [deployment.md](deployment.md).
-3. Close the phase 1 gate: install on the phone, rehearse a restore on hosted projects, schedule backups.
-4. Phase 2 (profile, documents, marks) can be built locally meanwhile.
+2. Owner: put sample documents in `samples/`; then write templates and measure accuracy (phase 2 gate).
+3. Phase 3 (universities, applications, calendar) can be built meanwhile.
+4. Deployment is postponed by the owner; phase 1's gate stays open until then.
 
 ## Notes for later phases
 
 - A new user-owned table goes in `USER_TABLES` in `api/app/services/export.py`; a test fails otherwise.
-- Phase 2 must delete a user's stored files before deleting the account, and add files to the export.
+- Phase 3: link SOP and LOR files to applications (many-to-many).
+- Phase 5: syllabus files are already uploaded to the `syllabus` slot; only storage so far.
+- The web bundle is about 610 kB (177 kB compressed); split it if first load feels slow.
 - App icons are placeholders.
 - The privacy policy is a draft (`draft-1`).
 
@@ -48,6 +56,7 @@ Not verified: the GitHub Actions run (first push), anything on hosted services, 
 ## Open
 
 - AI features for other users? (Suggested: off unless the admin enables them.)
-- Backend host and Supabase plan.
+- Backend host and Supabase plan. Suggested: Supabase Free to start and Render (API and worker, about $14 a month), both in Singapore.
+- Sign-up email sender. Suggested: Gmail with an app password while sign-up is off; a domain before opening it.
 - Where backups are kept.
 - AI provider and spend cap (phase 7).

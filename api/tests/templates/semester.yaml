@@ -1,0 +1,15 @@
+name: Synthetic university, semester
+kind: semester
+match:
+  all: ["synthetic university", "grade card"]
+fields:
+  - field: printed_gpa
+    pattern: "sgpa\\s*:?\\s*([0-9.]+)"
+rows:
+  table:
+    code: "Code"
+    name: "Course"
+    credits: "Credits"
+    grade: "Grade"
+totals:
+  credits: "total credits\\s*:?\\s*([0-9.]+)"

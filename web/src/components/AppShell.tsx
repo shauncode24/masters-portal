@@ -100,7 +100,9 @@ function MoreMenu() {
 
 export function AppShell() {
   const { pathname } = useLocation()
-  const title = ALL.find((destination) => destination.to === pathname)?.label ?? 'Not found'
+  // Guided setup is part of the profile.
+  const first = `/${pathname.split('/')[1]}`.replace('/onboarding', '/profile')
+  const title = ALL.find((destination) => destination.to === first)?.label ?? 'Not found'
 
   useEffect(() => {
     document.title = `${title} · Master's Portal`

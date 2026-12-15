@@ -44,12 +44,16 @@ jobs:
           cache: pip
           cache-dependency-path: api/requirements*.txt
       - run: pip install -r api/requirements-dev.txt
+      - name: Install the OCR engine
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
       - name: Start Supabase and apply migrations
         run: npx --yes supabase@3.6.0 start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,postgres-meta
       - name: Write backend settings for the local stack
         run: |
           key=$(npx --yes supabase@3.6.0 status -o env | sed -n 's/^SECRET_KEY="\(.*\)"$/\1/p')
-          sed "s|^SUPABASE_SECRET_KEY=\$|SUPABASE_SECRET_KEY=$key|" api/.env.example > api/.env
+          field_key=$(python -c 'import base64,os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')
+          sed -e "s|^SUPABASE_SECRET_KEY=\$|SUPABASE_SECRET_KEY=$key|" \
+              -e "s|^FIELD_ENCRYPTION_KEY=\$|FIELD_ENCRYPTION_KEY=$field_key|" api/.env.example > api/.env
       - run: python -m pytest -q
         working-directory: api
       - name: OpenAPI spec is up to date

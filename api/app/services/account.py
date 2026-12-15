@@ -7,6 +7,7 @@ from ..config import PRIVACY_POLICY_VERSION, Settings
 from ..db import Conn
 from ..schemas import Me, MeUpdate, Preferences
 from .activity import log
+from .storage import Storage
 
 
 def get_me(conn: Conn, user_id: UUID, email: str) -> Me:
@@ -50,6 +51,18 @@ def update_me(conn: Conn, user_id: UUID, change: MeUpdate) -> None:
             preferences.intake.pop(country, None)
         else:
             preferences.intake[country] = intake
+    # These can be cleared, so what counts is whether they were sent.
+    sent = change.model_fields_set
+    if "countries" in sent:
+        preferences.countries = list(dict.fromkeys(change.countries or []))
+    if "study_field" in sent:
+        preferences.study_field = (change.study_field or "").strip() or None
+    if "budget_amount" in sent:
+        preferences.budget_amount = change.budget_amount
+    if change.budget_currency is not None:
+        preferences.budget_currency = change.budget_currency
+    if "onboarding_step" in sent:
+        preferences.onboarding_step = change.onboarding_step
 
     # Keep any stored keys this version of the model does not know about.
     stored = {**row["preferences"], **preferences.model_dump(mode="json")}
@@ -71,11 +84,11 @@ def record_consent(conn: Conn, user_id: UUID, version: str) -> None:
     log(conn, user_id, "consent.granted", {"kind": "privacy_policy", "version": version})
 
 
-def delete_account(settings: Settings, user_id: UUID) -> None:
-    """Delete the auth user. Every app table cascades from it.
-
-    Phase 2 must remove the user's stored files here first: storage does not cascade.
-    """
+def delete_account(settings: Settings, storage: Storage, user_id: UUID) -> None:
+    """Remove the user's files, then the auth user. Every app table cascades from it."""
+    # Files go first: storage does not cascade, and if this fails the account stays
+    # so the user can try again. Listing the folder also catches any orphans.
+    storage.remove(list(storage.paths(str(user_id))))
     key = settings.supabase_secret_key.get_secret_value()
     response = httpx.delete(
         f"{settings.auth_url}/admin/users/{user_id}",

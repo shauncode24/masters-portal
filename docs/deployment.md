@@ -4,7 +4,7 @@ First-time setup of the live app, then backups. Passwords and keys go in your pa
 
 ## 1. Supabase
 
-1. Create the project. Pick a region near you and a plan with backups and no inactivity pause (check the current terms).
+1. Create the project in a region near you where the backend host also has one (from India: Singapore for both), as each request makes several database calls. The Free plan pauses after a week unused and has no backups of its own; move to Pro before relying on it (check the current terms).
 2. Apply the schema from the repository folder:
 
    ```
@@ -47,7 +47,7 @@ where user_id = (select id from auth.users where email = '...');
 
 ## 3. Backend
 
-Any host that runs a container and an always-on worker. Build from the `api` folder with its `Dockerfile`, deploying from `main`. Two processes from the same image:
+Any host that runs a container and an always-on worker. The image includes Tesseract; give each process at least 512 MB (an estimate, not yet measured with real documents). Build from the `api` folder with its `Dockerfile`, deploying from `main`. Two processes from the same image:
 
 | Process | Command | Notes |
 | --- | --- | --- |
@@ -61,6 +61,7 @@ Both need these variables (described in [api/.env.example](../api/.env.example))
 | `DATABASE_URL` | Session pooler connection string, with user `portal_api.<ref>` and the password above |
 | `SUPABASE_URL` | Project URL |
 | `SUPABASE_SECRET_KEY` | Secret key |
+| `FIELD_ENCRYPTION_KEY` | A new random key (command in [api/.env.example](../api/.env.example)). **Save it in your password manager**: without it passport numbers and dates of birth cannot be read, including from backups |
 | `ALLOWED_ORIGINS` | The app's address |
 | `ENVIRONMENT` | `production` |
 
@@ -107,6 +108,6 @@ The copies are **not encrypted** and contain personal data (including two-factor
    api\.venv\Scripts\python scripts\restore.py <backup folder>
    ```
 
-4. Set the `portal_api` password and the Auth settings again, then point the hosts at the new project.
+4. Set the `portal_api` password and the Auth settings again, then point the hosts at the new project. Keep the same `FIELD_ENCRYPTION_KEY`.
 
 Users sign in again after a restore; passwords and two-factor keep working. The restore has been rehearsed on the local stack only. Rehearse it once against a second hosted project before real documents are uploaded.

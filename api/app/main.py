@@ -1,15 +1,19 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
 from .auth import TokenVerifier
 from .config import Settings
 from .db import Database
-from .routers import health, jobs, profile
+from .pipeline.templates import load_templates
+from .routers import documents, health, jobs, profile, sections
 from .routers import settings as settings_router
+from .services.crypto import FieldCipher
+from .services.storage import Storage
 
 
 def _operation_id(route: APIRoute) -> str:
@@ -24,6 +28,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.database.open()
         yield
         app.state.database.close()
+        app.state.storage.close()
 
     production = settings.environment == "production"
     app = FastAPI(
@@ -37,15 +42,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.database = Database(settings.database_url)
+    app.state.storage = Storage(settings)
+    app.state.cipher = FieldCipher(settings.field_encryption_key.get_secret_value())
+    app.state.templates = load_templates(settings.templates_dir)
     app.state.verifier = TokenVerifier.for_supabase(settings.auth_url)
+
+    # Stops an oversized upload before it is read. The exact limit is checked per file.
+    largest = (settings.upload_limit_mb + 1) * 1024 * 1024
+
+    @app.middleware("http")
+    async def limit_body(request: Request, call_next):
+        length = request.headers.get("content-length")
+        if request.method in ("POST", "PUT", "PATCH") and (
+            length is None and "transfer-encoding" in request.headers
+            or (length or "").isdigit() and int(length) > largest
+        ):
+            detail = {"code": "file_too_large", "message": "That upload is too large."}
+            return JSONResponse({"detail": detail}, status_code=413)
+        return await call_next(request)
 
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.origins,
-        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
         expose_headers=["Content-Disposition"],
     )
-    for router in (health.router, profile.router, jobs.router, settings_router.router):
-        app.include_router(router, prefix="/api")
+    routers = (health, profile, sections, documents, jobs, settings_router)
+    for module in routers:
+        app.include_router(module.router, prefix="/api")
     return app

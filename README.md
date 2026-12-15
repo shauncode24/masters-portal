@@ -2,7 +2,7 @@
 
 Track a Master's journey to the US or Germany in one place: profile and documents, universities and applications, deadlines, finances and visa steps.
 
-**Status:** foundation built, not yet deployed. See [progress](docs/progress.md).
+**Status:** foundation and profile built, not yet deployed. See [progress](docs/progress.md).
 
 - [Specification](docs/specification.md)
 - [Implementation plan](docs/implementation-plan.md)
@@ -15,7 +15,7 @@ To change the colour theme, edit [theme.css](web/src/styles/theme.css).
 
 ## Run it on your computer
 
-Needs Node 22.12 or later, Python 3.14 and Docker Desktop.
+Needs Node 22.12 or later, Python 3.14, Docker Desktop and Tesseract (on the `PATH`, or set `TESSERACT_CMD`).
 
 First time:
 
@@ -25,7 +25,9 @@ cd api && py -m venv .venv && .venv\Scripts\pip install -r requirements-dev.txt
 cd ..\web && npm ci
 ```
 
-Copy `api/.env.example` to `api/.env` and `web/.env.example` to `web/.env.local`, and fill in the keys printed by `npx supabase@3.6.0 status -o env`.
+Copy `api/.env.example` to `api/.env` and `web/.env.example` to `web/.env.local`, and fill in the keys printed by `npx supabase@3.6.0 status -o env`. `FIELD_ENCRYPTION_KEY` is one you generate; the command is in the example file.
+
+After pulling new migrations, apply them with `npx supabase@3.6.0 migration up`.
 
 Then, each in its own terminal:
 

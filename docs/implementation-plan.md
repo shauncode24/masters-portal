@@ -33,16 +33,18 @@ Each phase ships to the live site and ends at a gate. Tick tasks as they are don
 
 ## Phase 2: profile, documents, marks (spec §4, §5, §6)
 
-- [ ] Profile tables and onboarding with all sections
-- [ ] Encrypted passport fields
-- [ ] Private storage, upload with camera, HEIC conversion, limits, audit
-- [ ] Percentage rules, semester GPA, CGPA, grading scale, mismatch flags (tests first)
-- [ ] Pipeline: text layer, OCR, tables, classification, templates, validation
-- [ ] Review form with provenance; manual and box-to-read fallback
-- [ ] Templates from the owner's real samples
-- [ ] Missing-upload overview
+- [x] Profile tables and onboarding with all sections
+- [x] Encrypted passport fields
+- [x] Private storage, upload with camera, HEIC conversion, limits, audit
+- [x] Percentage rules, semester GPA, CGPA, grading scale, mismatch flags (tests first)
+- [x] Pipeline: text layer, OCR, tables, classification, templates, validation
+- [x] Review form with provenance; manual and box-to-read fallback
+- [ ] Templates from the owner's real samples (waiting for files in `samples/`)
+- [x] Missing-upload overview
 
 **Gate:** measure accuracy on the owner's documents. If OCR is not good enough for a document type, propose AI for that type and get approval. Onboarding works with and without files.
+
+**Gate status:** onboarding works with and without files (synthetic ones, locally). Accuracy is unmeasured until the samples and templates exist.
 
 ## Phase 3: universities, applications, calendar (spec §8, §9)
 

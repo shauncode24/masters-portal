@@ -58,6 +58,9 @@ export async function call<T>(request: Promise<Result<T>>): Promise<T> {
   throw new ApiError(
     result.response.status,
     known?.code ?? 'error',
-    known?.message ?? 'Something went wrong. Try again.',
+    known?.message ??
+      (result.response.status === 422
+        ? 'Check the values you entered.'
+        : 'Something went wrong. Try again.'),
   )
 }

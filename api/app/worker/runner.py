@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 
 from ..db import Database
 from ..services.activity import log
-from .handlers import HANDLERS, SINGLE_RESULT, Handler, JobContext
+from .handlers import HANDLERS, SINGLE_RESULT, Handler, JobContext, Services
 
 logger = logging.getLogger(__name__)
 
@@ -24,8 +24,14 @@ class LeaseLost(Exception):
 
 
 class Worker:
-    def __init__(self, database: Database, handlers: dict[str, Handler] | None = None):
+    def __init__(
+        self,
+        database: Database,
+        services: Services,
+        handlers: dict[str, Handler] | None = None,
+    ):
         self.database = database
+        self.services = services
         self.handlers = HANDLERS if handlers is None else handlers
         self.name = f"{socket.gethostname()}:{os.getpid()}:{uuid4().hex[:6]}"
 
@@ -94,6 +100,7 @@ class Worker:
 
     def _run(self, job: dict) -> None:
         context = JobContext(
+            services=self.services,
             database=self.database,
             job_id=job["id"],
             user_id=job["user_id"],
