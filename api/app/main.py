@@ -45,7 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.storage = Storage(settings)
     app.state.cipher = FieldCipher(settings.field_encryption_key.get_secret_value())
     app.state.templates = load_templates(settings.templates_dir)
-    app.state.verifier = TokenVerifier.for_supabase(settings.auth_url)
+    app.state.verifier = TokenVerifier.for_supabase(settings.auth_url, settings.server_url)
 
     # Stops an oversized upload before it is read. The exact limit is checked per file.
     largest = (settings.upload_limit_mb + 1) * 1024 * 1024

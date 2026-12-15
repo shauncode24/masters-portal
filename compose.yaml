@@ -1,0 +1,39 @@
+# The app on your computer: run.cmd starts Supabase and then these.
+# Local only. Hosted deployment is described in docs/deployment.md.
+name: masters-portal-app
+
+x-backend: &backend
+  image: masters-portal-api
+  env_file: .env
+  environment:
+    # Inside a container 127.0.0.1 is the container itself, so reach the local
+    # Supabase through the host. The password is the local one from supabase/seed.sql.
+    DATABASE_URL: postgresql://portal_api:local-dev-only@host.docker.internal:54322/postgres
+    SUPABASE_INTERNAL_URL: http://host.docker.internal:54321
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+services:
+  api:
+    <<: *backend
+    build: ./api
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  worker:
+    <<: *backend
+    pull_policy: never
+    command: ["python", "-m", "app.worker"]
+
+  web:
+    build:
+      context: ./web
+      # Public values only: they end up in the browser bundle.
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY}
+        VITE_API_URL: ${VITE_API_URL}
+        VITE_TURNSTILE_SITE_KEY: ${VITE_TURNSTILE_SITE_KEY:-}
+        VITE_SIGNUP_ENABLED: ${VITE_SIGNUP_ENABLED:-}
+    ports:
+      - "127.0.0.1:5173:5173"

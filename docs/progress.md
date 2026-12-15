@@ -31,6 +31,8 @@ Settings live in one `.env` at the repository root (template: `.env.example`), r
 2. Owner: put sample documents in `samples/`; then write templates and measure accuracy (phase 2 gate).
 3. Phase 3 (universities, applications, calendar) can be built meanwhile.
 4. Deployment is postponed by the owner; phase 1's gate stays open until then.
+5. Samples for the 10th, 12th and semester 1 marksheets are in `samples/`, so templates for them can be written now.
+6. `.\run` starts the whole app in Docker (`compose.yaml`); checked end to end on 15 December 2026.
 
 ## Notes for later phases
 
@@ -43,6 +45,7 @@ Settings live in one `.env` at the repository root (template: `.env.example`), r
 
 ## Decisions
 
+- **Free services only** (15 December 2026): Supabase Free, one Render free web service, Cloudflare free, Gmail app password, no domain.
 - Multi-user, open sign-up, primarily for the owner.
 - University and programme records are private per user.
 - Proper FastAPI backend.
@@ -58,7 +61,6 @@ Settings live in one `.env` at the repository root (template: `.env.example`), r
 ## Open
 
 - AI features for other users? (Suggested: off unless the admin enables them.)
-- Backend host and Supabase plan. Suggested: Supabase Free to start and Render (API and worker, about $14 a month), both in Singapore.
-- Sign-up email sender. Suggested: Gmail with an app password while sign-up is off; a domain before opening it.
 - Where backups are kept.
-- AI provider and spend cap (phase 7).
+- A free AI option (phase 7).
+- Before deploying: run the job worker inside the API (free hosts have no worker), and measure OCR on the free server's 0.1 CPU.

@@ -15,29 +15,34 @@ To change the colour theme, edit [theme.css](web/src/styles/theme.css).
 
 ## Run it on your computer
 
-Needs Node 22.12 or later, Python 3.14, Docker Desktop and Tesseract (on the `PATH`, or set `TESSERACT_CMD`).
+```
+.\run
+```
+
+This starts Supabase, applies new migrations, builds the app and runs it in Docker. The app is at http://localhost:5173, and the emails it sends appear at http://127.0.0.1:54324. Press Ctrl+C to stop the app. Supabase keeps running until `npx supabase@3.6.0 stop`.
+
+It needs Docker Desktop and Node 22.12 or later.
+
+**First time only:** copy `.env.example` to `.env` (one file for the backend, web app and backup scripts), run `npx supabase@3.6.0 start`, and fill in the keys printed by `npx supabase@3.6.0 status -o env`. `FIELD_ENCRYPTION_KEY` is one you generate; the command is in the example file.
+
+### Developing
+
+To have code changes reload by themselves, run the parts outside Docker instead. This also needs Python 3.14 and Tesseract (on the `PATH`, or set `TESSERACT_CMD`).
 
 First time:
 
 ```
-npx supabase@3.6.0 start
 cd api && py -m venv .venv && .venv\Scripts\pip install -r requirements-dev.txt
 cd ..\web && npm ci
 ```
 
-Copy `.env.example` to `.env` (one file for the backend, web app and backup scripts) and fill in the keys printed by `npx supabase@3.6.0 status -o env`. `FIELD_ENCRYPTION_KEY` is one you generate; the command is in the example file.
-
-After pulling new migrations, apply them with `npx supabase@3.6.0 migration up`.
-
-Then, each in its own terminal:
+Then `npx supabase@3.6.0 start` (and `npx supabase@3.6.0 migration up` after pulling new migrations), and each of these in its own terminal:
 
 | Folder | Command |
 | --- | --- |
 | `api` | `.venv\Scripts\python -m uvicorn app.asgi:app --reload --port 8000` |
 | `api` | `.venv\Scripts\python -m app.worker` |
 | `web` | `npm run dev` |
-
-The app is at http://localhost:5173. Emails it sends locally appear at http://127.0.0.1:54324.
 
 ## Checks
 

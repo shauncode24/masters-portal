@@ -24,9 +24,11 @@ class TokenVerifier:
         self._issuer = issuer
 
     @classmethod
-    def for_supabase(cls, auth_url: str) -> "TokenVerifier":
-        keys = jwt.PyJWKClient(f"{auth_url}/.well-known/jwks.json", cache_keys=True, timeout=10)
-        return cls(keys, auth_url)
+    def for_supabase(cls, issuer: str, server_url: str) -> "TokenVerifier":
+        keys = jwt.PyJWKClient(
+            f"{server_url}/auth/v1/.well-known/jwks.json", cache_keys=True, timeout=10
+        )
+        return cls(keys, issuer)
 
     def verify(self, token: str) -> Claims:
         try:

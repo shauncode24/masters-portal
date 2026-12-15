@@ -20,6 +20,9 @@ class Settings(BaseSettings):
 
     database_url: str
     supabase_url: str
+    # Where this server reaches Supabase, when that differs from the public address
+    # above. Only needed when the backend runs in a container beside local Supabase.
+    supabase_internal_url: str = ""
     supabase_secret_key: SecretStr
     allowed_origins: str
     rate_limit_per_minute: int = 120
@@ -37,4 +40,9 @@ class Settings(BaseSettings):
 
     @property
     def auth_url(self) -> str:
+        """The public address, which is also the issuer written into tokens."""
         return f"{self.supabase_url.rstrip('/')}/auth/v1"
+
+    @property
+    def server_url(self) -> str:
+        return (self.supabase_internal_url or self.supabase_url).rstrip("/")

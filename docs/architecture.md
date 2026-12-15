@@ -91,13 +91,13 @@ A Postgres `job` table. The worker claims rows with `FOR UPDATE SKIP LOCKED`, th
 
 ## Backups
 
-A Supabase plan with backups and no inactivity pause, plus a scheduled export of database and files to a private location the owner controls. `scripts/backup.py` does the export; see [deployment.md](deployment.md). Rehearse one restore before real documents are uploaded. Check current plan terms when choosing.
+The Supabase Free plan has no backups and pauses when unused, so the protection is a scheduled export of database and files to a private location the owner controls. `scripts/backup.py` does the export; see [deployment.md](deployment.md). Rehearse one restore before real documents are uploaded. Check current plan terms when choosing.
 
 ## Recommended choices for open items
 
 | Item | Recommendation |
 | --- | --- |
-| Backend host | Render or Fly.io, which can run an always-on worker. Cloud Run needs extra configuration for background work |
+| Backend host | Render free web service, with the job worker inside the API process (to be built before deploying). The owner uses free services only |
 | Exchange rates | Frankfurter (European Central Bank reference rates) |
 | Upload limit | 20 MB per file, adjustable |
-| AI provider | Decide at phase 7 |
+| AI provider | Decide at phase 7; must have a free option |

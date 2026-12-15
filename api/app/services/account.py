@@ -91,7 +91,7 @@ def delete_account(settings: Settings, storage: Storage, user_id: UUID) -> None:
     storage.remove(list(storage.paths(str(user_id))))
     key = settings.supabase_secret_key.get_secret_value()
     response = httpx.delete(
-        f"{settings.auth_url}/admin/users/{user_id}",
+        f"{settings.server_url}/auth/v1/admin/users/{user_id}",
         headers={"apikey": key, "Authorization": f"Bearer {key}"},
         timeout=20,
     )

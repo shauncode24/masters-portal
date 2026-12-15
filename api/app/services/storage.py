@@ -18,7 +18,9 @@ LINK_SECONDS = 60
 class Storage:
     def __init__(self, settings: Settings):
         key = settings.supabase_secret_key.get_secret_value()
-        self.base = f"{settings.supabase_url.rstrip('/')}/storage/v1"
+        self.base = f"{settings.server_url}/storage/v1"
+        # Links are opened by the browser, so they carry the public address.
+        self.public = f"{settings.supabase_url.rstrip('/')}/storage/v1"
         self.http = httpx.Client(
             base_url=self.base,
             headers={"apikey": key, "Authorization": f"Bearer {key}"},
@@ -51,7 +53,7 @@ class Storage:
             f"/object/sign/{BUCKET}/{quote(path)}", json={"expiresIn": LINK_SECONDS}
         )
         response.raise_for_status()
-        return f"{self.base}{response.json()['signedURL']}&download={quote(download_name)}"
+        return f"{self.public}{response.json()['signedURL']}&download={quote(download_name)}"
 
     def paths(self, prefix: str) -> Iterator[str]:
         """Every object under a folder."""
