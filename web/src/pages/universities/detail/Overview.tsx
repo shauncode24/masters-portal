@@ -2,6 +2,7 @@ import { CircleAlert, CircleCheck, ExternalLink } from 'lucide-react'
 import { Link } from 'react-router'
 import { termLabel } from '../../../lib/countries'
 import { daysWords, formatDay, formatMoney, periodLabel, SETTLED } from '../../../lib/planner'
+import { ReadinessBlock } from './Readiness'
 import { Block, empty, Facts, type Detail } from './shared'
 import type { TabKey } from '../tabs'
 
@@ -38,6 +39,7 @@ export function OverviewTab({ p, go }: { p: Detail; go: (tab: TabKey) => void })
   const tuition = formatMoney(p.tuition_amount, p.tuition_currency)
   return (
     <div className="space-y-6">
+      <ReadinessBlock p={p} go={go} />
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Block title="Needs attention" aside={items.length ? `${items.length} open` : undefined}>
           {items.length ? (

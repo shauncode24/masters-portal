@@ -2,11 +2,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Documents, FillPanel } from '../../components/profile/Documents'
 import { Source } from '../../components/profile/Source'
-import { Checkbox, Form, useDraft } from '../../components/form'
+import { Form, useDraft } from '../../components/form'
 import { Pill } from '../../components/layout'
 import { Panel, RowField, RowGroup, RowSelect, rowControl } from '../../components/rows'
 import { api, call, type MeUpdate } from '../../lib/api'
-import { COUNTRIES, TERMS, termName } from '../../lib/countries'
+import { countryName, termOptions } from '../../lib/countries'
 import { useAccount, useUpdateMe } from '../../lib/me'
 import { asInput, profileKey, text, useProfileChange, type Profile } from '../../lib/profile'
 
@@ -132,7 +132,6 @@ export function PreferencesSection() {
     year: text(preferences.intake?.[country]?.year),
   })
   const form = useDraft({
-    countries: preferences.countries ?? [],
     study_field: text(preferences.study_field),
     budget_amount: text(preferences.budget_amount),
     budget_currency: preferences.budget_currency ?? 'INR',
@@ -141,14 +140,11 @@ export function PreferencesSection() {
   const thisYear = new Date().getFullYear()
 
   function save() {
-    const chosen = Object.fromEntries(
-      Object.entries(form.draft.intake).map(([country, { term, year }]) => [
-        country,
-        term && year ? { term, year: Number(year) } : null,
-      ]),
-    )
+    // Only the country on the toggle is edited; the other one's intake is left as it is.
+    const { term, year } = form.draft.intake[preferences.country]
+    const chosen = { ...preferences.intake, [preferences.country]: term && year ? { term, year: Number(year) } : null }
     const change: MeUpdate = asInput({
-      ...form.draft,
+      budget_currency: form.draft.budget_currency,
       intake: chosen,
       study_field: form.draft.study_field || null,
       budget_amount: form.draft.budget_amount ? Number(form.draft.budget_amount) : null,
@@ -182,9 +178,9 @@ export function PreferencesSection() {
           className={`${rowControl} w-auto! min-w-36`}
         >
           <option value="">Not set</option>
-          {TERMS.map((term) => (
-            <option key={term} value={term}>
-              {termName(term)}
+          {termOptions(country).map((term) => (
+            <option key={term.value} value={term.value}>
+              {term.label}
             </option>
           ))}
         </select>
@@ -216,22 +212,6 @@ export function PreferencesSection() {
     >
       <div className="space-y-5">
         <Panel title="Where and what" note="Drives which programmes and rules are shown.">
-          <RowGroup label="Countries you are considering">
-            {COUNTRIES.map(({ code, name }) => (
-              <Checkbox
-                key={code}
-                label={name}
-                checked={form.draft.countries.includes(code)}
-                onChange={(checked) =>
-                  form.set({
-                    countries: checked
-                      ? [...form.draft.countries, code]
-                      : form.draft.countries.filter((c) => c !== code),
-                  })
-                }
-              />
-            ))}
-          </RowGroup>
           <RowField
             label="Field of study"
             value={form.draft.study_field}
@@ -239,8 +219,7 @@ export function PreferencesSection() {
           />
         </Panel>
         <Panel title="Intake and budget">
-          {intakeRow('us', 'US intake')}
-          {intakeRow('de', 'German intake')}
+          {intakeRow(preferences.country, `${countryName(preferences.country)} intake`)}
           <RowGroup label="Total budget">
             <input
               aria-label="Total budget"

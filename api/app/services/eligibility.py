@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
+from .. import countries
 from ..pipeline.areas import LABELS
 from ..schemas_planner import AdmissionCheck, Check, Eligibility
 from ..schemas_profile import Profile
@@ -27,7 +28,9 @@ DOCUMENT_SLOTS = {
     "sop": "Statement of purpose",
     "lor": "Recommendation letters",
     "passport": "Passport",
+    "language_tests": "English test scores",
 }
+LANGUAGE_FAMILIES = ("ielts", "toefl", "pte", "duolingo", "testdaf", "telc")
 
 
 @dataclass
@@ -57,18 +60,63 @@ class Facts:
     # The highest grade point on the user's own grading scale; the top of the CGPA.
     cgpa_top: Decimal | None = None
     aps_received: bool = False
+    # Every attempt of a test family: (score text, test date, expiry date), best choice last.
+    attempts: dict[str, list[tuple[str | None, date | None, date | None]]] = field(default_factory=dict)
+    country: str = "us"
+    target_intake: tuple[str, int] | None = None
+    study_field: str | None = None
+    # Months of work in the profile (jobs and internships, overlaps counted once).
+    experience_months: int = 0
+    passport_expiry: date | None = None
+    # Where the CGPA comes from, and what the profile says is wrong with it.
+    cgpa_source: str = "computed"
+    cgpa_flags: list[str] = field(default_factory=list)
 
 
-def facts_from_profile(profile: Profile) -> Facts:
+def experience_months(profile: Profile, today: date) -> int:
+    """Months of work, with overlapping jobs counted once. Projects do not count."""
+    spans = sorted(
+        (e.start_date, e.end_date or today)
+        for e in profile.experiences
+        if e.kind == "experience" and e.start_date and (e.end_date or today) >= e.start_date
+    )
+    total_days, current_end = 0, None
+    for start, end in spans:
+        if current_end is None or start > current_end:
+            total_days += (end - start).days
+            current_end = end
+        elif end > current_end:
+            total_days += (end - current_end).days
+            current_end = end
+    return int(total_days / 30.4)
+
+
+def facts_from_profile(profile: Profile, preferences=None, today: date | None = None) -> Facts:
+    today = today or date.today()
+    bachelor = next((e for e in profile.educations if e.level == "bachelor"), None)
     facts = Facts(cgpa=profile.cgpa.value)
+    if facts.cgpa is None and bachelor and bachelor.printed_cgpa is not None:
+        facts.cgpa, facts.cgpa_source = bachelor.printed_cgpa, "printed"
+    facts.cgpa_flags = [f.message for f in profile.cgpa.flags]
+    facts.passport_expiry = profile.personal.passport_expiry_date
+    facts.experience_months = experience_months(profile, today)
+    if preferences is not None:
+        facts.country = preferences.country
+        facts.study_field = preferences.study_field
+        intake = preferences.intake.get(preferences.country)
+        facts.target_intake = (intake.term, intake.year) if intake else None
     facts.has_courses = any(s.courses for s in profile.semesters)
     # The attempt marked "use this score" wins; otherwise the latest one.
     ranked = sorted(profile.tests, key=lambda t: (t.use_score, t.test_date or date.min))
     for test in ranked:
         name = test.name.strip().lower()
-        facts.tests[name] = (test.score, test.expired, test.expiry_date)
-        facts.test_dates[name] = test.test_date
-        facts.test_sections[name] = {s.name.strip().lower(): s.score for s in test.sections}
+        family = countries.test_family(test.name)
+        sections = {s.name.strip().lower(): s.score for s in test.sections}
+        for key in {name, family}:
+            facts.tests[key] = (test.score, test.expired, test.expiry_date)
+            facts.test_dates[key] = test.test_date
+            facts.test_sections[key] = sections
+        facts.attempts.setdefault(family, []).append((test.score, test.test_date, test.expiry_date))
     facts.uploaded = {u.slot for u in profile.uploads if u.uploaded}
     facts.cgpa_top = max((g.points for g in profile.grading_scale), default=None)
     facts.aps_received = profile.aps.status == "received" or "aps" in facts.uploaded
@@ -84,9 +132,18 @@ def _number(text: str | None) -> Decimal | None:
     return Decimal(match.group()) if match else None
 
 
-def evaluate(requirement: dict, facts: Facts, today: date, recheck: bool) -> tuple[str, str]:
+def _find_test(name: str, facts: Facts) -> tuple[tuple[str | None, bool, date | None] | None, str]:
+    """The result held for a test name, trying the exact name and then its family."""
+    plain = name.strip().lower()
+    key = plain if plain in facts.tests else countries.test_family(name)
+    return facts.tests.get(key), key
+
+
+def evaluate(
+    requirement: dict, facts: Facts, today: date, recheck: bool, deadline: date | None = None
+) -> tuple[str, str]:
     """The label and a plain sentence explaining it."""
-    verdict, message = _compare(requirement, facts, today)
+    verdict, message = _compare(requirement, facts, today, deadline)
     if verdict == "met":
         verified = requirement["verified_on"]
         if recheck:
@@ -96,7 +153,9 @@ def evaluate(requirement: dict, facts: Facts, today: date, recheck: bool) -> tup
     return verdict, message
 
 
-def _compare(requirement: dict, facts: Facts, today: date | None = None) -> tuple[str, str]:
+def _compare(
+    requirement: dict, facts: Facts, today: date | None = None, deadline: date | None = None
+) -> tuple[str, str]:
     kind = requirement["kind"]
     minimum: Decimal | None = requirement["min_value"]
 
@@ -113,7 +172,7 @@ def _compare(requirement: dict, facts: Facts, today: date | None = None) -> tupl
         name = (requirement["test_name"] or "").strip().lower()
         if not name:
             return "verify", "Say which test this is."
-        found = facts.tests.get(name)
+        found, key = _find_test(name, facts)
         if found is None:
             return "not_met", f"No {requirement['test_name']} result in your profile."
         score, expired, expires = found
@@ -126,8 +185,14 @@ def _compare(requirement: dict, facts: Facts, today: date | None = None) -> tupl
         if value is None:
             return "verify", f"Your {requirement['test_name']} score is not recorded."
         if value < minimum:
-            return "not_met", f"Your score is {value:g}; {minimum:g} is asked."
-        return _test_details(requirement, facts, name, value, minimum, today)
+            return "not_met", f"Your score is {value:g}; {minimum:g} is asked.{_other_attempt(facts, name, value, minimum)}"
+        verdict, message = _test_details(requirement, facts, key, value, minimum, today)
+        if verdict == "met" and expires and deadline and expires < deadline:
+            return "verify", (
+                f"Your {requirement['test_name']} result expires on {expires:%d %b %Y}, "
+                f"before the {deadline:%d %b %Y} deadline."
+            )
+        return verdict, message
 
     if kind == "document":
         if requirement["waived"]:
@@ -143,6 +208,16 @@ def _compare(requirement: dict, facts: Facts, today: date | None = None) -> tupl
         return _subject_area(requirement, facts)
 
     return "verify", "Needs a human check."
+
+
+def _other_attempt(facts: Facts, name: str, used: Decimal, minimum: Decimal) -> str:
+    """Says so when another attempt of the same test would meet the minimum. Information only."""
+    for score, taken, _ in facts.attempts.get(countries.test_family(name), []):
+        value = _number(score)
+        if value is not None and value >= minimum and value != used:
+            when = f" from {taken:%d %b %Y}" if taken else ""
+            return f" Another attempt{when} scored {value:g}, which would meet it. Mark it as the score to use."
+    return ""
 
 
 def _test_details(
@@ -188,7 +263,13 @@ def _subject_area(requirement: dict, facts: Facts) -> tuple[str, str]:
     return "verify", f"{seen} That is {found.credits:g} credits; {minimum:g} asked.{unknown}"
 
 
+def has_slot(slot: str, facts: Facts) -> bool:
+    return _attached(slot, facts)
+
+
 def _attached(slot: str, facts: Facts) -> bool:
+    if slot == "language_tests":
+        return any(f in facts.tests for f in LANGUAGE_FAMILIES)
     if slot == "transcripts":
         return bool(facts.semester_slots) and all(s in facts.uploaded for s in facts.semester_slots)
     return slot in facts.uploaded
@@ -227,8 +308,7 @@ def missing_documents(requirements: list[dict], facts: Facts) -> list[Check]:
             elif slot in facts.unreadable:
                 checks.append(Check(code="unreadable", message=f"{label} could not be read.", requirement_id=rid))
         elif r["kind"] == "test":
-            name = (r["test_name"] or "").strip().lower()
-            found = facts.tests.get(name)
+            found, _ = _find_test((r["test_name"] or ""), facts)
             if found is None:
                 checks.append(Check(code="missing", message=f"{r['test_name'] or 'Test'} result is not in your profile.", requirement_id=rid))
             elif found[1]:
@@ -252,6 +332,15 @@ def german_grade(yours: Decimal, best: Decimal, passing: Decimal) -> Decimal | N
 
 
 def converted_grade(p: dict, facts: Facts) -> tuple[Decimal | None, str]:
+    grade, how = _converted_grade(p, facts)
+    if grade is not None:
+        how += f" Used the {facts.cgpa_source} CGPA."
+        if facts.cgpa_flags:
+            how += " Your profile flags a problem with it: " + " ".join(facts.cgpa_flags)
+    return grade, how
+
+
+def _converted_grade(p: dict, facts: Facts) -> tuple[Decimal | None, str]:
     """The user's CGPA on the programme's scale, and the words saying how it was made."""
     scale = p.get("gpa_scale")
     if facts.cgpa is None:
@@ -276,7 +365,7 @@ def converted_grade(p: dict, facts: Facts) -> tuple[Decimal | None, str]:
     )
 
 
-def admission_checks(p: dict, facts: Facts) -> list[AdmissionCheck]:
+def admission_checks(p: dict, facts: Facts, items: list[dict] | None = None) -> list[AdmissionCheck]:
     """Checks that come from the programme's own policy fields rather than from a requirement."""
     out: list[AdmissionCheck] = []
     minimum, scale = p.get("min_gpa"), p.get("gpa_scale")
@@ -300,10 +389,63 @@ def admission_checks(p: dict, facts: Facts) -> list[AdmissionCheck]:
                 verdict="met" if have else "not_met",
                 message=f"{name} result is in your profile." if have else f"No {name} result in your profile.",
             ))
-    if p.get("aps_required"):
+    # The checklist item for the APS certificate covers the same question, so it is not asked twice.
+    on_list = any(i["kind"] == "aps" and i["required"] for i in items or [])
+    if p.get("aps_required") and not on_list and facts.country == "de":
         out.append(AdmissionCheck(
             key="aps", label="APS certificate required",
             verdict="met" if facts.aps_received else "not_met",
             message="Your APS certificate is received." if facts.aps_received else "Your APS certificate is not received yet.",
         ))
+    wanted = p.get("work_experience_months")
+    if wanted:
+        have = facts.experience_months
+        out.append(AdmissionCheck(
+            key="work", label=f"Work experience of {wanted} months",
+            verdict="met" if have >= wanted else "not_met",
+            message=f"Your profile has {have} months of jobs and internships (overlaps counted once); {wanted} are asked.",
+        ))
+    out.extend(checklist_checks(items or [], facts))
     return out
+
+
+def checklist_checks(items: list[dict], facts: Facts) -> list[AdmissionCheck]:
+    """The documents the application lists, judged by what the profile already holds."""
+    out = []
+    for item in items:
+        slot = item.get("profile_slot")
+        if not item["required"] or slot not in DOCUMENT_SLOTS:
+            continue
+        label = DOCUMENT_SLOTS[slot]
+        have = _attached(slot, facts)
+        out.append(AdmissionCheck(
+            key=f"doc:{item['kind']}", label=item["label"] or label,
+            verdict="met" if have else "not_met",
+            message="Uploaded in your profile." if have else "Not uploaded in your profile yet.",
+        ))
+    return out
+
+
+def checklist_missing(items: list[dict], facts: Facts) -> list[Check]:
+    """Missing and unreadable files for the documents the application lists."""
+    checks: list[Check] = []
+    for item in items:
+        slot = item.get("profile_slot")
+        # An item you marked final or sent is done, whatever the profile holds.
+        if not item["required"] or slot not in DOCUMENT_SLOTS or item.get("status") in ("final", "submitted"):
+            continue
+        label = item["label"] or DOCUMENT_SLOTS[slot]
+        if slot == "transcripts":
+            absent = [x for x in facts.semester_slots if x not in facts.uploaded]
+            if not facts.semester_slots:
+                checks.append(Check(code="incomplete", message=f"{label}: no semesters entered in your profile."))
+            elif absent:
+                checks.append(Check(code="missing", message=f"{label}: {len(absent)} not uploaded."))
+            if any(x in facts.unreadable for x in facts.semester_slots):
+                checks.append(Check(code="unreadable", message=f"{label}: a file could not be read."))
+        elif not _attached(slot, facts):
+            word = "has no result in your profile" if slot == "language_tests" else "is not uploaded"
+            checks.append(Check(code="missing", message=f"{label} {word}."))
+        elif slot in facts.unreadable:
+            checks.append(Check(code="unreadable", message=f"{label} could not be read."))
+    return checks

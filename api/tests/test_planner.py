@@ -20,6 +20,8 @@ def add_programme(client, account, **extra):
         "university_name": "Test University", "country": "us", "name": "MS Computer Science",
         "intake_term": "fall", "intake_year": 2027, **extra,
     }
+    # One country at a time: the toggle is put on the programme's country first.
+    ok(client.patch("/api/me", headers=account.headers, json={"country": body["country"]}))
     return ok(client.post("/api/programmes", headers=account.headers, json=body), 201)
 
 
@@ -86,7 +88,7 @@ def test_monthly_recurrence_stays_inside_short_months():
 def test_a_programme_starts_as_interested_with_history(client, alice):
     programme = add_programme(client, alice, deadline=str(TODAY + timedelta(days=30)))
     assert programme["status"] == "interested"
-    assert programme["days_left"] == 30 - (TODAY - date.today()).days
+    assert programme["days_left"] == 30 + (TODAY - date.today()).days
     assert [h["to_status"] for h in programme["history"]] == ["interested"]
     again = add_programme(client, alice, name="MS Data Science")
     assert again["university"]["id"] == programme["university"]["id"]
@@ -101,17 +103,22 @@ def test_requirements_are_labelled_from_the_profile(client, alice):
     for body in (
         {"kind": "test", "label": "IELTS 6.5", "test_name": "IELTS", "min_value": "6.5"},
         {"kind": "test", "label": "GRE", "test_name": "GRE", "min_value": "300"},
-        {"kind": "document", "label": "SOP", "document_slot": "sop"},
         {"kind": "other", "label": "Two letters"},
     ):
         programme = ok(client.post(f"/api/programmes/{pid}/requirements", headers=alice.headers, json=body), 201)
     verdicts = {r["label"]: r["verdict"] for r in programme["requirements"]}
-    assert verdicts == {"IELTS 6.5": "met", "GRE": "not_met", "SOP": "not_met", "Two letters": "verify"}
-    assert programme["eligibility"] == {"met": 1, "not_met": 2, "verify": 1, "unspecified": 0, "total": 4}
-    assert {c["code"] for c in programme["checks"]} == {"missing"}
+    assert verdicts == {"IELTS 6.5": "met", "GRE": "not_met", "Two letters": "verify"}
+    # The count also holds the application's own checks (the checklist files the profile lacks).
+    count = programme["eligibility"]
+    assert count["total"] == 3 + len(programme["admission_checks"]) and count["not_met"] >= 1 and count["verify"] >= 1
+    # Documents are asked for on the application's checklist, not as requirements.
+    refused = client.post(f"/api/programmes/{pid}/requirements", headers=alice.headers,
+                          json={"kind": "document", "label": "SOP", "document_slot": "sop"})
+    assert refused.status_code == 422
+    assert "missing" in {c["code"] for c in programme["checks"]}
     assert programme["ready"] is False
     listed = ok(client.get("/api/programmes", headers=alice.headers))
-    assert listed["programmes"][0]["eligibility"]["met"] == 1
+    assert listed["programmes"][0]["eligibility"]["met"] >= 1
 
 
 def test_status_changes_are_recorded_and_offers_move_the_stage(client, alice):
@@ -188,9 +195,9 @@ def test_the_timeline_counts_back_from_the_deadline_once(client, alice):
     deadline = date.today() + timedelta(days=30)
     programme = add_programme(client, alice, deadline=str(deadline))
     path = f"/api/applications/{programme['application_id']}/timeline"
+    # The app builds the timeline by itself, once, when a deadline is there.
     first = ok(client.post(path, headers=alice.headers, json={}), 201)
-    # 60, 49 and 35 days back are already past; the other four steps are made.
-    assert first["created"] == 4 and first["skipped"] == 3
+    assert first["created"] == 0 and len(first["tasks"]) == 4
     by_title = {t["title"]: t for t in first["tasks"]}
     assert by_title["Pay the application fee"]["due_date"] == str(deadline - timedelta(days=7))
     assert by_title["Submit the application"]["blocked_by"] == ["Pay the application fee"]
@@ -203,17 +210,23 @@ def test_the_timeline_counts_back_from_the_deadline_once(client, alice):
 
 def test_calendar_merges_deadlines_tasks_and_tests_and_filters(client, alice):
     soon = date.today() + timedelta(days=10)
-    us = add_programme(client, alice, deadline=str(soon))
     add_programme(client, alice, university_name="Berlin Uni", country="de", name="MSc", deadline=str(soon))
+    us = add_programme(client, alice, deadline=str(soon))
     add_task(client, alice, title="Pay fee", category="fee", application_id=us["application_id"])
     ok(client.post("/api/profile/tests", headers=alice.headers, json={"name": "GRE", "test_date": str(soon)}), 201)
     window = {"start": str(date.today()), "end": str(date.today() + timedelta(days=60))}
+    # The US is on: only US dates are listed.
     everything = ok(client.get("/api/calendar", headers=alice.headers, params=window))
-    assert {i["kind"] for i in everything} == {"task", "deadline", "test"}
-    germany = ok(client.get("/api/calendar", headers=alice.headers, params={**window, "country": "de"}))
-    assert [i["kind"] for i in germany if i["kind"] == "deadline"] == ["deadline"] and not any(i["kind"] == "task" and i["country"] == "us" for i in germany)
+    assert {i["kind"] for i in everything} >= {"task", "deadline", "test"}
+    assert {i["country"] for i in everything} <= {"us", None}
+    assert [i["kind"] for i in everything if i["kind"] == "deadline"] == ["deadline"]
+    ok(client.patch("/api/me", headers=alice.headers, json={"country": "de"}))
+    germany = ok(client.get("/api/calendar", headers=alice.headers, params=window))
+    assert [i["kind"] for i in germany if i["kind"] == "deadline"] == ["deadline"]
+    assert not any(i["country"] == "us" for i in germany)
+    ok(client.patch("/api/me", headers=alice.headers, json={"country": "us"}))
     fees = ok(client.get("/api/calendar", headers=alice.headers, params={**window, "category": "fee"}))
-    assert [i["title"] for i in fees] == ["Pay fee"]
+    assert "Pay fee" in [i["title"] for i in fees]
     assert client.get("/api/calendar", headers=alice.headers, params={"start": "2026-01-01", "end": "2030-01-01"}).status_code == 422
 
 
@@ -246,4 +259,5 @@ def test_summary_counts_the_pipeline_and_flags_what_needs_attention(client, alic
     assert counts["preparing"] == 1 and counts["interested"] == 0
     kinds = " ".join(a["title"] for a in summary["attention"])
     assert "Overdue: Old" in kinds and "is due in 5 days" in kinds
-    assert summary["open_tasks"] == 1
+    open_now = [t for t in ok(client.get("/api/tasks", headers=alice.headers)) if not t["done"]]
+    assert summary["open_tasks"] == len(open_now) and "Old" in [t["title"] for t in open_now]

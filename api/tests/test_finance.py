@@ -34,10 +34,13 @@ class FakeFx:
 
 
 @pytest.fixture
-def fx(app, monkeypatch):
+def fx(app):
+    real = app.state.fx
     fake = FakeFx()
-    monkeypatch.setattr(app.state, "fx", fake, raising=False)
-    return fake
+    app.state.fx = fake
+    yield fake
+    # Other tests now reach the rate service through the same app, so it is put back.
+    app.state.fx = real
 
 
 def ok(response, status=200):
@@ -162,11 +165,17 @@ def test_starter_costs_and_application_fees_are_added_once(client, alice, fx):
     programme = ok(client.post("/api/programmes", headers=alice.headers, json={
         "university_name": "U", "country": "us", "name": "MS", "deadline": str(date.today() + timedelta(days=20))}), 201)
     ok(client.patch(f"/api/applications/{programme['application_id']}", headers=alice.headers, json={"fee_amount": "90", "fee_currency": "USD"}))
-    assert ok(client.post("/api/finance/import-application-fees", headers=alice.headers), 201)["created"] == 1
-    assert ok(client.post("/api/finance/import-application-fees", headers=alice.headers), 201)["created"] == 0
+    # The fee is logged as an expense by itself, once, and follows the application.
     listed = ok(client.get("/api/finance/expenses", headers=alice.headers))["expenses"]
-    fee = next(e for e in listed if e["category"] == "application_fee" and e["amount"] == "90")
-    assert fee["status"] == "planned" and fee["university"] == "U"
+    fees = [e for e in listed if e["category"] == "application_fee" and e["amount"] == "90"]
+    assert len(fees) == 1 and fees[0]["status"] == "planned" and fees[0]["university"] == "U"
+    fee = fees[0]
+    # Editing the expense changes the application's fee, and the reverse.
+    ok(client.patch(f"/api/finance/expenses/{fee['id']}", headers=alice.headers, json={"amount": "95"}))
+    assert ok(client.get(f"/api/programmes/{programme['id']}", headers=alice.headers))["fee_amount"] == "95"
+    ok(client.patch(f"/api/applications/{programme['application_id']}", headers=alice.headers, json={"fee_amount": "100"}))
+    listed = ok(client.get("/api/finance/expenses", headers=alice.headers))["expenses"]
+    assert [e["amount"] for e in listed if e["category"] == "application_fee"] == ["100"]
     calendar = ok(client.get("/api/calendar", headers=alice.headers, params={"start": str(date.today()), "end": str(date.today() + timedelta(days=30))}))
     assert any(i["kind"] == "expense" for i in calendar)
 

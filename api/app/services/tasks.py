@@ -47,12 +47,77 @@ def next_date(current: date, recurrence: str) -> date:
 # Reading ------------------------------------------------------------------------------
 
 
+# Timeline steps the app can judge from other records. The rest ("review") stay manual.
+AUTO_KEYS = ("confirm", "lor", "sop", "documents", "fee", "deadline")
+SETTLED = ("submitted", "under_review", "decision", "enrolled", "archived")
+STALE_DAYS = 180
+
+
+def evidence(conn: Conn, user_id: UUID, application_id: UUID, key: str) -> str | None:
+    """Why a timeline step is not done yet, in plain words; None when the work is done."""
+    q = conn.execute
+    if key == "confirm":
+        reqs = q(
+            "select r.verified_on, p.recheck from app.programme_requirement r "
+            "join app.application a on a.programme_id = r.programme_id "
+            "join app.programme p on p.id = a.programme_id where a.id = %s and a.user_id = %s",
+            [application_id, user_id],
+        ).fetchall()
+        if not reqs:
+            return "No requirements are entered yet."
+        if reqs[0]["recheck"]:
+            return "The programme is flagged for a recheck."
+        old = [r for r in reqs if r["verified_on"] is None or (date.today() - r["verified_on"]).days > STALE_DAYS]
+        return f"{len(old)} requirement{'s were' if len(old) != 1 else ' was'} not checked in the last six months." if old else None
+    if key == "lor":
+        letters = q(
+            "select status from app.recommender where application_id = %s and user_id = %s and status <> 'declined'",
+            [application_id, user_id],
+        ).fetchall()
+        if not letters:
+            return "No recommenders are added yet."
+        waiting = sum(1 for x in letters if x["status"] == "to_ask")
+        return f"{waiting} letter{'s' if waiting != 1 else ''} not asked for yet." if waiting else None
+    if key == "sop":
+        item = q(
+            "select status from app.application_document where application_id = %s and kind = 'sop' and user_id = %s",
+            [application_id, user_id],
+        ).fetchone()
+        if not item:
+            return "The statement of purpose is not on the checklist."
+        return "The statement of purpose is not started." if item["status"] == "not_started" else None
+    if key == "documents":
+        items = q(
+            "select status from app.application_document where application_id = %s and user_id = %s and required",
+            [application_id, user_id],
+        ).fetchall()
+        if not items:
+            return "The checklist is empty."
+        open_ = sum(1 for x in items if x["status"] not in ("final", "submitted"))
+        return f"{open_} document{'s are' if open_ != 1 else ' is'} not final yet." if open_ else None
+    if key == "fee":
+        row = q(
+            "select a.fee_status, a.fee_amount, exists (select 1 from app.expense e where e.application_id = a.id "
+            "and e.category = 'application_fee' and e.status = 'paid') as paid from app.application a "
+            "where a.id = %s and a.user_id = %s",
+            [application_id, user_id],
+        ).fetchone()
+        if row["fee_status"] in ("paid", "waived") or row["paid"]:
+            return None
+        return "The application fee is not paid." if row["fee_amount"] is not None else "No fee is recorded; enter it or mark it waived."
+    if key == "deadline":
+        status = q("select status from app.application where id = %s and user_id = %s", [application_id, user_id]).fetchone()["status"]
+        return None if status in SETTLED else "The application is not submitted."
+    return None
+
+
 def list_tasks(
-    conn: Conn, user_id: UUID, task_id: UUID | None = None, application_id: UUID | None = None
+    conn: Conn, user_id: UUID, task_id: UUID | None = None, application_id: UUID | None = None,
+    with_evidence: bool = False,
 ) -> list[TaskOut]:
     rows = conn.execute(
         """
-        select t.*, u.name || ' · ' || p.name as programme
+        select t.*, u.country, p.id as programme_id, u.name || ' · ' || p.name as programme
         from app.task t
         left join app.application a on a.id = t.application_id
         left join app.programme p on p.id = a.programme_id
@@ -76,13 +141,18 @@ def list_tasks(
                 **{k: r[k] for k in TaskOut.model_fields if k in r and k not in ("depends_on", "blocked_by")},
                 depends_on=[link["depends_on_id"] for link in mine],
                 blocked_by=[link["title"] for link in mine if not link["done"]],
+                evidence=(
+                    evidence(conn, user_id, r["application_id"], r["template_key"])
+                    if with_evidence and not r["done"] and r["application_id"] and r["template_key"] in AUTO_KEYS
+                    else None
+                ),
             )
         )
     return out
 
 
 def get_task(conn: Conn, user_id: UUID, task_id: UUID) -> TaskOut:
-    found = list_tasks(conn, user_id, task_id=task_id)
+    found = list_tasks(conn, user_id, task_id=task_id, with_evidence=True)
     if not found:
         raise api_error(404, "task_not_found", "That task no longer exists.")
     return found[0]
@@ -191,7 +261,8 @@ def complete_task(conn: Conn, user_id: UUID, task_id: UUID) -> TaskOut:
     if task.done:
         return task
     conn.execute(
-        "update app.task set done = true, done_at = now() where id = %s and user_id = %s",
+        "update app.task set done = true, done_at = now(), auto_done = false, auto_hold = false "
+        "where id = %s and user_id = %s",
         [task_id, user_id],
     )
     if task.recurrence != "none":
@@ -212,10 +283,12 @@ def complete_task(conn: Conn, user_id: UUID, task_id: UUID) -> TaskOut:
 
 
 def reopen_task(conn: Conn, user_id: UUID, task_id: UUID) -> TaskOut:
-    get_task(conn, user_id, task_id)
+    task = get_task(conn, user_id, task_id)
+    # An automatic task the owner reopens stays open until what it depends on changes.
     conn.execute(
-        "update app.task set done = false, done_at = null where id = %s and user_id = %s",
-        [task_id, user_id],
+        "update app.task set done = false, done_at = null, auto_done = false, auto_hold = %s "
+        "where id = %s and user_id = %s",
+        [task.auto_done, task_id, user_id],
     )
     return get_task(conn, user_id, task_id)
 

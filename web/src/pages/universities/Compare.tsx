@@ -100,6 +100,13 @@ export function Compare() {
     { title: 'Documents', cell: (p) => (p.documents_total ? `${p.documents_done} of ${p.documents_total} final` : missing) },
     { title: 'Letters', cell: (p) => (p.recommenders_total ? `${p.recommenders_done} of ${p.recommenders_total} received` : '—') },
     { title: 'Eligibility', cell: (p) => <EligibilityBar eligibility={p.eligibility} /> },
+    {
+      title: 'Requirements met',
+      cell: (p) => (p.eligibility.total ? `${p.eligibility.met} of ${p.eligibility.total} (${p.eligibility.not_met} not met)` : missing),
+    },
+    { title: 'You still need', cell: (p) => (p.fit.need.length ? <span className="text-warning">{p.fit.need.length}: {p.fit.need.slice(0, 2).map((n) => n.label).join(', ')}</span> : <span className="text-success">Nothing</span>) },
+    { title: 'Warnings', cell: (p) => (p.warnings.length ? <span className="text-warning">{p.warnings.map((w) => w.message).join(' ')}</span> : '—') },
+    { title: 'Matches my field', cell: (p) => (p.field_match === null ? '—' : p.field_match ? 'Yes' : 'No') },
     { title: 'Profile gaps', cell: (p) => (p.checks.length ? <span className="text-danger">{p.checks.length} to fix</span> : <span className="text-success">Nothing missing</span>) },
     { title: 'Ready to submit', cell: (p) => (p.ready ? 'Yes' : 'Not yet') },
   ]

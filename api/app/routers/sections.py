@@ -20,6 +20,7 @@ from ..schemas_profile import (
     SemesterIn,
     TestIn,
 )
+from .. import countries
 from ..services import account, profile, provenance
 from ..services.activity import log
 
@@ -27,6 +28,13 @@ router = APIRouter(prefix="/profile", tags=["profile"])
 
 SemesterNumber = Annotated[int, Path(ge=1, le=16)]
 _missing = api_error(404, "record_not_found", "That entry no longer exists.")
+
+
+def _test_in_scope(db: Conn, user: CurrentUser, name: str) -> None:
+    """A test that belongs to the other country cannot be added or edited while it is off."""
+    active = account.active_country(db, user.id)
+    if not countries.test_visible(name, active):
+        raise countries.wrong_country(countries.OTHER[active], "add this test")
 
 
 def current_profile(request: Request, db: Conn, user: CurrentUser) -> Profile:
@@ -76,6 +84,7 @@ def save_grading_scale(data: GradingScaleIn, request: Request, user: User, db: U
 
 @router.post("/tests", status_code=201)
 def add_test(data: TestIn, request: Request, user: User, db: UserDb) -> Profile:
+    _test_in_scope(db, user, data.name)
     profile.save_test(db, user.id, data, None)
     return current_profile(request, db, user)
 
@@ -85,6 +94,7 @@ def save_test(test_id: UUID, data: TestIn, request: Request, user: User, db: Use
     row = profile.test_row(db, user.id, test_id)
     if row is None:
         raise _missing
+    _test_in_scope(db, user, data.name)
     profile.save_test(db, user.id, data, row)
     return current_profile(request, db, user)
 
@@ -98,6 +108,7 @@ def delete_test(test_id: UUID, request: Request, user: User, db: UserDb) -> Prof
 
 @router.put("/aps")
 def save_aps(data: ApsIn, request: Request, user: User, db: UserDb) -> Profile:
+    countries.require("de", account.active_country(db, user.id), "change the APS record")
     profile.save_aps(db, user.id, data)
     return current_profile(request, db, user)
 

@@ -2,9 +2,8 @@
 import { Link, useSearchParams } from 'react-router'
 import { PageHeader, Row, Rows } from '../components/layout'
 import { Card, ErrorState, Field, Loading } from '../components/ui'
-import { useProgrammes, useTasks } from '../lib/planner'
+import { useSearch } from '../lib/planner'
 import { useProfile, type Profile } from '../lib/profile'
-import { sectionOf } from './profile/slots'
 
 interface Item {
   key: string
@@ -13,12 +12,7 @@ interface Item {
   also?: (string | null | undefined)[]
 }
 
-interface Planner {
-  programmes: { id: string; name: string; university: string; discipline: string | null }[]
-  tasks: { id: string; title: string; notes: string | null }[]
-}
-
-function search(profile: Profile, query: string, planner: Planner) {
+function search(profile: Profile, query: string) {
   const wanted = query.trim().toLowerCase()
   const match = (items: Item[]) =>
     wanted
@@ -28,34 +22,6 @@ function search(profile: Profile, query: string, planner: Planner) {
       : []
 
   const groups = [
-    {
-      title: 'Universities and programmes',
-      hits: match(
-        planner.programmes.map((p) => ({
-          key: p.id,
-          text: `${p.name} · ${p.university}`,
-          also: [p.discipline],
-          to: `/universities/${p.id}`,
-        })),
-      ),
-    },
-    {
-      title: 'Tasks',
-      hits: match(planner.tasks.map((t) => ({ key: t.id, text: t.title, also: [t.notes], to: '/calendar' }))),
-    },
-    {
-      title: 'Documents',
-      hits: match(
-        profile.documents
-          .filter((d) => !d.superseded)
-          .map((d) => ({
-            key: d.id,
-            text: d.filename,
-            also: [d.title],
-            to: `/profile/${sectionOf(d.slot)}`,
-          })),
-      ),
-    },
     {
       title: 'Profile',
       hits: match([
@@ -103,18 +69,15 @@ export function SearchPage() {
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
   const profile = useProfile()
-  const programmes = useProgrammes()
-  const tasks = useTasks()
-  const planner: Planner = {
-    programmes: (programmes.data?.programmes ?? []).map((p) => ({
-      id: p.id,
-      name: p.name,
-      university: p.university.name,
-      discipline: p.discipline,
-    })),
-    tasks: tasks.data ?? [],
-  }
-  const groups = profile.data ? search(profile.data, query, planner) : []
+  // Programmes, requirements, notes, funding, letters, expenses, tasks, syllabus, visa and files come
+  // from the server for the country the toggle is on; the profile's own records are matched here.
+  const remote = useSearch(query)
+  const groups = profile.data
+    ? [
+        ...(remote.data ?? []).map((g) => ({ title: g.title, hits: g.hits.map((h) => ({ key: h.key, text: h.text, to: h.to, also: [h.detail] })) })),
+        ...search(profile.data, query),
+      ]
+    : []
 
   return (
     <>

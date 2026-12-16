@@ -1,6 +1,8 @@
 // Universities, applications, tasks and the calendar: types, queries and small helpers.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, call } from './api'
+import { useAccount } from './me'
+import { useRefreshAll } from './refresh'
 import type { components } from './api-schema'
 
 type Schemas = components['schemas']
@@ -17,6 +19,14 @@ export type TaskIn = Schemas['TaskIn']
 export type CalendarItem = Schemas['CalendarItem']
 export type Summary = Schemas['Summary']
 export type Reminder = Schemas['Reminder']
+export type Activity = Schemas['ActivityOut']
+export type VisaList = Schemas['VisaList']
+export type VisaItem = Schemas['VisaItemOut']
+export type SearchGroup = Schemas['SearchGroup']
+export type Referee = Schemas['RefereeOut']
+export type AcceptPlan = Schemas['AcceptPlan']
+export type MovePlan = Schemas['MovePlan']
+export type Fit = Schemas['ProfileFit']
 export type Status = ProgrammeRow['status']
 export type Verdict = RequirementOut['verdict']
 export type Category = Task['category']
@@ -139,10 +149,12 @@ export const programmesKey = ['programmes']
 export const tasksKey = ['tasks']
 export const summaryKey = ['summary']
 
-export function useProgrammes(country?: 'us' | 'de') {
+/** Only the country the toggle is on is returned, so the toggle is part of the key. */
+export function useProgrammes() {
+  const country = useAccount().preferences.country
   return useQuery({
-    queryKey: [...programmesKey, country ?? 'all'],
-    queryFn: () => call(api.GET('/api/programmes', { params: { query: { country } } })),
+    queryKey: [...programmesKey, country],
+    queryFn: () => call(api.GET('/api/programmes')),
   })
 }
 
@@ -172,10 +184,11 @@ export function useSummary() {
 export function useCalendar(
   start: string,
   end: string,
-  filters: { country?: 'us' | 'de'; university_id?: string; application_id?: string; category?: Category },
+  filters: { university_id?: string; application_id?: string; category?: Category },
 ) {
+  const country = useAccount().preferences.country
   return useQuery({
-    queryKey: ['calendar', start, end, filters],
+    queryKey: ['calendar', start, end, filters, country],
     queryFn: () => call(api.GET('/api/calendar', { params: { query: { start, end, ...filters } } })),
   })
 }
@@ -189,14 +202,7 @@ export function useReminders() {
 }
 
 /** Anything about programmes or tasks changed, so every view of them is stale. */
-export function useRefresh() {
-  const queries = useQueryClient()
-  return () => {
-    for (const key of [programmesKey, ['programme'], ['compare'], tasksKey, summaryKey, ['calendar'], ['reminders']]) {
-      void queries.invalidateQueries({ queryKey: key })
-    }
-  }
-}
+export const useRefresh = useRefreshAll
 
 /** A change that returns the updated programme. */
 export function useProgrammeChange<T>(change: (input: T) => Promise<ProgrammeDetail>) {
@@ -214,6 +220,31 @@ export function useProgrammeChange<T>(change: (input: T) => Promise<ProgrammeDet
 export function useAction<T, R = unknown>(action: (input: T) => Promise<R>) {
   const refresh = useRefresh()
   return useMutation({ mutationFn: action, onSuccess: refresh })
+}
+
+export function useActivity(programmeId?: string) {
+  return useQuery({
+    queryKey: ['activity', programmeId ?? 'all'],
+    queryFn: () => call(api.GET('/api/activity', { params: { query: { programme_id: programmeId } } })),
+  })
+}
+
+export function useReferees() {
+  return useQuery({ queryKey: ['referees'], queryFn: () => call(api.GET('/api/referees')) })
+}
+
+export function useVisa() {
+  const country = useAccount().preferences.country
+  return useQuery({ queryKey: ['visa', country], queryFn: () => call(api.GET('/api/visa')) })
+}
+
+export function useSearch(q: string) {
+  const country = useAccount().preferences.country
+  return useQuery({
+    queryKey: ['search', q, country],
+    queryFn: () => call(api.GET('/api/search', { params: { query: { q } } })),
+    enabled: q.trim().length >= 2,
+  })
 }
 
 // Dates -------------------------------------------------------------------------------------------

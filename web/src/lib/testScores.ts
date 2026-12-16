@@ -82,6 +82,10 @@ export const TEST_KINDS: TestKind[] = [
   { name: '', label: 'Other', sections: [] },
 ]
 
+/** DMAT is a German-side test: in US mode it is not offered anywhere. */
+export const testOptionsFor = (country: 'us' | 'de') =>
+  TEST_KINDS.filter((k) => country === 'de' || k.name !== 'DMAT').map((k) => ({ value: k.label, label: k.label }))
+
 export const kindOf = (name: string): TestKind =>
   TEST_KINDS.find((k) => k.name && k.name.toLowerCase() === name.trim().toLowerCase()) ??
   TEST_KINDS[TEST_KINDS.length - 1]

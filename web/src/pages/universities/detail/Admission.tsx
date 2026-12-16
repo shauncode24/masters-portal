@@ -6,11 +6,13 @@ import { headButton, Pill } from '../../../components/layout'
 import { VerdictLabel } from '../../../components/planner'
 import { Field, Notice, UrlField } from '../../../components/ui'
 import { api, call } from '../../../lib/api'
-import { asInput } from '../../../lib/profile'
+import { asInput, useProfile } from '../../../lib/profile'
+import { testOptionsFor } from '../../../lib/testScores'
 import { useAreaChoices } from '../../../lib/syllabus'
 import {
-  DOCUMENTS, formatDay, GPA_SCALES, policyLabel, useProgrammeChange, type RequirementIn,
+  formatDay, GPA_SCALES, policyLabel, useProgrammes, useProgrammeChange, type RequirementIn,
 } from '../../../lib/planner'
+import { useCopyRequirements } from './Readiness'
 import { Block, empty, Facts, FormActions, Remove, useFieldState, type Detail } from './shared'
 
 const SOURCE = { official: 'Official', third_party: 'Third party', ai: 'AI summary' }
@@ -25,11 +27,16 @@ function RequirementForm({ p, onDone }: { p: Detail; onDone: () => void }) {
     call(api.POST('/api/programmes/{programme_id}/requirements', { params: { path: { programme_id: p.id } }, body })),
   )
   const areas = useAreaChoices()
+  const profile = useProfile()
+  // The tests offered are the ones your profile has plus the usual ones for this country.
+  const known = [...new Set([
+    ...(profile.data?.tests ?? []).map((t) => t.name),
+    ...testOptionsFor(p.university.country).map((o) => o.value).filter((n) => n !== 'Other'),
+  ])]
   function submit(event: FormEvent) {
     event.preventDefault()
     const body = {
       ...draft,
-      document_slot: draft.kind === 'document' ? draft.document_slot : '',
       subject_area: draft.kind === 'subject_area' ? draft.subject_area : '',
       test_name: draft.kind === 'test' ? draft.test_name : '',
       section_min: draft.kind === 'test' ? draft.section_min : '',
@@ -37,20 +44,21 @@ function RequirementForm({ p, onDone }: { p: Detail; onDone: () => void }) {
     }
     add.mutate(asInput(body) as RequirementIn, { onSuccess: onDone })
   }
-  const numeric = draft.kind === 'cgpa' || draft.kind === 'test' || draft.kind === 'subject_area'
+  const numeric = draft.kind === 'test' || draft.kind === 'subject_area'
   return (
     <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
       <Select label="What kind" {...field('kind')}>
         <option value="test">Test score (IELTS, TOEFL, GRE, GMAT)</option>
-        <option value="cgpa">Minimum CGPA</option>
-        <option value="document">Document</option>
         <option value="subject_area">Background: subject area</option>
         <option value="other">Something else</option>
       </Select>
       <Field label="Label" required placeholder="IELTS overall 6.5" {...field('label')} />
       {draft.kind === 'test' && (
         <>
-          <Field label="Test name" placeholder="IELTS" hint="Matched with the tests in your profile." {...field('test_name')} />
+          <Select label="Test" {...field('test_name')}>
+            <option value="">Choose a test</option>
+            {known.map((n) => <option key={n} value={n}>{n}</option>)}
+          </Select>
           <Field label="Minimum overall" type="number" step="any" min={0} inputMode="decimal" {...field('min_value')} />
           <Field label="Minimum in each section" type="number" step="any" min={0} inputMode="decimal" hint="Listening, reading, writing, speaking." {...field('section_min')} />
           <Field label="Result valid for (months)" type="number" min={1} max={120} inputMode="numeric" hint="IELTS and TOEFL are usually 24." {...field('validity_months')} />
@@ -64,13 +72,7 @@ function RequirementForm({ p, onDone }: { p: Detail; onDone: () => void }) {
           <Field label="Minimum credits" type="number" step="any" min={0} inputMode="decimal" {...field('min_value')} />
         </>
       )}
-      {draft.kind === 'cgpa' && <Field label="Minimum" type="number" step="any" min={0} inputMode="decimal" {...field('min_value')} />}
-      {draft.kind === 'document' && (
-        <Select label="Document" {...field('document_slot')}>
-          {DOCUMENTS.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
-        </Select>
-      )}
-      {!numeric && draft.kind !== 'document' && <span />}
+      {!numeric && <span />}
       <UrlField label="Source link" {...field('source_url')} />
       <Select label="Source type" {...field('source_kind')}>
         <option value="official">Official page</option>
@@ -92,13 +94,18 @@ function Requirements({ p }: { p: Detail }) {
   const remove = useProgrammeChange((id: string) =>
     call(api.DELETE('/api/requirements/{requirement_id}', { params: { path: { requirement_id: id } } })),
   )
+  const toRule = useProgrammeChange((id: string) =>
+    call(api.POST('/api/requirements/{requirement_id}/to-grade-rule', { params: { path: { requirement_id: id } } })),
+  )
+  const copy = useCopyRequirements(p)
+  const siblings = (useProgrammes().data?.programmes ?? []).filter((x) => x.university.id === p.university.id && x.id !== p.id)
   const flag = useProgrammeChange((recheck: boolean) =>
     call(api.PATCH('/api/programmes/{programme_id}', { params: { path: { programme_id: p.id } }, body: { recheck } })),
   )
   return (
     <Block
       title="Requirements"
-      intro="Each one is compared with your profile. Add language test minimums here, with the section minimum and how long a result stays valid."
+      intro="Each one is compared with your profile. Documents are on the Apply tab; the minimum grade is in the admission rules above. Add language test minimums here, with the section minimum and how long a result stays valid."
       aside={
         <button type="button" onClick={() => flag.mutate(!p.recheck)} className="inline-flex min-h-9 items-center gap-1 text-accent">
           <Flag aria-hidden className="size-3.5" />
@@ -138,6 +145,9 @@ function Requirements({ p }: { p: Detail }) {
                     {r.waived ? 'Needed after all' : 'Not needed here'}
                   </button>
                 )}
+                {r.kind === 'cgpa' && (
+                  <button type="button" className="text-accent" onClick={() => toRule.mutate(r.id)}>Move to the grade rule</button>
+                )}
                 <span className="ml-auto"><Remove label={`Remove ${r.label}`} ask={`Remove “${r.label}”?`} onConfirm={() => remove.mutate(r.id)} /></span>
               </p>
               {r.evidence && <blockquote className="border-l-2 border-border pl-3 text-xs italic text-text-muted">{r.evidence}</blockquote>}
@@ -146,6 +156,21 @@ function Requirements({ p }: { p: Detail }) {
         </ul>
       ) : (
         empty('No requirements yet. Add the ones from the official page; each is compared with your profile.')
+      )}
+      {toRule.error && <Notice tone="danger">{toRule.error.message}</Notice>}
+      {siblings.length > 0 && (
+        <label className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+          Copy the requirements from another programme at {p.university.name}
+          <select
+            aria-label="Copy requirements from"
+            value=""
+            onChange={(event) => event.target.value && copy.mutate(event.target.value)}
+            className="min-h-9 rounded-lg border border-border-strong bg-surface px-2 text-[13px]"
+          >
+            <option value="">Choose one</option>
+            {siblings.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+        </label>
       )}
       {adding ? (
         <div className="rounded-xl border border-border-strong bg-background p-4"><RequirementForm p={p} onDone={() => setAdding(false)} /></div>
@@ -193,7 +218,9 @@ function Policy({ p }: { p: Detail }) {
           ['Minimum grade', p.min_gpa ? `${p.min_gpa}${scale ? ` · ${scale}` : ''}` : null],
           ['GRE', policyLabel(p.gre_policy)],
           ['GMAT', policyLabel(p.gmat_policy)],
-          ['APS certificate', p.aps_required === null ? 'Not checked yet' : p.aps_required ? 'Required' : 'Not required'],
+          ...(p.university.country === 'de'
+            ? ([['APS certificate', p.aps_required === null ? 'Not checked yet' : p.aps_required ? 'Required' : 'Not required']] as [string, string][])
+            : []),
           ['Work experience', p.work_experience_months !== null ? `${p.work_experience_months} months` : null],
         ]}
       />

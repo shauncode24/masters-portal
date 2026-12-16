@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, call } from './api'
+import { refreshAll } from './refresh'
 import type { components } from './api-schema'
 
 type Schemas = components['schemas']
@@ -32,8 +33,8 @@ export function useProfileChange<T = void>(change: (input: T) => Promise<Profile
     mutationFn: change,
     onSuccess: (profile) => {
       queries.setQueryData(profileKey, profile)
-      // Subjects and files feed the syllabus view.
-      void queries.invalidateQueries({ queryKey: ['syllabus'] })
+      // A change here ticks checklists, tasks and the dashboard on the server.
+      refreshAll(queries, ['profile'])
     },
   })
 }

@@ -1,7 +1,7 @@
 // Add or edit one expense, with the conversion shown as you type and receipts for saved ones.
 import { X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Select, TextArea } from '../../components/form'
+import { FixedField, Select, TextArea } from '../../components/form'
 import { COMPACT, Panel } from '../../components/layout'
 import { Documents, download } from '../../components/profile/Documents'
 import { ViewerContext } from '../../components/profile/viewerContext'
@@ -11,6 +11,7 @@ import {
   CATEGORIES, CURRENCIES, formatMoney, STAGES, STATUSES, useFinanceAction, useRates, type Category,
   type Currency, type ExpenseIn, type ExpenseOut, type ExpenseStatus, type Stage,
 } from '../../lib/finance'
+import { countryName } from '../../lib/countries'
 import { useAccount } from '../../lib/me'
 import { formatDay, isoDay, useProgrammes } from '../../lib/planner'
 import { asInput, useProfile } from '../../lib/profile'
@@ -208,11 +209,7 @@ export function ExpenseSheet({
 
           <Panel title="Belongs to" note="Link it to a programme to see it there and in that programme's cost.">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Select label="Country" {...field('country')}>
-                <option value="">Not specific</option>
-                <option value="us">US</option>
-                <option value="de">Germany</option>
-              </Select>
+              <FixedField label="Country" value={countryName(preferences.country)} />
               <Select label="Programme" value={draft.application_id} onChange={(e) => chooseProgramme(e.target.value)}>
                 <option value="">None</option>
                 {(programmes.data?.programmes ?? []).map((p) => (

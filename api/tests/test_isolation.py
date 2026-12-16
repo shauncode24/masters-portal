@@ -110,7 +110,12 @@ def seed_planner(admin_db, user_id):
         user_id,
         application["id"],
     )
-    add("recommender (user_id, application_id, name) values (%s, %s, 'R')", user_id, application["id"])
+    referee = add("referee (user_id, name) values (%s, 'R')", user_id)
+    add(
+        "recommender (user_id, application_id, referee_id) values (%s, %s, %s)",
+        user_id, application["id"], referee["id"],
+    )
+    add("visa_item (user_id, country, title) values (%s, 'us', 'V')", user_id)
     add("funding (user_id, programme_id, name) values (%s, %s, 'F')", user_id, programme["id"])
     add(
         "fit_item (user_id, programme_id, kind, name) values (%s, %s, 'lab', 'L')",

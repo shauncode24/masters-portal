@@ -7,8 +7,8 @@ from fastapi import APIRouter, Request
 
 from ..deps import User, UserDb
 from ..errors import api_error
-from ..schemas_planner import CalendarItem, Category, Country, Reminder, Summary, TaskIn, TaskOut
-from ..services import planner, tasks
+from ..schemas_planner import ActivityOut, CalendarItem, Category, Reminder, Summary, TaskIn, TaskOut
+from ..services import account, feed, planner, tasks
 from .universities import facts_for
 
 router = APIRouter(tags=["planner"])
@@ -18,7 +18,8 @@ MAX_RANGE_DAYS = 400
 
 @router.get("/tasks")
 def list_tasks(user: User, db: UserDb) -> list[TaskOut]:
-    return tasks.list_tasks(db, user.id)
+    country = account.active_country(db, user.id)
+    return [t for t in tasks.list_tasks(db, user.id, with_evidence=True) if t.country in (None, country)]
 
 
 @router.post("/tasks", status_code=201)
@@ -52,7 +53,6 @@ def calendar(
     db: UserDb,
     start: date,
     end: date,
-    country: Country | None = None,
     university_id: UUID | None = None,
     application_id: UUID | None = None,
     category: Category | None = None,
@@ -60,7 +60,7 @@ def calendar(
     if end < start or (end - start).days > MAX_RANGE_DAYS:
         raise api_error(422, "bad_range", "Ask for a range of up to about a year.")
     return planner.calendar_items(
-        db, user.id, start, end, country=country, university_id=university_id,
+        db, user.id, start, end, country=account.active_country(db, user.id), university_id=university_id,
         application_id=application_id, category=category,
     )
 
@@ -74,3 +74,8 @@ def reminders(user: User, db: UserDb) -> list[Reminder]:
 def summary(request: Request, user: User, db: UserDb) -> Summary:
     return planner.summary(db, user.id, facts_for(request, db, user), date.today())
 
+
+
+@router.get("/activity")
+def activity(user: User, db: UserDb, programme_id: UUID | None = None) -> list[ActivityOut]:
+    return feed.recent(db, user.id, programme_id)

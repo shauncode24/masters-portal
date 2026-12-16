@@ -45,8 +45,10 @@ interface Filters {
   route: string
   maxTuition: string
   q: string
+  // Only programmes whose name or discipline matches the field of study in preferences.
+  field: boolean
 }
-const NONE: Filters = { intake: '', discipline: '', degree: '', language: '', route: '', maxTuition: '', q: '' }
+const NONE: Filters = { intake: '', discipline: '', degree: '', language: '', route: '', maxTuition: '', q: '', field: false }
 
 const intakeKey = (p: ProgrammeRow) => (p.intake_term && p.intake_year ? `${p.intake_term}-${p.intake_year}` : '')
 const intakeLabel = (key: string, country?: 'us' | 'de') => {
@@ -67,6 +69,7 @@ function matches(p: ProgrammeRow, f: Filters) {
   const q = f.q.trim().toLowerCase()
   const tuition = yearly(p)
   return (
+    (!f.field || p.field_match !== false) &&
     (!f.intake || intakeKey(p) === f.intake) &&
     (!f.discipline || p.discipline === f.discipline) &&
     (!f.degree || p.degree === f.degree) &&
@@ -83,7 +86,8 @@ const unique = (values: (string | null | undefined)[]) =>
 function FilterPanel({
   filters, set, programmes,
 }: { filters: Filters; set: (patch: Partial<Filters>) => void; programmes: ProgrammeRow[] }) {
-  const select = (label: string, key: keyof Filters, options: { value: string; label: string }[]) => (
+  const studyField = useAccount().preferences.study_field
+  const select = (label: string, key: Exclude<keyof Filters, 'field'>, options: { value: string; label: string }[]) => (
     <label className="block space-y-1 text-xs text-text-muted">
       {label}
       <select
@@ -101,6 +105,12 @@ function FilterPanel({
   const plain = (values: (string | null)[]) => unique(values).map((v) => ({ value: v, label: v }))
   return (
     <div className="grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+      {studyField && (
+        <label className="flex items-center gap-2 text-xs text-text-muted sm:col-span-2 lg:col-span-4">
+          <input type="checkbox" checked={filters.field} onChange={(e) => set({ field: e.target.checked })} className="size-4 accent-accent" />
+          Only programmes that match my field of study ({studyField})
+        </label>
+      )}
       {select('Start', 'intake', unique(programmes.map(intakeKey)).map((v) => ({ value: v, label: intakeLabel(v, programmes[0]?.university.country) })))}
       {select('Discipline', 'discipline', plain(programmes.map((p) => p.discipline)))}
       {select('Degree', 'degree', plain(programmes.map((p) => p.degree)))}
@@ -168,6 +178,16 @@ function Card({
             {p.recheck && <span className="text-warning"> · recheck</span>}
           </p>
           {facts.length > 0 && <p className="mt-1 text-xs text-text-muted">{facts.join(' · ')}</p>}
+          {(p.fit.need.length > 0 || p.warnings.length > 0) && (
+            <p className="mt-1 text-xs text-warning">
+              {p.fit.need.length > 0 && `You need ${p.fit.need.length} more ${p.fit.need.length === 1 ? 'thing' : 'things'}`}
+              {p.fit.need.length > 0 && p.warnings.length > 0 && ' · '}
+              {p.warnings[0]?.message}
+            </p>
+          )}
+          {p.fit.need.length === 0 && p.fit.have.length > 0 && p.warnings.length === 0 && (
+            <p className="mt-1 text-xs text-success">Everything asked for is in your profile.</p>
+          )}
         </div>
         <div className="relative z-10 flex shrink-0 flex-col items-end gap-2">
           {onAccept ? (
@@ -256,13 +276,13 @@ function List({ country }: { country: 'us' | 'de' }) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const pendingView = params.get('pending') === '1'
-  const query = useProgrammes(country)
+  const query = useProgrammes()
   const accept = useAction((id: string) =>
     call(api.POST('/api/programmes/{programme_id}/accept', { params: { path: { programme_id: id } } })),
   )
 
   const [status, setStatus] = useState<Status | 'all'>('all')
-  const [filters, setFilters] = useState<Filters>({ ...NONE, intake: intake ? `${intake.term}-${intake.year}` : '' })
+  const [filters, setFilters] = useState<Filters>({ ...NONE, field: Boolean(preferences.study_field), intake: intake ? `${intake.term}-${intake.year}` : '' })
   const [open, setOpen] = useState(false)
   const [sort, setSort] = useState<Sort>('deadline')
   const [picked, setPicked] = useState<string[]>([])
@@ -281,6 +301,7 @@ function List({ country }: { country: 'us' | 'de' }) {
   if (filters.language) chips.push({ key: 'language', text: `Language: ${filters.language}` })
   if (filters.route) chips.push({ key: 'route', text: `Route: ${filters.route === 'direct' ? 'Direct' : 'uni-assist'}` })
   if (filters.maxTuition) chips.push({ key: 'maxTuition', text: `Tuition up to ${filters.maxTuition}` })
+  if (filters.field) chips.push({ key: 'field', text: `Matches my field: ${preferences.study_field}` })
   if (filters.q.trim()) chips.push({ key: 'q', text: `Search: ${filters.q.trim()}` })
 
   const toggle = (id: string) =>

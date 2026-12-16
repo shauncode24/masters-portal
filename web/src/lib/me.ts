@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, call, type Me, type MeUpdate } from './api'
+import { refreshAll } from './refresh'
 
 export const meKey = ['me']
 
@@ -39,6 +40,10 @@ export function useUpdateMe() {
       return { previous }
     },
     onError: (_error, _change, context) => queries.setQueryData(meKey, context?.previous),
-    onSuccess: (me) => queries.setQueryData(meKey, me),
+    onSuccess: (me) => {
+      queries.setQueryData(meKey, me)
+      // The server shows one country at a time, so every list is read again.
+      refreshAll(queries, ['me'])
+    },
   })
 }

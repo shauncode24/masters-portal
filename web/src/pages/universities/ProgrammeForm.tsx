@@ -1,11 +1,11 @@
 import { Check, ChevronDown } from 'lucide-react'
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ChoiceField, Select, TextArea } from '../../components/form'
+import { ChoiceField, FixedField, Select, TextArea } from '../../components/form'
 import { headButton, PageHead } from '../../components/layout'
 import { Button, ErrorState, Field, Loading, Notice, UrlField } from '../../components/ui'
 import { api, call } from '../../lib/api'
-import { COUNTRIES, termOptions } from '../../lib/countries'
+import { countryName, termOptions } from '../../lib/countries'
 import { useAccount } from '../../lib/me'
 import { asInput } from '../../lib/profile'
 import {
@@ -41,13 +41,13 @@ const defaults = (country: string) => ({
   credit_unit: country === 'de' ? 'ects' : 'credit_hours',
 })
 
-function toDraft(p: ProgrammeDetail | undefined, country: string, intake?: { term: string; year: number }): Draft {
+function toDraft(p: ProgrammeDetail | undefined, country: string, intake?: { term: string; year: number }, field?: string | null): Draft {
   const d = defaults(p?.university.country ?? country)
   const blank = Object.fromEntries(KEYS.map((k) => [k, ''])) as Draft
   if (!p) {
     return {
       ...blank, country, ...d, tuition_period: country === 'de' ? 'semester' : 'year', status: 'interested',
-      fee_status: 'unpaid', intake_term: s(intake?.term), intake_year: s(intake?.year),
+      fee_status: 'unpaid', discipline: s(field), intake_term: s(intake?.term), intake_year: s(intake?.year),
     }
   }
   const { university: u, ...rest } = p
@@ -133,7 +133,7 @@ const wide = (node: ReactNode) => <div className="sm:col-span-2">{node}</div>
 function FormBody({ existing }: { existing?: ProgrammeDetail }) {
   const { preferences } = useAccount()
   const navigate = useNavigate()
-  const start = useRef(toDraft(existing, preferences.country, preferences.intake?.[preferences.country]))
+  const start = useRef(toDraft(existing, preferences.country, preferences.intake?.[preferences.country], preferences.study_field))
   const [draft, setDraft] = useState<Draft>(start.current)
   // What counts as saved. It moves to the draft while saving, so leaving the page afterwards is not blocked.
   const [base, setBase] = useState<Draft>(start.current)
@@ -152,18 +152,6 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
 
   const country = draft.country as 'us' | 'de'
   const de = country === 'de'
-
-  function changeCountry(next: string) {
-    const was = defaults(draft.country)
-    const now = defaults(next)
-    // Only what was still the old country's usual answer follows the change.
-    const patch: Partial<Draft> = { country: next }
-    for (const k of ['route', 'tuition_currency', 'fee_currency', 'credit_unit'] as const) {
-      if (draft[k] === was[k]) patch[k] = now[k]
-    }
-    if (!termOptions(next as 'us' | 'de').some((t) => t.value === draft.intake_term)) patch.intake_term = ''
-    set(patch)
-  }
 
   const save = useProgrammeChange((body: ProgrammeIn) =>
     existing
@@ -243,9 +231,7 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
         <div className="min-w-0 space-y-4">
           <Section def={SECTIONS[0]} index={0} open={open.university} onToggle={() => setOpen((o) => ({ ...o, university: !o.university }))} filled={filled(SECTIONS[0])}>
             {wide(<Field label="University" required placeholder="Technical University of Munich" {...field('university_name')} />)}
-            <Select label="Country" value={draft.country} onChange={(e) => changeCountry(e.target.value)}>
-              {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-            </Select>
+            <FixedField label="Country" value={countryName(country)} />
             <Field label="City" {...field('city')} />
             <UrlField label="Website" {...field('website')} />
             <UrlField label="Logo address" hint="Optional. Right-click the logo on their site and copy the image address." {...field('logo_url')} />

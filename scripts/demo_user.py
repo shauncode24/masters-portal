@@ -95,10 +95,6 @@ REQUIREMENTS = [
     {"kind": "cgpa", "label": "Minimum CGPA 8.0", "min_value": "8"},
     {"kind": "test", "label": "IELTS overall 6.5", "test_name": "IELTS", "min_value": "6.5"},
     {"kind": "test", "label": "GRE total 310", "test_name": "GRE", "min_value": "310"},
-    {"kind": "document", "label": "Statement of purpose", "document_slot": "sop"},
-    {"kind": "document", "label": "Recommendation letters", "document_slot": "lor"},
-    {"kind": "document", "label": "Semester marksheets", "document_slot": "transcripts"},
-    {"kind": "document", "label": "Passport copy", "document_slot": "passport"},
     {"kind": "other", "label": "Resume", "source_kind": "third_party"},
 ]
 
@@ -106,6 +102,8 @@ REQUIREMENTS = [
 def planner(call) -> None:
     """Programmes with requirements and tasks, so the tracker and calendar have something to show."""
     today = date.today()
+    # One country at a time: these programmes are in the US.
+    call("PATCH", "/me", json={"country": "us"})
     for index, (university, name, stage, days, tuition) in enumerate(PROGRAMMES):
         programme = call("POST", "/programmes", json={
             "university_name": university, "country": "us", "name": name, "degree": "MS",
@@ -114,7 +112,7 @@ def planner(call) -> None:
             "tuition_currency": "USD", "route": "direct",
             "deadline": str(today + timedelta(days=days)), "official_url": "https://example.com/program",
         })
-        count = 8 if index < 2 else 6 if index == 2 else 7
+        count = 4 if index < 2 else 3
         for requirement in REQUIREMENTS[:count]:
             programme = call("POST", f"/programmes/{programme['id']}/requirements", json=requirement)
         if stage != "interested":
@@ -132,7 +130,6 @@ def finance(call) -> None:
     today = date.today()
     day = lambda n: str(today + timedelta(days=n))  # noqa: E731
     call("POST", "/finance/rates/refresh")
-    call("POST", "/finance/import-application-fees")
     items = [
         ("IELTS Academic exam fee", "test", "INR", 17000, "paid", -40, "us"),
         ("Official transcripts (6 copies)", "documents", "INR", 4200, "paid", -25, None),
@@ -144,12 +141,17 @@ def finance(call) -> None:
         ("Health insurance", "insurance", "EUR", 120, "estimated", 170, "de"),
         ("Flight to the US", "flight", None, None, "estimated", 200, "us"),
     ]
-    for title, category, currency, amount, status, offset, country in items:
-        body = {"title": title, "category": category, "currency": currency or "INR", "amount": amount,
-                "status": status, "expense_date": day(offset)}
-        if country:
-            body["country"] = country
-        call("POST", "/finance/expenses", json=body)
+    for on in ("us", "de"):
+        call("PATCH", "/me", json={"country": on})
+        for title, category, currency, amount, status, offset, country in items:
+            if (country or "us") != on:
+                continue
+            body = {"title": title, "category": category, "currency": currency or "INR", "amount": amount,
+                    "status": status, "expense_date": day(offset)}
+            if country:
+                body["country"] = country
+            call("POST", "/finance/expenses", json=body)
+    call("PATCH", "/me", json={"country": "us"})
     call("POST", "/finance/expenses", json={
         "title": "Rent", "category": "housing", "currency": "USD", "amount": 900, "status": "estimated",
         "expense_date": day(200), "recurrence": "monthly", "recurrence_until": day(380), "country": "us",
@@ -210,7 +212,6 @@ def fill(api: httpx.Client) -> None:
     call("PATCH", "/me", json={
         "display_name": "Aarav Mehta",
         "country": "de",
-        "countries": ["us", "de"],
         "intake": {"us": {"term": "fall", "year": 2027}, "de": {"term": "winter", "year": 2027}},
         "study_field": "Computer Science (Data and AI)",
         "budget_amount": 3500000,

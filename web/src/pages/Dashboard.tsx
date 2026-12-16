@@ -3,11 +3,11 @@ import { Link, Navigate } from 'react-router'
 import { CountryToggle } from '../components/CountryToggle'
 import { headButton, PageHead, Pill, Progress } from '../components/layout'
 import { buttonClass, ErrorState, Loading } from '../components/ui'
-import { attention, upcoming, type Attention } from '../lib/attention'
+import { attention, type Attention } from '../lib/attention'
 import { countryName, termName } from '../lib/countries'
 import { formatMoney, useSummary as useFinanceSummary } from '../lib/finance'
 import { resumeStep, useAccount } from '../lib/me'
-import { formatDay, parseDay, STAGES, useSummary, type Summary } from '../lib/planner'
+import { formatDay, parseDay, STAGES, useActivity, useSummary, type Summary } from '../lib/planner'
 import { useProfile, type Profile } from '../lib/profile'
 import { useWide } from '../lib/useWide'
 
@@ -39,19 +39,22 @@ const KIND_META: Record<Summary['upcoming'][number]['kind'], string> = {
   test: 'Test',
   offer: 'Offer reply',
   expense: 'Payment',
+  letter: 'Recommendation letter',
+  passport: 'Passport',
+  intake: 'Term starts',
+  visa: 'Visa and relocation',
 }
 
-function ComingUp({ profile, summary }: { profile: Profile; summary?: Summary }) {
-  // Test dates come from the profile list already, so the calendar's copies are left out.
+function ComingUp({ summary }: { summary?: Summary }) {
+  // One list from the server: deadlines, tasks, tests, letters, passport, intake and visa dates.
   const planned = (summary?.upcoming ?? [])
-    .filter((item) => item.kind !== 'test')
     .map((item) => ({
       key: item.key,
       date: parseDay(item.date),
       title: item.title,
       meta: [KIND_META[item.kind], item.subtitle].filter(Boolean).join(' · '),
     }))
-  const items = [...upcoming(profile), ...planned].sort((a, b) => a.date.getTime() - b.date.getTime())
+  const items = planned.sort((a, b) => a.date.getTime() - b.date.getTime())
   const soon = new Date()
   soon.setDate(soon.getDate() + 90)
   const months = new Map<string, typeof items>()
@@ -97,7 +100,9 @@ function ComingUp({ profile, summary }: { profile: Profile; summary?: Summary })
   )
 }
 
-const PIPELINE: Summary['pipeline'][number]['status'][] = ['interested', 'shortlisted', 'preparing', 'submitted']
+const PIPELINE: Summary['pipeline'][number]['status'][] = [
+  'interested', 'shortlisted', 'researching', 'preparing', 'submitted', 'under_review', 'decision', 'enrolled',
+]
 
 function Pipeline({ summary }: { summary?: Summary }) {
   return (
@@ -110,11 +115,11 @@ function Pipeline({ summary }: { summary?: Summary }) {
           </Link>
         }
       />
-      <ul className="grid grid-cols-2 divide-x divide-border overflow-hidden rounded-lg border border-border bg-surface sm:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
         {PIPELINE.map((status) => {
           const stage = summary?.pipeline.find((s) => s.status === status)
           return (
-            <li key={status} className="space-y-1 p-3">
+            <li key={status} className="space-y-1 bg-surface p-3">
               <p className="text-xs text-text-muted">{STAGES.find((s) => s.value === status)!.label}</p>
               <p className="font-serif text-xl tabular-nums">{stage?.count ?? 0}</p>
               <p className="text-xs text-text-muted">
@@ -124,6 +129,13 @@ function Pipeline({ summary }: { summary?: Summary }) {
           )
         })}
       </ul>
+      {summary && summary.offers_waiting > 0 && (
+        <p className="text-xs text-text-muted">
+          <Link to="/universities?stage=decision" className="font-medium text-accent">
+            {summary.offers_waiting} {summary.offers_waiting === 1 ? 'offer is' : 'offers are'} waiting for your answer
+          </Link>
+        </p>
+      )}
       {summary && !summary.pipeline.some((s) => s.count) && (
         <p className="text-xs text-text-muted">
           <Link to="/universities/new" className="font-medium text-accent">
@@ -145,7 +157,13 @@ function Attentions({
   resume?: string | null
   summary?: Summary
 }) {
-  const items = [...(summary?.attention ?? []), ...attention(profile, resume)].slice(0, 6)
+  // The server ranks what it knows (overdue, soon, to do); the profile's own items follow by kind.
+  const own = attention(profile, resume).map((a) => ({ ...a, rank: a.kind === 'setup' ? 3 : 2 }))
+  const items = [...(summary?.attention ?? []), ...own]
+    .map((a, i) => ({ a, i }))
+    .sort((x, y) => x.a.rank - y.a.rank || x.i - y.i)
+    .map(({ a }) => a)
+    .slice(0, 6)
   return (
     <section className="space-y-3">
       <SectionTitle title="Needs attention" aside={items.length} />
@@ -174,6 +192,44 @@ function Attentions({
   )
 }
 
+function Gaps({ summary }: { summary?: Summary }) {
+  if (!summary?.gaps.length) return null
+  return (
+    <section className="space-y-3">
+      <SectionTitle title="Missing for several programmes" aside={summary.gaps.length} />
+      <ul className="divide-y divide-border border-y border-border">
+        {summary.gaps.slice(0, 5).map((g) => (
+          <li key={g.key} className="space-y-0.5 py-3">
+            <p className="text-[13px] font-medium">{g.label}</p>
+            <p className="text-xs text-text-muted">Needed by {g.count} programmes: {g.programmes.slice(0, 3).join(', ')}{g.programmes.length > 3 ? ' and more' : ''}.</p>
+            {g.to && <Link to={g.to} className="inline-block pt-1 text-xs font-medium text-accent">Add it once →</Link>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function Changes() {
+  const feed = useActivity().data
+  if (!feed?.length) return null
+  return (
+    <section className="space-y-3">
+      <SectionTitle title="What changed" aside="Automatic changes can be undone where they appear" />
+      <ul className="divide-y divide-border border-y border-border">
+        {feed.slice(0, 8).map((a) => (
+          <li key={a.id} className="flex items-start justify-between gap-3 py-2.5">
+            <span className="text-[13px]">
+              {a.automatic && <Pill tone="neutral">Automatic</Pill>} {a.message}
+            </span>
+            {a.programme_id && <Link to={`/universities/${a.programme_id}`} className="shrink-0 text-xs font-medium text-accent">Open</Link>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function Budget() {
   const { preferences } = useAccount()
   const currency = preferences.budget_currency ?? 'INR'
@@ -185,7 +241,7 @@ function Budget() {
   return (
     <section className="space-y-3">
       <SectionTitle
-        title="Budget"
+        title="Logged expenses"
         aside={
           <Link to="/finance" className="text-accent">
             Finance →
@@ -200,7 +256,7 @@ function Budget() {
           </p>
           <Progress value={(estimate / budget) * 100} />
           <p className={`text-xs ${estimate > budget ? 'text-danger' : 'text-text-muted'}`}>
-            {estimate > budget ? 'Over budget for the first semester.' : 'First semester, paid, due, planned and estimated.'}
+            {estimate > budget ? 'Logged expenses are over budget for the first semester.' : 'First semester, from the expenses you logged. Programme estimates are under Finance › Programmes.'}
             {data && data.unknown.length > 0 && ` ${data.unknown.length} costs have no amount yet.`}
           </p>
         </>
@@ -257,11 +313,13 @@ function Content({ profile }: { profile: Profile }) {
 
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-24">
         <div className="min-w-0 space-y-8">
-          <ComingUp profile={profile} summary={summary} />
+          <ComingUp summary={summary} />
           <Pipeline summary={summary} />
+          <Changes />
         </div>
         <div className="min-w-0 space-y-8">
           <Attentions profile={profile} resume={resume} summary={summary} />
+          <Gaps summary={summary} />
           <Budget />
         </div>
       </div>

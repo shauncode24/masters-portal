@@ -10,23 +10,18 @@ from ..db import Conn
 from ..deps import CurrentUser, User, UserDb
 from ..schemas import Preferences
 from ..schemas_planner import (
-    ApplicationIn, ChecklistIn, Country, DocumentItemIn, FitItemIn, FundingIn, OfferIn,
-    ProgrammeDetail, ProgrammeIn, ProgrammeList, RecommenderIn, RequirementIn, TimelineIn,
-    TimelineOut,
+    ApplicationIn, ChecklistIn, DocumentItemIn, FitItemIn, FundingIn, OfferIn,
+    AcceptChoice, AcceptPlan, MovePlan, MoveResult, ProgrammeDetail, ProgrammeIn, ProgrammeList,
+    RecommenderIn, RefereeOut, RequirementIn, TimelineIn, TimelineOut,
 )
-from ..services import account, eligibility, profile, syllabus, tasks, universities
+from ..services import actions, automation, context, eligibility, tasks, universities
 from ..services.activity import log
 
 router = APIRouter(tags=["universities"])
 
 
 def context_for(request: Request, db: Conn, user: CurrentUser) -> tuple[eligibility.Facts, Preferences]:
-    preferences = account.get_me(db, user.id, user.email).preferences
-    facts = eligibility.facts_from_profile(
-        profile.read_profile(db, user.id, request.app.state.cipher, preferences)
-    )
-    facts.areas = syllabus.area_facts(db, user.id)
-    return facts, preferences
+    return context.build(request, db, user.id, user.email)
 
 
 def facts_for(request: Request, db: Conn, user: CurrentUser) -> eligibility.Facts:
@@ -35,16 +30,21 @@ def facts_for(request: Request, db: Conn, user: CurrentUser) -> eligibility.Fact
 
 def detail(request: Request, db: Conn, user: CurrentUser, programme_id: UUID) -> ProgrammeDetail:
     facts, preferences = context_for(request, db, user)
+    found = db.execute(
+        "select a.id from app.application a join app.programme p on p.id = a.programme_id "
+        "where p.id = %s and p.user_id = %s", [programme_id, user.id],
+    ).fetchone()
+    if found:
+        # Anything the app sets up on its own is in place before the page is read.
+        automation.sync_application(db, user.id, found["id"], facts, request.app.state.fx)
     return universities.get_detail(db, user.id, programme_id, facts, date.today(), preferences)
 
 
 @router.get("/programmes")
-def list_programmes(
-    request: Request, user: User, db: UserDb, country: Country | None = None
-) -> ProgrammeList:
-    rows, pending = universities.list_programmes(
-        db, user.id, facts_for(request, db, user), date.today(), country
-    )
+def list_programmes(request: Request, user: User, db: UserDb) -> ProgrammeList:
+    # Only the country the toggle is on; the other one is not returned.
+    facts = facts_for(request, db, user)
+    rows, pending = universities.list_programmes(db, user.id, facts, date.today(), facts.country)
     return ProgrammeList(programmes=rows, pending=pending)
 
 
@@ -73,7 +73,7 @@ def read_programme(programme_id: UUID, request: Request, user: User, db: UserDb)
 def edit_programme(
     programme_id: UUID, data: ProgrammeIn, request: Request, user: User, db: UserDb
 ) -> ProgrammeDetail:
-    universities.update_programme(db, user.id, programme_id, data)
+    universities.update_programme(db, user.id, programme_id, data, request.app.state.fx)
     return detail(request, db, user, programme_id)
 
 
@@ -117,7 +117,7 @@ def remove_requirement(
 def edit_application(
     application_id: UUID, data: ApplicationIn, request: Request, user: User, db: UserDb
 ) -> ProgrammeDetail:
-    programme_id = universities.update_application(db, user.id, application_id, data)
+    programme_id = universities.update_application(db, user.id, application_id, data, request.app.state.fx)
     if data.status:
         log(db, user.id, "application.status", {"application": str(application_id), "to": data.status})
     return detail(request, db, user, programme_id)
@@ -226,3 +226,57 @@ def edit_fit_item(item_id: UUID, data: FitItemIn, request: Request, user: User, 
 @router.delete("/fit/{item_id}")
 def remove_fit_item(item_id: UUID, request: Request, user: User, db: UserDb) -> ProgrammeDetail:
     return detail(request, db, user, universities.delete_child(db, user.id, "fit", item_id))
+
+
+# Accepting an offer, moving a programme, copying rules, people ------------------------------------
+
+
+@router.get("/applications/{application_id}/accept-plan")
+def accept_plan(application_id: UUID, user: User, db: UserDb) -> AcceptPlan:
+    return actions.accept_plan(db, user.id, application_id)
+
+
+@router.post("/applications/{application_id}/accept-plan")
+def apply_accept_plan(
+    application_id: UUID, data: AcceptChoice, request: Request, user: User, db: UserDb
+) -> ProgrammeDetail:
+    programme_id = actions.apply_plan(db, user.id, application_id, data.keys, date.today())
+    return detail(request, db, user, programme_id)
+
+
+@router.get("/programmes/{programme_id}/move")
+def move_preview(programme_id: UUID, user: User, db: UserDb) -> MovePlan:
+    return actions.move_plan(db, user.id, programme_id)
+
+
+@router.post("/programmes/{programme_id}/move")
+def move(programme_id: UUID, user: User, db: UserDb) -> MoveResult:
+    # The programme leaves the country the toggle is on, so it is not read back here.
+    return MoveResult(programme_id=programme_id, country=actions.move_programme(db, user.id, programme_id))
+
+
+@router.post("/programmes/{programme_id}/copy-requirements/{source_id}")
+def copy_requirements(
+    programme_id: UUID, source_id: UUID, request: Request, user: User, db: UserDb
+) -> ProgrammeDetail:
+    actions.copy_requirements(db, user.id, programme_id, source_id)
+    return detail(request, db, user, programme_id)
+
+
+@router.post("/requirements/{requirement_id}/to-grade-rule")
+def to_grade_rule(requirement_id: UUID, request: Request, user: User, db: UserDb) -> ProgrammeDetail:
+    return detail(request, db, user, actions.cgpa_to_grade_rule(db, user.id, requirement_id))
+
+
+@router.get("/referees")
+def referees(user: User, db: UserDb) -> list[RefereeOut]:
+    return [RefereeOut(**r) for r in db.execute(
+        "select f.id, f.name, f.role, f.email, count(r.id)::int as attached from app.referee f "
+        "left join app.recommender r on r.referee_id = f.id where f.user_id = %s group by f.id order by f.name",
+        [user.id],
+    ).fetchall()]
+
+
+@router.delete("/referees/{referee_id}", status_code=204)
+def remove_referee(referee_id: UUID, user: User, db: UserDb) -> None:
+    db.execute("delete from app.referee where id = %s and user_id = %s", [referee_id, user.id])

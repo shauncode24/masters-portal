@@ -183,7 +183,10 @@ export function SectionPage() {
 
   return (
     <WithProfile>
-      {(profile) => (
+      {(profile) => !profile.sections.some((s) => s.key === section || (section === 'sop' || section === 'lor') && s.key === 'letters') && section !== 'other' ? (
+        // A section of the country that is switched off (the APS certificate in US mode).
+        <Navigate to="/profile" replace />
+      ) : (
         <SectionLayout
           key={section}
           profile={profile}

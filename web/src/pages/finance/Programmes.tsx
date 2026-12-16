@@ -11,13 +11,14 @@ const MISSING: Record<ProgrammeCost['missing'][number], string> = {
   duration: 'duration not entered',
   fee: 'application fee not entered',
   rate: 'no exchange rate',
+  living: 'living cost not entered',
 }
 
-export function Programmes({ country }: { country: 'us' | 'de' }) {
+export function Programmes() {
   const { currency } = useFinanceContext()
   const [living, setLiving] = useState('')
   const amount = Math.max(0, Number(living) || 0)
-  const query = useProgrammeCosts(currency, amount, country)
+  const query = useProgrammeCosts(currency, living === '' ? null : amount)
   if (query.error) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   if (!query.data) return <Loading />
   const { programmes, budget } = query.data
@@ -39,7 +40,7 @@ export function Programmes({ country }: { country: 'us' | 'de' }) {
             onChange={(e) => setLiving(e.target.value)} className={`${controlClass} block min-h-9 w-48 text-[13px]`} />
         </label>
         <p className="max-w-md pb-2 text-[13px] text-text-muted">
-          Try different figures to see how each programme changes. Nothing here is saved.
+          Left empty, each programme uses the living cost saved in your preferences. Type a figure to try a what-if; it is not saved. These are estimates; what you have logged is on the Overview.
         </p>
       </div>
       <ul className="border-t border-border">

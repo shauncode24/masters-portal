@@ -4,7 +4,7 @@ import { Check, LoaderCircle, Plus, Upload } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useDraft } from '../../components/form'
 import { api, call, type MeUpdate } from '../../lib/api'
-import { COUNTRIES, TERMS, termName } from '../../lib/countries'
+import { countryName, termOptions } from '../../lib/countries'
 import { useAccount, useUpdateMe } from '../../lib/me'
 import {
   asInput,
@@ -27,6 +27,7 @@ import {
   isCalculated,
   kindOf,
   TEST_KINDS,
+  testOptionsFor,
 } from '../../lib/testScores'
 import {
   DropZone,
@@ -360,7 +361,6 @@ export function SyllabusStep({ profile, nav }: StepProps) {
   )
 }
 
-const TEST_OPTIONS = TEST_KINDS.map((k) => ({ value: k.label, label: k.label }))
 
 /** One attempt at a test, with the parts that test is made of. */
 function TestForm({
@@ -488,7 +488,7 @@ function TestForm({
           label="Test"
           placeholder="Choose a test"
           value={kindLabel ?? ''}
-          options={TEST_OPTIONS}
+          options={testOptionsFor(useAccount().preferences.country)}
           onChange={choose}
         />
         <WField
@@ -1046,7 +1046,6 @@ export function PreferencesStep({ nav }: { nav: Nav }) {
     year: text(preferences.intake?.[country]?.year),
   })
   const form = useDraft({
-    countries: preferences.countries ?? [],
     study_field: text(preferences.study_field),
     budget_amount: text(preferences.budget_amount),
     budget_currency: preferences.budget_currency ?? 'INR',
@@ -1056,14 +1055,10 @@ export function PreferencesStep({ nav }: { nav: Nav }) {
   const thisYear = new Date().getFullYear()
 
   async function save() {
-    const chosen = Object.fromEntries(
-      Object.entries(draft.intake).map(([country, { term, year }]) => [
-        country,
-        term && year ? { term, year: Number(year) } : null,
-      ]),
-    )
+    const { term, year } = draft.intake[preferences.country]
+    const chosen = { ...preferences.intake, [preferences.country]: term && year ? { term, year: Number(year) } : null }
     const change: MeUpdate = asInput({
-      ...draft,
+      budget_currency: draft.budget_currency,
       intake: chosen,
       study_field: draft.study_field || null,
       budget_amount: draft.budget_amount ? Number(draft.budget_amount) : null,
@@ -1090,7 +1085,7 @@ export function PreferencesStep({ nav }: { nav: Nav }) {
             label={`${label} term`}
             placeholder="Term"
             value={value.term}
-            options={[{ value: '', label: 'Not set' }, ...TERMS.map((t) => ({ value: t, label: termName(t) }))]}
+            options={[{ value: '', label: 'Not set' }, ...termOptions(country)]}
             onChange={(term) => set({ term: term as typeof value.term })}
           />
           <Dropdown
@@ -1118,34 +1113,6 @@ export function PreferencesStep({ nav }: { nav: Nav }) {
       onSave={save}
       finishLabel="Go to dashboard"
     >
-      <fieldset className="space-y-1.5">
-        <legend className="text-xs text-text-muted">Countries</legend>
-        <div className="flex flex-wrap gap-2">
-          {COUNTRIES.map(({ code, name }) => {
-            const on = draft.countries.includes(code)
-            return (
-              <button
-                key={code}
-                type="button"
-                aria-pressed={on}
-                onClick={() =>
-                  form.set({
-                    countries: on
-                      ? draft.countries.filter((c) => c !== code)
-                      : [...draft.countries, code],
-                  })
-                }
-                className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-[13px] ${
-                  on ? 'border-text bg-text font-medium text-surface' : 'border-border-strong bg-surface'
-                }`}
-              >
-                {on && <Check aria-hidden className="size-3.5" />}
-                {name}
-              </button>
-            )
-          })}
-        </div>
-      </fieldset>
       <Fields>
         <WField
           label="Field"
@@ -1154,8 +1121,7 @@ export function PreferencesStep({ nav }: { nav: Nav }) {
           onChange={(event) => form.set({ study_field: event.target.value })}
         />
         <div />
-        {intakeFields('us', 'US intake')}
-        {intakeFields('de', 'Germany intake')}
+        {intakeFields(preferences.country, `${countryName(preferences.country)} intake`)}
       </Fields>
       <div className="grid grid-cols-[1fr_auto] gap-2">
         <WField

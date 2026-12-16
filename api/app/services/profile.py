@@ -29,6 +29,7 @@ from ..schemas_profile import (
     TestOut,
     UploadSlot,
 )
+from .. import countries
 from . import marks, provenance
 from .crypto import FieldCipher
 from .documents import list_documents
@@ -378,16 +379,35 @@ def read_profile(
         sections=[],
         uploads=[],
     )
-    profile.uploads = upload_slots(profile)
+    _scope(profile, preferences.country)
+    profile.uploads = upload_slots(profile, preferences.country)
     profile.sections = section_status(profile, preferences)
     return profile
+
+
+def _scope(profile: Profile, country: str) -> None:
+    """Leave out what belongs only to the other country. It stays stored."""
+    hidden = {t.id for t in profile.tests if not countries.test_visible(t.name, country)}
+    hidden_slots = {f"test:{i}" for i in hidden}
+    profile.tests = [t for t in profile.tests if t.id not in hidden]
+    if not countries.section_visible("aps", country):
+        profile.aps = Aps()
+    profile.documents = [
+        d for d in profile.documents
+        if countries.slot_visible(d.slot, country) and d.slot not in hidden_slots
+    ]
+    profile.provenance = [
+        p for p in profile.provenance
+        if p.record_id not in hidden
+        and not (p.record_type == "aps" and not countries.section_visible("aps", country))
+    ]
 
 
 def _current(documents: list[Document]) -> set[str]:
     return {d.slot for d in documents if not d.superseded}
 
 
-def upload_slots(profile: Profile) -> list[UploadSlot]:
+def upload_slots(profile: Profile, country: str = "us") -> list[UploadSlot]:
     """What could be uploaded for what has been entered, and whether it has been."""
     have = _current(profile.documents)
     bachelor = next((e for e in profile.educations if e.level == "bachelor"), None)
@@ -408,7 +428,11 @@ def upload_slots(profile: Profile) -> list[UploadSlot]:
     ]
     if profile.personal.passport_number:
         wanted.append(("passport", "Passport"))
-    return [UploadSlot(slot=slot, label=label, uploaded=slot in have) for slot, label in wanted]
+    return [
+        UploadSlot(slot=slot, label=label, uploaded=slot in have)
+        for slot, label in wanted
+        if countries.slot_visible(slot, country)
+    ]
 
 
 def _status(complete: bool, started: bool) -> str:
@@ -452,8 +476,13 @@ def section_status(profile: Profile, preferences: Preferences) -> list[SectionSt
         ("experience", "Experience", _status("experience" in kinds, False)),
         ("projects", "Projects", _status("project" in kinds, False)),
         ("preferences", "Preferences", _status(
-            bool(preferences.study_field and preferences.countries),
-            bool(preferences.study_field or preferences.countries or preferences.budget_amount),
+            bool(preferences.study_field and preferences.budget_amount
+                 and preferences.intake.get(preferences.country)),
+            bool(preferences.study_field or preferences.budget_amount),
         )),
     ]
-    return [SectionStatus(key=k, label=label, status=s) for k, label, s in sections]
+    return [
+        SectionStatus(key=k, label=label, status=s)
+        for k, label, s in sections
+        if countries.section_visible(k, preferences.country)
+    ]

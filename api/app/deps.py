@@ -64,6 +64,11 @@ User = Annotated[CurrentUser, Depends(current_user)]
 def user_connection(request: Request, user: User) -> Iterator[Conn]:
     with request.app.state.database.user(user.claims) as conn:
         yield conn
+        # A change anywhere can settle something elsewhere (a file ticks a checklist item).
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            from .services import context
+
+            context.sync_after_write(request, conn, user.id, user.email)
 
 
 # "function" scope commits before the response is sent, so a failed commit is reported

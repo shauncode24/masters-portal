@@ -1,12 +1,13 @@
 import { ExternalLink } from 'lucide-react'
+import { Link } from 'react-router'
 import { type FormEvent } from 'react'
 import { ChoiceField, Select, TextArea } from '../../../components/form'
 import { Meter } from '../../../components/planner'
 import { Button, Field, Notice, UrlField } from '../../../components/ui'
 import { api, call } from '../../../lib/api'
-import { asInput } from '../../../lib/profile'
+import { asInput, useProfile } from '../../../lib/profile'
 import {
-  DOC_KINDS, DOC_STATUS, formatDay, LOR_STATUS, useProgrammeChange,
+  DOC_KINDS, DOC_STATUS, formatDay, LOR_STATUS, useProgrammeChange, useReferees,
   type DocumentItem, type Recommender,
 } from '../../../lib/planner'
 import { Adder, Block, empty, FormActions, InlineSelect, Remove, useFieldState, type Detail } from './shared'
@@ -79,13 +80,14 @@ function Checklist({ p }: { p: Detail }) {
   const add = useProgrammeChange((body: { kind: string; label: string }) =>
     call(api.POST('/api/applications/{application_id}/documents', { params: { path: { application_id: p.application_id } }, body: asInput(body) })),
   )
+  const profile = useProfile()
   const used = new Set(p.documents.map((d) => d.kind))
   const { draft, field, reset } = useFieldState({ kind: DOC_KINDS.find((k) => !used.has(k.value))?.value ?? 'other', label: '' })
 
   return (
     <Block
       title="Documents"
-      intro="What this application needs and how far each one is. This is your own checklist; your uploaded files live in the profile."
+      intro="What this application needs. Files you upload in your profile tick the matching item for you; a file you attach to an item stays yours to change."
       aside={<Meter label="Ready" done={p.documents_done} total={p.documents_total} />}
     >
       {p.documents.length ? (
@@ -94,6 +96,24 @@ function Checklist({ p }: { p: Detail }) {
             <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
               <div className="min-w-0 flex-1">
                 <p className={`text-[13px] font-medium ${d.status === 'submitted' ? 'text-text-muted' : ''}`}>{d.label}</p>
+                <p className="text-xs text-text-muted">
+                  {d.document_title ? `File: ${d.document_title}` : d.have === true ? 'In your profile' : d.have === false ? 'Not in your profile yet' : null}
+                  {d.status_source === 'auto' && ' · ticked by the app (change the status to undo)'}
+                </p>
+                {d.have === false && d.profile_slot && (
+                  <Link to="/profile/uploads" className="text-xs text-accent">Upload it once, every programme sees it</Link>
+                )}
+                {d.have === null && (
+                  <select
+                    aria-label={`File for ${d.label}`}
+                    value={d.document_id ?? ''}
+                    onChange={(event) => change.mutate({ id: d.id, body: { document_id: event.target.value || null } as never })}
+                    className="mt-1 min-h-8 max-w-56 rounded-lg border border-border-strong bg-surface px-2 text-xs"
+                  >
+                    <option value="">No file attached</option>
+                    {(profile.data?.documents ?? []).filter((x) => !x.superseded).map((x) => <option key={x.id} value={x.id}>{x.title || x.filename}</option>)}
+                  </select>
+                )}
                 <label className="inline-flex items-center gap-1.5 text-xs text-text-muted">
                   <input
                     type="checkbox"
@@ -157,9 +177,13 @@ function Recommenders({ p }: { p: Detail }) {
   const add = useProgrammeChange((body: Record<string, string>) =>
     call(api.POST('/api/applications/{application_id}/recommenders', { params: { path: { application_id: p.application_id } }, body: asInput(body) })),
   )
+  const referees = useReferees()
+  const profile = useProfile()
   const { draft, field, reset } = useFieldState({
-    name: '', role: '', email: '', status: 'to_ask', requested_on: '', due_on: p.lor_deadline ?? '',
+    referee_id: '', name: '', role: '', email: '', status: 'to_ask', requested_on: '', due_on: p.lor_deadline ?? '',
   })
+  const attached = new Set(p.recommenders.map((r) => r.referee_id))
+  const pickable = (referees.data ?? []).filter((r) => !attached.has(r.id))
   return (
     <Block
       title="Recommendation letters"
@@ -183,6 +207,18 @@ function Recommenders({ p }: { p: Detail }) {
                 />
                 <Remove label={`Remove ${r.name}`} ask={`Remove ${r.name}?`} onConfirm={() => remove.mutate(r.id)} />
               </div>
+              <select
+                aria-label={`Letter file from ${r.name}`}
+                value={r.document_id ?? ''}
+                onChange={(event) => change.mutate({ id: r.id, body: { document_id: event.target.value || null } as never })}
+                className="min-h-8 max-w-56 rounded-lg border border-border-strong bg-surface px-2 text-xs"
+              >
+                <option value="">No letter file attached</option>
+                {(profile.data?.documents ?? []).filter((x) => !x.superseded && x.slot.startsWith('lor')).map((x) => <option key={x.id} value={x.id}>{x.title || x.filename}</option>)}
+              </select>
+              {r.follow_up_on && r.status === 'requested' && (
+                <p className="text-xs text-warning">No reply yet. Follow up on {formatDay(r.follow_up_on)}.</p>
+              )}
               <p className="text-xs text-text-muted">
                 {r.requested_on ? `Asked ${formatDay(r.requested_on)}` : 'Not asked yet'}
                 {r.due_on && ` · due ${formatDay(r.due_on)}`}
@@ -201,12 +237,26 @@ function Recommenders({ p }: { p: Detail }) {
             className="grid gap-3 sm:grid-cols-2"
             onSubmit={(event: FormEvent) => {
               event.preventDefault()
-              add.mutate(draft, { onSuccess: () => { reset(); close() } })
+              const { referee_id, ...rest } = draft
+              const body = referee_id ? { ...rest, name: undefined, role: undefined, email: undefined, referee_id } : rest
+              add.mutate(body as never, { onSuccess: () => { reset(); close() } })
             }}
           >
-            <Field label="Name" required {...field('name')} />
-            <Field label="Role" placeholder="Project guide, HOD" {...field('role')} />
-            <Field label="Email" type="email" {...field('email')} />
+            {pickable.length > 0 && (
+              <div className="sm:col-span-2">
+                <Select label="Someone you already listed" {...field('referee_id')}>
+                  <option value="">A new person</option>
+                  {pickable.map((r) => <option key={r.id} value={r.id}>{r.name}{r.role ? ` · ${r.role}` : ''}</option>)}
+                </Select>
+              </div>
+            )}
+            {!draft.referee_id && (
+              <>
+                <Field label="Name" required {...field('name')} />
+                <Field label="Role" placeholder="Project guide, HOD" {...field('role')} />
+                <Field label="Email" type="email" {...field('email')} />
+              </>
+            )}
             <Select label="Status" {...field('status')}>
               {LOR_STATUS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </Select>

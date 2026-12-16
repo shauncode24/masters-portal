@@ -11,7 +11,7 @@ from .config import Settings
 from .db import Database
 from .pipeline.templates import load_templates
 from .routers import (
-    documents, finance, health, jobs, planner, profile, sections, syllabus, universities,
+    documents, finance, health, jobs, planner, profile, sections, syllabus, universities, visa,
 )
 from .routers import settings as settings_router
 from .services.crypto import FieldCipher
@@ -72,7 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Authorization", "Content-Type"],
         expose_headers=["Content-Disposition"],
     )
-    routers = (health, profile, sections, documents, jobs, universities, planner, finance, syllabus, settings_router)
+    routers = (health, profile, sections, documents, jobs, universities, planner, finance, syllabus, visa, settings_router)
     for module in routers:
         app.include_router(module.router, prefix="/api")
     return app

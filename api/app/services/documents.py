@@ -5,6 +5,7 @@ import logging
 import re
 from uuid import UUID, uuid4
 
+from .. import countries
 from ..config import Settings
 from ..db import Conn
 from ..errors import api_error
@@ -18,7 +19,7 @@ from .storage import Storage
 _UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 _SLOT = re.compile(
     rf"^(school10|school12|semester:([1-9]|1[0-6])|test:{_UUID}|experience:{_UUID}"
-    rf"|receipt:{_UUID}|syllabus|aps|sop|lor|passport|other)$"
+    rf"|receipt:{_UUID}|visa:{_UUID}|syllabus|aps|sop|lor|passport|other)$"
 )
 # A whole-degree syllabus runs to a few hundred pages.
 MAX_PAGES = 500
@@ -55,11 +56,23 @@ def _check_slot(conn: Conn, user_id: UUID, slot: str) -> None:
     if not _SLOT.match(slot):
         raise api_error(400, "bad_slot", "That is not something a file can be attached to.")
     kind, _, part = slot.partition(":")
-    table = {"test": "test_record", "experience": "experience_project", "receipt": "expense"}.get(kind)
+    active = (conn.execute(
+        "select preferences->>'country' as c from app.user_profile where user_id = %s", [user_id]
+    ).fetchone() or {}).get("c") or "us"
+    if not countries.slot_visible(slot, active):
+        raise countries.wrong_country(countries.OTHER[active], "attach this file")
+    table = {
+        "test": "test_record", "experience": "experience_project", "receipt": "expense",
+        "visa": "visa_item",
+    }.get(kind)
     if table and not conn.execute(
         f"select 1 from app.{table} where id = %s and user_id = %s", [part, user_id]
     ).fetchone():
         raise api_error(404, "record_not_found", "Save the entry before attaching a file to it.")
+    if kind == "test":
+        name = conn.execute("select name from app.test_record where id = %s", [part]).fetchone()["name"]
+        if not countries.test_visible(name, active):
+            raise countries.wrong_country(countries.OTHER[active], "attach this file")
 
 
 def _check_quota(conn: Conn, user_id: UUID, adding: int, settings: Settings) -> None:

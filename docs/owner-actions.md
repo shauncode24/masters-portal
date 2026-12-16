@@ -59,6 +59,17 @@ The free database keeps no backups of its own, so these matter.
 
 ## Decisions waiting for you
 
+- [x] Approve the connectivity plan (you asked for all of it to be built in one go)
+- [ ] Connectivity: apply the new migration to your local database with `npx supabase migration up` (file `20261220000000_connectivity.sql`), then rebuild the Docker images (`docker compose build`, or `.\run`)
+- [ ] Connectivity check, US on: no DMAT in the test list, no APS tab or setup step, the country on the programme and expense forms is a fixed label, search and calendar show only US things
+- [ ] Connectivity check, Germany on: the same the other way round; a US programme opened by its link says "This programme is in the United States" with a switch button
+- [ ] Connectivity check: upload an SOP in your profile and open a programme's Apply tab; its SOP item should be ticked "drafted" by the app, with the file named, and changing the status undoes it
+- [ ] Connectivity check: set an application fee on a programme, then open Finance › Expenses; the fee is there once, and editing either side updates the other
+- [ ] Connectivity check: answer an offer as accepted and press "See what usually follows"; untick lines you do not want and apply
+- [ ] Connectivity check: on a programme, "Move to Germany" (or the US) shows what stays, changes and clears before you confirm
+- [ ] Connectivity check: open Visa for each country; blocked account or deposit expenses marked paid tick their steps
+- [ ] Tell Claude about anything that looks wrong; the new behaviour was tested through the API and the web unit tests, not by clicking through every screen
+
 - [ ] Should other users get AI features? (Suggested: off unless you enable them.)
 
 - **Email verification is off (sign-up signs in at once).** Local: restart Supabase (`npx supabase@3.6.0 stop` then `npx supabase@3.6.0 start`, or just stop it and run `.\run`) to apply `enable_confirmations = false`. Hosted project: Authentication > Providers > Email > turn off "Confirm email". Turn it back on before opening sign-up to the public.

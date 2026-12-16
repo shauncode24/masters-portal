@@ -226,8 +226,11 @@ class ProgrammeCost(BaseModel):
     application_fee: Num | None
     linked: Num
     living: Num
+    contribution: Num | None = None
+    # Funding marked awarded, over the whole programme. Shown as a note, never netted from totals.
+    funding: Num | None = None
     total: Num
-    missing: list[Literal["tuition", "duration", "fee", "rate"]]
+    missing: list[Literal["tuition", "duration", "fee", "rate", "living"]]
     cheapest: bool
 
 

@@ -1,14 +1,18 @@
 import { Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { headButton, PageHead } from '../../components/layout'
 import { DaysLeft, EligibilityBar, Meter, StatusPill, UniLogo } from '../../components/planner'
 import { ErrorState, Loading, Notice } from '../../components/ui'
 import { api, call } from '../../lib/api'
-import { termLabel } from '../../lib/countries'
+import { ApiError } from '../../lib/api'
+import { countryName, termLabel } from '../../lib/countries'
+import { useUpdateMe } from '../../lib/me'
 import {
   formatDay, formatMoney, SETTLED, STAGES, useAction, useProgramme, useProgrammeChange,
   type ProgrammeDetail as Programme,
 } from '../../lib/planner'
+import { AcceptSheet, MoveSheet } from './detail/Readiness'
 import { AdmissionTab } from './detail/Admission'
 import { ApplyTab } from './detail/Apply'
 import { FitTab } from './detail/Fit'
@@ -94,6 +98,8 @@ function Content({ p }: { p: Programme }) {
   const accept = useProgrammeChange(() =>
     call(api.POST('/api/programmes/{programme_id}/accept', { params: { path: { programme_id: p.id } } })),
   )
+  const [sheet, setSheet] = useState<'move' | 'accept' | null>(null)
+  const answered = p.offers.some((o) => o.response !== 'pending')
   const remove = useAction(() => call(api.DELETE('/api/programmes/{programme_id}', { params: { path: { programme_id: p.id } } })))
   const place = [p.university.name, p.university.city, p.intake_term && p.intake_year ? `${termLabel(p.intake_term, p.university.country)} ${p.intake_year}` : null]
 
@@ -128,6 +134,9 @@ function Content({ p }: { p: Programme }) {
           <button type="button" onClick={() => accept.mutate(undefined)} className={headButton('dark')}>Accept from research</button>
         )}
         <Link to={`/universities/${p.id}/edit`} className={headButton('outline')}>Edit</Link>
+        <button type="button" className={headButton('outline')} onClick={() => setSheet('move')}>
+          Move to {p.university.country === 'de' ? 'the US' : 'Germany'}
+        </button>
         <button
           type="button"
           className={headButton('ghost')}
@@ -140,6 +149,14 @@ function Content({ p }: { p: Programme }) {
         </button>
       </PageHead>
       {remove.error && <Notice tone="danger">{remove.error.message}</Notice>}
+      {answered && (
+        <p className="rounded-lg bg-surface-muted p-3 text-[13px]">
+          You answered an offer.{' '}
+          <button type="button" onClick={() => setSheet('accept')} className="font-medium text-accent underline">See what usually follows</button>
+        </p>
+      )}
+      {sheet === 'move' && <MoveSheet p={p} onClose={() => setSheet(null)} />}
+      {sheet === 'accept' && <AcceptSheet p={p} onClose={() => setSheet(null)} />}
 
       <Summary p={p} />
 
@@ -175,9 +192,28 @@ function Content({ p }: { p: Programme }) {
   )
 }
 
+/** A programme that belongs to the country the toggle is not on: not shown, but one tap away. */
+function OtherCountry({ country }: { country?: 'us' | 'de' }) {
+  const update = useUpdateMe()
+  const name = country ? countryName(country) : 'the other country'
+  return (
+    <div className="mx-auto max-w-md space-y-3 py-16 text-center">
+      <h1 className="font-serif text-xl font-medium">This programme is in {name}</h1>
+      <p className="text-[13px] text-text-muted">You are looking at the other country, so it is hidden. Nothing was lost.</p>
+      <div className="flex justify-center gap-2">
+        {country && <button type="button" className={headButton('dark')} onClick={() => update.mutate({ country })}>Switch to {name}</button>}
+        <Link to="/universities" className={headButton('outline')}>Back to the list</Link>
+      </div>
+    </div>
+  )
+}
+
 export function ProgrammeDetail() {
   const { id = '' } = useParams()
   const query = useProgramme(id)
+  if (query.error instanceof ApiError && query.error.code === 'wrong_country') {
+    return <OtherCountry country={query.error.country} />
+  }
   if (query.error) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   if (!query.data) return <Loading />
   return <Content p={query.data} />

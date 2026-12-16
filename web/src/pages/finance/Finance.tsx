@@ -75,7 +75,7 @@ export function FinancePage() {
           <Route index element={<Overview horizon={horizon} onHorizon={setHorizon} country={country} />} />
           <Route path="expenses" element={<Expenses />} />
           <Route path="budgets" element={<Budgets />} />
-          <Route path="programmes" element={<Programmes country={country} />} />
+          <Route path="programmes" element={<Programmes />} />
           <Route path="rates" element={<Rates />} />
         </Routes>
       </div>

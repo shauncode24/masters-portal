@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useAccount } from '../../lib/me'
+import { countryName } from '../../lib/countries'
 import { Button, ErrorState, Loading, controlClass } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import {
@@ -55,22 +57,22 @@ export function Budgets() {
   const { currency } = useFinanceContext()
   const budgets = useBudgets(currency)
   const summary = useSummary(currency, 'all')
-  const us = useSummary(currency, 'all', 'us')
-  const de = useSummary(currency, 'all', 'de')
+  const country = useAccount().preferences.country
   if (budgets.error) return <ErrorState error={budgets.error} onRetry={() => void budgets.refetch()} />
   if (summary.error) return <ErrorState error={summary.error} onRetry={() => void summary.refetch()} />
-  if (!budgets.data || !summary.data || !us.data || !de.data) return <Loading />
+  if (!budgets.data || !summary.data) return <Loading />
 
   const find = (scope: Scope, key: string) =>
     budgets.data.budgets.find((b) => b.scope === scope && b.scope_key === key)?.converted ?? null
   const estimateOf = (scope: Scope, key: string) =>
-    scope === 'overall' ? summary.data.total : key === 'us' ? us.data.total : de.data.total
+    // Only the country the toggle is on is counted, so its total is the overall one.
+    scope === 'overall' || key === country ? summary.data.total : '0'
   const stageEstimate = (stage: string) => summary.data.stages.find((s) => s.stage === stage)?.estimate ?? '0'
 
   return (
     <div className="space-y-6">
       <p className="text-[13px] text-text-muted">
-        Budgets are entered in {currency}, the currency chosen above. Everything is compared with the converted estimate, which includes costs without a final amount only once you enter them.
+        Budgets are entered in {currency}, the currency chosen above. Everything is compared with the estimate for the country you are looking at; costs without an amount are counted only once you enter them.
       </p>
       <section className="space-y-2">
         <h2 className="font-serif text-lg font-medium">Overall</h2>
@@ -91,10 +93,8 @@ export function Budgets() {
       <section className="space-y-2">
         <h2 className="font-serif text-lg font-medium">By country</h2>
         <ul className="border-t border-border">
-          <BudgetRow label="United States" scope="country" scopeKey="us" current={find('country', 'us')}
-            estimate={estimateOf('country', 'us')} currency={currency} />
-          <BudgetRow label="Germany" scope="country" scopeKey="de" current={find('country', 'de')}
-            estimate={estimateOf('country', 'de')} currency={currency} />
+          <BudgetRow label={countryName(country)} scope="country" scopeKey={country} current={find('country', country)}
+            estimate={estimateOf('country', country)} currency={currency} />
         </ul>
       </section>
     </div>

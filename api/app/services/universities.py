@@ -1,9 +1,10 @@
 """Universities, programmes, requirements, applications and offers."""
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from uuid import UUID
 
+from .. import countries
 from ..db import Conn
 from ..errors import api_error
 from ..schemas import Preferences
@@ -13,9 +14,9 @@ from ..schemas_planner import (
     ProgrammeRow, RecommenderIn, RecommenderOut, RequirementIn, RequirementOut, STAGES, UniversityOut,
 )
 from ..pipeline import areas as area_rules
-from . import eligibility, tasks
+from . import account, activity, eligibility, fees, readiness, tasks
 from .eligibility import Facts
-from .finance import _convert, money
+from .finance import cost_estimate
 from .profile import insert_row, update_row
 from .rates import RateTable
 
@@ -48,6 +49,12 @@ STANDARD_DOCUMENTS = {
     "de": [("cv", "CV"), ("motivation_letter", "Motivation letter"), ("transcripts", "Transcripts"),
            ("degree_certificate", "Degree certificate"), ("language_scores", "Language test scores"),
            ("aps", "APS certificate"), ("passport", "Passport"), ("lor", "Recommendation letters")],
+}
+# The profile file that satisfies each kind of checklist item. Others have no file in the profile.
+KIND_SLOT = {
+    "sop": "sop", "lor": "lor", "transcripts": "transcripts", "passport": "passport", "aps": "aps",
+    "school10": "school10", "school12": "school12", "syllabus": "syllabus",
+    "language_scores": "language_tests",
 }
 # Statuses after which a deadline no longer needs action.
 SETTLED = ("submitted", "under_review", "decision", "enrolled", "archived")
@@ -110,16 +117,32 @@ def _progress(conn: Conn, user_id: UUID, application_ids: list[UUID]) -> dict[UU
     return out
 
 
-def _row(r: dict, requirements: list[dict], facts: Facts, today: date, progress: dict) -> ProgrammeRow:
-    verdicts = [
-        eligibility.evaluate(q, facts, today, r["recheck"])[0] for q in requirements
-    ] + [c.verdict for c in eligibility.admission_checks(r, facts)]
+def _documents(conn: Conn, user_id: UUID, application_ids: list[UUID]) -> dict[UUID, list[dict]]:
+    out: dict[UUID, list[dict]] = {a: [] for a in application_ids}
+    for row in conn.execute(
+        "select d.*, f.title as document_title from app.application_document d "
+        "left join app.document f on f.id = d.document_id and f.user_id = d.user_id "
+        "where d.user_id = %s and d.application_id = any(%s) order by d.position, d.created_at",
+        [user_id, application_ids],
+    ).fetchall():
+        out[row["application_id"]].append(row)
+    return out
+
+
+def _row(
+    r: dict, requirements: list[dict], items: list[dict], facts: Facts, today: date, progress: dict
+) -> ProgrammeRow:
+    lines, _ = readiness.evaluate(r, requirements, items, facts, today)
+    warned, intake_match = readiness.warnings(r, facts)
     return ProgrammeRow(
-        **{k: r[k] for k in ProgrammeRow.model_fields if k in r and k not in ("university", "eligibility", "days_left")},
+        **{k: r[k] for k in ProgrammeRow.model_fields if k in r and k not in (
+            "university", "eligibility", "days_left", "fit", "warnings", "intake_match", "field_match")},
         **progress,
+        fit=readiness.profile_fit(lines), warnings=warned, intake_match=intake_match,
+        field_match=readiness.field_match(r, facts),
         university=UniversityOut(id=r["university_id"], name=r["university_name"], country=r["country"], city=r["city"], website=r["website"], logo_url=r["logo_url"]),
         days_left=(r["deadline"] - today).days if r["deadline"] else None,
-        eligibility=eligibility.tally(verdicts),
+        eligibility=eligibility.tally([verdict for _, verdict in lines]),
     )
 
 
@@ -131,8 +154,13 @@ def list_programmes(
         [user_id, country, country],
     ).fetchall()
     reqs = _requirements(conn, user_id, [r["id"] for r in rows])
-    progress = _progress(conn, user_id, [r["application_id"] for r in rows])
-    out = [_row(r, reqs[r["id"]], facts, today, progress[r["application_id"]]) for r in rows]
+    ids = [r["application_id"] for r in rows]
+    progress = _progress(conn, user_id, ids)
+    items = _documents(conn, user_id, ids)
+    out = [
+        _row(r, reqs[r["id"]], items[r["application_id"]], facts, today, progress[r["application_id"]])
+        for r in rows
+    ]
     return out, sum(1 for p in out if not p.accepted)
 
 
@@ -141,103 +169,6 @@ def _children(conn: Conn, user_id: UUID, table: str, parent: str, parent_id: UUI
         f"select * from app.{table} where user_id = %s and {parent}_id = %s order by {order}",  # noqa: S608
         [user_id, parent_id],
     ).fetchall()
-
-
-_MONTHS = {"month": Decimal(1), "semester": Decimal(6), "year": Decimal(12)}
-
-
-def _share(amount: Decimal, period: str, months: int | None) -> Decimal | None:
-    """What an amount charged per `period` comes to over the whole programme."""
-    if period == "total":
-        return amount
-    if not months:
-        return None
-    return amount * Decimal(months) / _MONTHS[period]
-
-
-def cost_estimate(
-    conn: Conn, user_id: UUID, p: dict, funding: list[dict], prefs: Preferences
-) -> CostEstimate:
-    """Everything the programme is expected to cost, in its own currency, from the figures entered.
-
-    A figure that is missing or cannot be converted is listed under `missing` and never guessed.
-    """
-    to = p["tuition_currency"]
-    table = RateTable.load(conn, user_id)
-    months = p["duration_months"]
-    missing: list[str] = []
-    lines: list[CostLine] = []
-
-    def line(key: str, label: str, amount: Decimal | None, note: str | None = None) -> None:
-        lines.append(CostLine(key=key, label=label, amount=None if amount is None else money(amount), note=note))
-
-    tuition = None
-    if p["tuition_amount"] is None:
-        missing.append("tuition")
-    else:
-        tuition = _share(p["tuition_amount"], p["tuition_period"], months)
-        if tuition is None:
-            missing.append("duration")
-    line("tuition", "Tuition", tuition)
-
-    if p["semester_contribution"] is not None:
-        semesters = Decimal(months) / 6 if months else None
-        if semesters is None:
-            missing.append("duration")
-        line("contribution", "Semester contribution", None if semesters is None else p["semester_contribution"] * semesters,
-             f"{p['semester_contribution']:,.0f} per semester")
-    elif p["country"] == "de":
-        missing.append("semester contribution")
-
-    living = None
-    if p["living_cost_monthly"] is None:
-        missing.append("living costs")
-    elif months:
-        living = p["living_cost_monthly"] * months
-    else:
-        missing.append("duration")
-    line("living", "Living costs", living, f"{months} months" if months and living is not None else None)
-
-    fee = None
-    if p["fee_status"] == "waived":
-        fee = Decimal(0)
-    elif p["fee_amount"] is not None:
-        fee = _convert(p["fee_amount"], p["fee_currency"], to, table, None, None).amount
-        if fee is None:
-            missing.append("exchange rate")
-    else:
-        missing.append("application fee")
-    line("fee", "Application fee", fee, "Waived" if p["fee_status"] == "waived" else None)
-
-    total = money(sum((x.amount for x in lines if x.amount is not None), Decimal(0)))
-    awarded = Decimal(0)
-    for f in funding:
-        if f["status"] != "awarded" or f["amount"] is None:
-            continue
-        whole = _share(f["amount"], f["period"], months)
-        converted = None if whole is None else _convert(whole, f["currency"], to, table, None, None).amount
-        if converted is None:
-            missing.append("exchange rate" if whole is not None else "duration")
-        else:
-            awarded += converted
-    awarded = money(awarded)
-    net = money(total - awarded)
-
-    overall = conn.execute("select * from app.budget where user_id = %s and scope = 'overall'", [user_id]).fetchone()
-    budget = None
-    if overall:
-        budget = _convert(overall["amount"], overall["currency"], to, table, None, None).amount
-    elif prefs.budget_amount:
-        budget = _convert(Decimal(prefs.budget_amount), prefs.budget_currency, to, table, None, None).amount
-    missing = list(dict.fromkeys(missing))
-    within = None
-    if budget is not None:
-        within = False if net > budget else (None if missing else True)
-    return CostEstimate(
-        currency=to, lines=lines, total=total, funding=awarded, net=net, missing=missing,
-        funds_proof=p["funds_proof_amount"], budget=budget, within_budget=within,
-        budget_gap=money(net - budget) if budget is not None else None,
-    )
 
 
 _KEY_DATES = (
@@ -253,46 +184,78 @@ def key_dates(r: dict, funding: list[dict], today: date) -> list[KeyDate]:
     return [KeyDate(key=k, label=label, date=d, days_left=(d - today).days) for k, label, d in sorted(items, key=lambda i: i[2])]
 
 
+def _recommenders(conn: Conn, user_id: UUID, application_id: UUID) -> list[dict]:
+    rows = conn.execute(
+        "select r.*, f.name, f.role, f.email, d.title as document_title "
+        "from app.recommender r join app.referee f on f.id = r.referee_id and f.user_id = r.user_id "
+        "left join app.document d on d.id = r.document_id and d.user_id = r.user_id "
+        "where r.user_id = %s and r.application_id = %s order by r.created_at",
+        [user_id, application_id],
+    ).fetchall()
+    for row in rows:
+        asked = row["requested_on"]
+        row["follow_up_on"] = (
+            asked + timedelta(days=countries.FOLLOW_UP_DAYS)
+            if row["status"] == "requested" and asked else None
+        )
+    return rows
+
+
+def _fit_items(conn: Conn, user_id: UUID, programme_id: UUID) -> list[dict]:
+    return conn.execute(
+        "select i.*, nullif(concat_ws(' ', c.code, c.name), '') as course_label, s.title as section_title "
+        "from app.fit_item i "
+        "left join app.academic_course c on c.id = i.course_id and c.user_id = i.user_id "
+        "left join app.syllabus_section s on s.id = i.section_id and s.user_id = i.user_id "
+        "where i.user_id = %s and i.programme_id = %s order by i.kind, i.created_at",
+        [user_id, programme_id],
+    ).fetchall()
+
+
 def get_detail(
     conn: Conn, user_id: UUID, programme_id: UUID, facts: Facts, today: date, prefs: Preferences
 ) -> ProgrammeDetail:
     r = conn.execute(_SELECT + " and p.id = %s", [user_id, programme_id]).fetchone()
     if not r:
         raise _missing_programme
+    if r["country"] != facts.country:
+        raise countries.wrong_country(r["country"])
+    application_id = r["application_id"]
     requirements = _requirements(conn, user_id, [programme_id])[programme_id]
-    progress = _progress(conn, user_id, [r["application_id"]])[r["application_id"]]
-    row = _row(r, requirements, facts, today, progress)
+    progress = _progress(conn, user_id, [application_id])[application_id]
+    items = _documents(conn, user_id, [application_id])[application_id]
+    row = _row(r, requirements, items, facts, today, progress)
+    deadline = r["test_score_deadline"] or r["deadline"]
     evaluated = []
     for q in requirements:
-        verdict, message = eligibility.evaluate(q, facts, today, r["recheck"])
+        verdict, message = eligibility.evaluate(q, facts, today, r["recheck"], deadline)
         evaluated.append(RequirementOut(**{k: q[k] for k in RequirementOut.model_fields if k in q and k not in ("verdict", "message")}, verdict=verdict, message=message))
-    checks = eligibility.missing_documents(requirements, facts)
+    checks = eligibility.missing_documents(requirements, facts) + eligibility.checklist_missing(items, facts)
     history = [
         HistoryOut(**h)
         for h in conn.execute(
             "select id, from_status, to_status, note, created_at from app.status_history "
             "where application_id = %s order by created_at desc, id",
-            [r["application_id"]],
+            [application_id],
         ).fetchall()
     ]
     offers = [
         OfferOut(**o)
         for o in conn.execute(
-            "select * from app.offer where application_id = %s order by created_at", [r["application_id"]]
+            "select * from app.offer where application_id = %s order by created_at", [application_id]
         ).fetchall()
     ]
-    task_list = tasks.list_tasks(conn, user_id, application_id=r["application_id"])
-    documents = _children(conn, user_id, "application_document", "application", r["application_id"], "position, created_at")
-    recommenders = _children(conn, user_id, "recommender", "application", r["application_id"], "created_at")
+    task_list = tasks.list_tasks(conn, user_id, application_id=application_id, with_evidence=True)
+    recommenders = _recommenders(conn, user_id, application_id)
     funding = _children(conn, user_id, "funding", "programme", programme_id, "created_at")
-    fit = _children(conn, user_id, "fit_item", "programme", programme_id, "kind, created_at")
+    fit = _fit_items(conn, user_id, programme_id)
     grade, how = eligibility.converted_grade(r, facts) if r["min_gpa"] is not None and r["gpa_scale"] else (None, None)
     if r["country"] == "de" and r["pass_grade"] is not None and not (r["gpa_scale"] == "de" and grade is not None):
         # Germany asks for the German grade even when the minimum is written another way.
         r_de = {**r, "gpa_scale": "de"}
         grade, how = eligibility.converted_grade(r_de, facts)
     # Nothing is missing, no task still waits on another, and the checklist is done.
-    open_documents = any(d["required"] and d["status"] not in ("final", "submitted") for d in documents)
+    open_documents = any(d["required"] and d["status"] not in ("final", "submitted") for d in items)
     open_letters = any(x["status"] not in ("submitted", "declined") for x in recommenders)
     ready = (
         not any(c.code in ("missing", "incomplete", "unreadable") for c in checks)
@@ -310,9 +273,12 @@ def get_detail(
         **row.model_dump(), **extra,
         application_notes=r["application_notes"], requirements=evaluated, checks=checks,
         history=history, offers=offers, tasks=task_list, ready=ready,
-        admission_checks=eligibility.admission_checks(r, facts),
+        admission_checks=eligibility.admission_checks(r, facts, items),
         grade_converted=grade, grade_how=how,
-        documents=[DocumentItemOut(**d) for d in documents],
+        documents=[
+            DocumentItemOut(**d, have=eligibility.has_slot(d["profile_slot"], facts) if d["profile_slot"] else None)
+            for d in items
+        ],
         recommenders=[RecommenderOut(**d) for d in recommenders],
         funding=[FundingOut(**d) for d in funding],
         fit_items=[FitItemOut(**d) for d in fit],
@@ -343,9 +309,35 @@ def _university(conn: Conn, user_id: UUID, data: ProgrammeIn) -> UUID:
     return row["id"]
 
 
+def _inherit_portal(conn: Conn, user_id: UUID, university_id: UUID, extra: dict) -> dict:
+    """A new application at a university already in the list starts from the portal used there."""
+    if not extra.get("portal_name") and not extra.get("portal_url"):
+        same = conn.execute(
+            "select a.portal_name, a.portal_url, a.portal_username from app.application a "
+            "join app.programme p on p.id = a.programme_id "
+            "where a.user_id = %s and p.university_id = %s and a.portal_name is not null "
+            "order by a.created_at desc limit 1",
+            [user_id, university_id],
+        ).fetchone()
+        if same:
+            for k, v in same.items():
+                if v and not extra.get(k):
+                    extra[k] = v
+    if extra.get("portal_name") and not extra.get("portal_username"):
+        known = conn.execute(
+            "select portal_username from app.application where user_id = %s and portal_name = %s "
+            "and portal_username is not null order by created_at desc limit 1",
+            [user_id, extra["portal_name"]],
+        ).fetchone()
+        if known:
+            extra["portal_username"] = known["portal_username"]
+    return extra
+
+
 def create_programme(conn: Conn, user_id: UUID, data: ProgrammeIn) -> UUID:
     if not data.name:
         raise api_error(422, "programme_required", "Give the programme a name.")
+    countries.require(data.country, account.active_country(conn, user_id), "add a programme there")
     values = {"user_id": user_id, "university_id": _university(conn, user_id, data)}
     values.update({f: getattr(data, f) for f in PROGRAMME_FIELDS if getattr(data, f) is not None})
     row = insert_row(conn, "programme", values)
@@ -353,12 +345,13 @@ def create_programme(conn: Conn, user_id: UUID, data: ProgrammeIn) -> UUID:
         f: getattr(data, f) for f in FORM_APPLICATION_FIELDS
         if getattr(data, f) is not None
     }
+    extra = _inherit_portal(conn, user_id, values["university_id"], extra)
     app = insert_row(conn, "application", {"user_id": user_id, "programme_id": row["id"], "status": data.status or "interested", **extra})
     insert_row(conn, "status_history", {"user_id": user_id, "application_id": app["id"], "to_status": app["status"]})
     return row["id"]
 
 
-def update_programme(conn: Conn, user_id: UUID, programme_id: UUID, data: ProgrammeIn) -> None:
+def update_programme(conn: Conn, user_id: UUID, programme_id: UUID, data: ProgrammeIn, fx=None) -> None:
     found = conn.execute(
         "select p.university_id, a.id as application_id, a.status from app.programme p "
         "join app.application a on a.programme_id = p.id where p.id = %s and p.user_id = %s",
@@ -366,6 +359,11 @@ def update_programme(conn: Conn, user_id: UUID, programme_id: UUID, data: Progra
     ).fetchone()
     if not found:
         raise _missing_programme
+    current_country = conn.execute(
+        "select u.country from app.university u where u.id = %s", [found["university_id"]]
+    ).fetchone()["country"]
+    if data.country and data.country != current_country:
+        raise api_error(409, "use_move", "Use \"Move to the other country\" to change a programme's country.")
     changed = data.model_fields_set
     values = {}
     for f in PROGRAMME_FIELDS:
@@ -374,7 +372,8 @@ def update_programme(conn: Conn, user_id: UUID, programme_id: UUID, data: Progra
             if value is None and f in KEEP_WHEN_EMPTY:
                 continue
             values[f] = value
-    if data.university_name and data.country:
+    if data.university_name:
+        data = data.model_copy(update={"country": current_country})
         values["university_id"] = _university(conn, user_id, data)
     update_row(conn, "programme", programme_id, user_id, values)
     application_values = {
@@ -383,6 +382,8 @@ def update_programme(conn: Conn, user_id: UUID, programme_id: UUID, data: Progra
     }
     if application_values:
         update_row(conn, "application", found["application_id"], user_id, application_values)
+        if fx is not None and any(f in application_values for f in FEE_FIELDS):
+            fees.push(conn, user_id, found["application_id"], fx)
     if data.status and data.status != found["status"]:
         change_status(conn, user_id, found["application_id"], data.status, None)
 
@@ -437,6 +438,8 @@ def add_requirement(conn: Conn, user_id: UUID, programme_id: UUID, data: Require
     values = _requirement_values(data, True)
     if "kind" not in values or "label" not in values:
         raise api_error(422, "requirement_incomplete", "A requirement needs a kind and a label.")
+    if values["kind"] == "document":
+        raise api_error(422, "use_checklist", "Add documents to the application's checklist instead.")
     # Checked today, unless the person says otherwise.
     values.setdefault("verified_on", date.today())
     position = conn.execute(
@@ -485,9 +488,28 @@ def change_status(conn: Conn, user_id: UUID, application_id: UUID, status: str, 
     insert_row(conn, "status_history", {"user_id": user_id, "application_id": application_id, "from_status": current["status"], "to_status": status, "note": note})
     if status == "submitted" and not current["submitted_on"]:
         update_row(conn, "application", application_id, user_id, {"submitted_on": date.today()})
+    if status in SETTLED and status != "archived":
+        # Sent: the checklist follows, and the deadline and fee tasks close themselves.
+        moved = conn.execute(
+            "update app.application_document set status = 'submitted', status_source = 'auto' "
+            "where application_id = %s and user_id = %s and required and status in ('drafted', 'final') "
+            "returning id",
+            [application_id, user_id],
+        ).rowcount
+        if moved:
+            activity.log(conn, user_id, "auto.checklist_submitted", {
+                "message": f"Marked {moved} checklist item{'s' if moved != 1 else ''} as submitted for "
+                           f"{current['university_name']} · {current['programme_name']}.",
+                "programme_id": str(current["programme_id"]),
+            })
 
 
-def update_application(conn: Conn, user_id: UUID, application_id: UUID, data: ApplicationIn) -> UUID:
+FEE_FIELDS = ("fee_amount", "fee_currency", "fee_status", "fee_paid_on")
+
+
+def update_application(
+    conn: Conn, user_id: UUID, application_id: UUID, data: ApplicationIn, fx=None
+) -> UUID:
     current = _application(conn, user_id, application_id)
     changed = data.model_fields_set
     values = {}
@@ -498,6 +520,8 @@ def update_application(conn: Conn, user_id: UUID, application_id: UUID, data: Ap
                 continue
             values[f] = value
     update_row(conn, "application", application_id, user_id, values)
+    if fx is not None and any(f in values for f in FEE_FIELDS):
+        fees.push(conn, user_id, application_id, fx)
     if data.status:
         change_status(conn, user_id, application_id, data.status, data.status_note)
     return current["programme_id"]
@@ -552,15 +576,17 @@ def make_timeline(conn: Conn, user_id: UUID, application_id: UUID, today: date, 
 # every change answers with the programme so the page can redraw.
 
 _CHILDREN = {
-    "document": dict(table="application_document", parent="application", fields=("kind", "label", "required", "status", "note"),
+    "document": dict(table="application_document", parent="application",
+                     fields=("kind", "label", "required", "status", "note", "document_id"),
                      needs=("kind", "label"), keep=("required", "status")),
     "recommender": dict(table="recommender", parent="application",
-                        fields=("name", "role", "email", "status", "requested_on", "due_on", "submitted_on", "note"),
-                        needs=("name",), keep=("status",)),
+                        fields=("status", "requested_on", "due_on", "submitted_on", "note", "document_id"),
+                        needs=(), keep=("status",)),
     "funding": dict(table="funding", parent="programme",
                     fields=("name", "kind", "amount", "currency", "period", "deadline", "eligibility", "url", "status", "note"),
                     needs=("name",), keep=("kind", "currency", "period", "status")),
-    "fit": dict(table="fit_item", parent="programme", fields=("kind", "name", "detail", "url", "interest"),
+    "fit": dict(table="fit_item", parent="programme",
+                fields=("kind", "name", "detail", "url", "interest", "course_id", "section_id"),
                 needs=("kind", "name"), keep=("kind",)),
 }
 
@@ -577,10 +603,50 @@ def _owner_programme(conn: Conn, user_id: UUID, spec: dict, parent_id: UUID) -> 
     return parent_id
 
 
+def _own(conn: Conn, user_id: UUID, table: str, row_id: UUID | None, what: str) -> None:
+    if row_id and not conn.execute(
+        f"select 1 from app.{table} where id = %s and user_id = %s", [row_id, user_id]  # noqa: S608
+    ).fetchone():
+        raise api_error(404, "link_not_found", f"That {what} no longer exists.")
+
+
+def _check_links(conn: Conn, user_id: UUID, kind: str, values: dict) -> None:
+    _own(conn, user_id, "document", values.get("document_id"), "file")
+    _own(conn, user_id, "academic_course", values.get("course_id"), "course")
+    _own(conn, user_id, "syllabus_section", values.get("section_id"), "syllabus section")
+
+
+def _referee(conn: Conn, user_id: UUID, data) -> UUID:
+    """The person a letter is asked of: an existing one, or found or made from the name and email."""
+    if data.referee_id:
+        _own(conn, user_id, "referee", data.referee_id, "person")
+        return data.referee_id
+    if not data.name:
+        raise api_error(422, "recommender_incomplete", "Name is needed.")
+    found = conn.execute(
+        "select id from app.referee where user_id = %s and lower(name) = lower(%s) "
+        "and lower(coalesce(email, '')) = lower(%s)",
+        [user_id, data.name, data.email or ""],
+    ).fetchone()
+    if found:
+        return found["id"]
+    return insert_row(conn, "referee", {"user_id": user_id, "name": data.name, "role": data.role, "email": data.email})["id"]
+
+
 def add_child(conn: Conn, user_id: UUID, kind: str, parent_id: UUID, data) -> UUID:
     spec = _CHILDREN[kind]
     programme_id = _owner_programme(conn, user_id, spec, parent_id)
     values = {f: getattr(data, f) for f in spec["fields"] if getattr(data, f) is not None}
+    _check_links(conn, user_id, kind, values)
+    if kind == "recommender":
+        values["referee_id"] = _referee(conn, user_id, data)
+        if conn.execute(
+            "select 1 from app.recommender where application_id = %s and referee_id = %s",
+            [parent_id, values["referee_id"]],
+        ).fetchone():
+            raise api_error(409, "recommender_exists", "That person is already on this application.")
+        if values.get("document_id") and "status" not in values:
+            values["status"] = "submitted"
     for f in spec["needs"]:
         if f not in values:
             raise api_error(422, f"{kind}_incomplete", f"{f.replace('_', ' ').capitalize()} is needed.")
@@ -592,6 +658,7 @@ def add_child(conn: Conn, user_id: UUID, kind: str, parent_id: UUID, data) -> UU
         values["position"] = conn.execute(
             "select coalesce(max(position) + 1, 0) as n from app.application_document where application_id = %s", [parent_id]
         ).fetchone()["n"]
+        values["profile_slot"] = KIND_SLOT.get(values["kind"])
     if kind == "recommender" and values.get("status") == "submitted":
         values.setdefault("submitted_on", date.today())
     insert_row(conn, spec["table"], {"user_id": user_id, f"{spec['parent']}_id": parent_id, **values})
@@ -620,6 +687,19 @@ def update_child(conn: Conn, user_id: UUID, kind: str, child_id: UUID, data) -> 
             if value is None and (f in spec["keep"] or f in spec["needs"]):
                 continue
             values[f] = value
+    _check_links(conn, user_id, kind, values)
+    if kind == "document" and "status" in values:
+        # What the owner sets by hand is theirs; the app no longer moves it.
+        values["status_source"] = "manual"
+    if kind == "recommender":
+        row = conn.execute("select * from app.recommender where id = %s and user_id = %s", [child_id, user_id]).fetchone()
+        person = {f: getattr(data, f) for f in ("name", "role", "email") if f in data.model_fields_set}
+        if person.get("name") is None:
+            person.pop("name", None)
+        if person:
+            update_row(conn, "referee", row["referee_id"], user_id, person)
+        if values.get("document_id") and "status" not in values and row["status"] != "submitted":
+            values["status"] = "submitted"
     # A letter that has arrived has a date; a document marked sent keeps what was typed.
     if kind == "recommender" and values.get("status") == "submitted" and "submitted_on" not in values:
         values["submitted_on"] = date.today()
@@ -646,6 +726,9 @@ def add_standard_documents(conn: Conn, user_id: UUID, application_id: UUID) -> U
     ).fetchone()["n"]
     for kind, label in STANDARD_DOCUMENTS[country]:
         if kind not in have:
-            insert_row(conn, "application_document", {"user_id": user_id, "application_id": application_id, "kind": kind, "label": label, "position": position})
+            insert_row(conn, "application_document", {
+                "user_id": user_id, "application_id": application_id, "kind": kind, "label": label,
+                "position": position, "profile_slot": KIND_SLOT.get(kind),
+            })
             position += 1
     return programme_id

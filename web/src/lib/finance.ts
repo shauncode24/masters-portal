@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, call } from './api'
 import type { components } from './api-schema'
 import { useAccount } from './me'
+import { refreshAll } from './refresh'
 
 type Schemas = components['schemas']
 export type Summary = Schemas['FinanceSummary']
@@ -104,23 +105,26 @@ export function useCurrency(): [Currency, (currency: Currency) => void] {
 
 // Queries --------------------------------------------------------------------------------------
 
-export function useSummary(currency: Currency, horizon: Horizon, country?: 'us' | 'de') {
+export function useSummary(currency: Currency, horizon: Horizon) {
+  const country = useAccount().preferences.country
   return useQuery({
     queryKey: ['finance', 'summary', currency, horizon, country],
-    queryFn: () => call(api.GET('/api/finance/summary', { params: { query: { currency, horizon, country } } })),
+    queryFn: () => call(api.GET('/api/finance/summary', { params: { query: { currency, horizon } } })),
   })
 }
 
 export function useExpenses(currency: Currency) {
+  const country = useAccount().preferences.country
   return useQuery({
-    queryKey: ['finance', 'expenses', currency],
+    queryKey: ['finance', 'expenses', currency, country],
     queryFn: () => call(api.GET('/api/finance/expenses', { params: { query: { currency } } })),
   })
 }
 
 export function useBudgets(currency: Currency) {
+  const country = useAccount().preferences.country
   return useQuery({
-    queryKey: ['finance', 'budgets', currency],
+    queryKey: ['finance', 'budgets', currency, country],
     queryFn: () => call(api.GET('/api/finance/budgets', { params: { query: { currency } } })),
   })
 }
@@ -129,11 +133,16 @@ export function useRates() {
   return useQuery({ queryKey: ['finance', 'rates'], queryFn: () => call(api.GET('/api/finance/rates')) })
 }
 
-export function useProgrammeCosts(currency: Currency, living: number, country?: 'us' | 'de') {
+export function useProgrammeCosts(currency: Currency, living: number | null) {
+  const country = useAccount().preferences.country
   return useQuery({
     queryKey: ['finance', 'programmes', currency, living, country],
     queryFn: () =>
-      call(api.GET('/api/finance/programmes', { params: { query: { currency, living_monthly: living, country } } })),
+      call(
+        api.GET('/api/finance/programmes', {
+          params: { query: { currency, ...(living === null ? {} : { living_monthly: living }) } },
+        }),
+      ),
     placeholderData: (previous) => previous,
   })
 }
@@ -143,11 +152,7 @@ export function useFinanceAction<T, R = unknown>(action: (input: T) => Promise<R
   const queries = useQueryClient()
   return useMutation({
     mutationFn: action,
-    onSuccess: () => {
-      for (const key of [['finance'], ['calendar'], ['summary'], ['profile']]) {
-        void queries.invalidateQueries({ queryKey: key })
-      }
-    },
+    onSuccess: () => refreshAll(queries),
   })
 }
 
@@ -162,7 +167,8 @@ export function useAutoRates() {
     mutationFn: refreshRates,
     onSuccess: (data) => {
       queries.setQueryData(['finance', 'rates'], data)
-      for (const key of [['finance'], ['calendar'], ['summary']]) void queries.invalidateQueries({ queryKey: key })
+      refreshAll(queries, ['finance'])
+      void queries.invalidateQueries({ queryKey: ['finance'] })
     },
   })
   useEffect(() => {

@@ -180,9 +180,8 @@ export function Overview({
   horizon, onHorizon, country,
 }: { horizon: Horizon; onHorizon: (h: Horizon) => void; country: 'us' | 'de' }) {
   const { currency, open } = useFinanceContext()
-  const summary = useSummary(currency, horizon, country)
+  const summary = useSummary(currency, horizon)
   const { preferences } = useAccount()
-  const fees = useFinanceAction(() => call(api.POST('/api/finance/import-application-fees')))
   const starter = useFinanceAction(() => call(api.POST('/api/finance/starter', { body: { country } })))
   const rates = useFinanceAction(refreshRates)
 
@@ -291,19 +290,18 @@ export function Overview({
             <Button variant="secondary" className="min-h-9 justify-start text-[13px]" busy={starter.isPending} onClick={() => starter.mutate(undefined)}>
               Add typical {countryName(country)} costs
             </Button>
-            <Button variant="secondary" className="min-h-9 justify-start text-[13px]" busy={fees.isPending} onClick={() => fees.mutate(undefined)}>
-              Import application fees
-            </Button>
             <Button variant="secondary" className="min-h-9 justify-start text-[13px]" busy={rates.isPending} onClick={() => rates.mutate(undefined)}>
               <RefreshCw aria-hidden className="size-4" /> Refresh exchange rates
             </Button>
           </div>
-          {(starter.data || fees.data) && (
+          {starter.data && (
             <p role="status" className="text-xs text-text-muted">
-              {starter.data && `${starter.data.created} typical costs added without amounts. `}
-              {fees.data && `${fees.data.created} application fees imported.`}
+              {starter.data.created} typical costs added without amounts.
             </p>
           )}
+          <p className="text-xs text-text-muted">
+            Application fees follow each programme's fee automatically; edit either side and the other updates.
+          </p>
         </Panel>
       </div>
     </div>

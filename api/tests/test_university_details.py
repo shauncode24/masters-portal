@@ -37,9 +37,9 @@ def test_the_minimum_grade_is_read_in_the_right_direction():
 
 def test_policy_checks_look_at_the_profile():
     p = {"gre_policy": "required", "gmat_policy": "optional", "aps_required": True}
-    keys = {c.key: c.verdict for c in eligibility.admission_checks(p, Facts())}
+    keys = {c.key: c.verdict for c in eligibility.admission_checks(p, Facts(country="de"))}
     assert keys == {"gre": "not_met", "aps": "not_met"}
-    have = Facts(tests={"gre": ("320", False, None)}, aps_received=True)
+    have = Facts(country="de", tests={"gre": ("320", False, None)}, aps_received=True)
     assert {c.verdict for c in eligibility.admission_checks(p, have)} == {"met"}
 
 
@@ -91,7 +91,12 @@ def test_the_checklist_is_added_once_and_gates_readiness(client, alice):
     assert again["ready"] is False
     for d in again["documents"]:
         again = ok(client.patch(f"/api/checklist/{d['id']}", headers=alice.headers, json={"status": "final"}))
-    assert again["documents_done"] == again["documents_total"] and again["ready"] is True
+    assert again["documents_done"] == again["documents_total"]
+    # The timeline the app made still has open steps; once they are done the application is ready.
+    for t in again["tasks"]:
+        if not t["done"]:
+            client.post(f"/api/tasks/{t['id']}/complete", headers=alice.headers)
+    assert ok(client.get(f"/api/programmes/{programme['id']}", headers=alice.headers))["ready"] is True
     duplicate = client.post(f"/api/applications/{app}/documents", headers=alice.headers, json={"kind": "cv", "label": "CV"})
     assert duplicate.status_code == 409
 
@@ -106,7 +111,13 @@ def test_recommenders_are_tracked_from_ask_to_letter(client, alice):
     letter = with_one["recommenders"][0]
     sent = ok(client.patch(f"/api/recommenders/{letter['id']}", headers=alice.headers, json={"status": "submitted"}))
     assert sent["recommenders_done"] == 1 and sent["recommenders"][0]["submitted_on"] == date.today().isoformat()
-    assert sent["ready"] is True
+    for d in sent["documents"]:
+        client.patch(f"/api/checklist/{d['id']}", headers=alice.headers, json={"status": "final"})
+    sent = ok(client.get(f"/api/programmes/{programme['id']}", headers=alice.headers))
+    for t in sent["tasks"]:
+        if not t["done"]:
+            client.post(f"/api/tasks/{t['id']}/complete", headers=alice.headers)
+    assert ok(client.get(f"/api/programmes/{programme['id']}", headers=alice.headers))["ready"] is True
     assert client.post(f"/api/applications/{app}/recommenders", headers=alice.headers, json={"role": "x"}).status_code == 422
 
 

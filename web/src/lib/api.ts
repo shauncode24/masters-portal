@@ -13,6 +13,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** For `wrong_country`: the country the record belongs to. */
+    readonly country?: Country,
   ) {
     super(message)
   }
@@ -54,11 +56,12 @@ export async function call<T>(request: Promise<Result<T>>): Promise<T> {
   if (result.response.ok) return result.data as T
 
   const detail = (result.error as { detail?: unknown } | undefined)?.detail
-  const known = detail as { code?: string; message?: string } | undefined
+  const known = detail as { code?: string; message?: string; country?: Country } | undefined
   throw new ApiError(
     result.response.status,
     known?.code ?? 'error',
     known?.message ?? fallbackMessage(result.response.status, detail),
+    known?.country,
   )
 }
 

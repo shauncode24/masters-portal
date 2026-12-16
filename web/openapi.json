@@ -1289,33 +1289,6 @@
         ],
         "summary": "List Programmes",
         "operationId": "list_programmes",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "country",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "us",
-                    "de"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Country"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1326,18 +1299,13 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -1345,20 +1313,15 @@
         ],
         "summary": "Add Programme",
         "operationId": "add_programme",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ProgrammeIn"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "201": {
@@ -1381,7 +1344,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/programmes/compare": {
@@ -2777,6 +2745,381 @@
         }
       }
     },
+    "/api/applications/{application_id}/accept-plan": {
+      "get": {
+        "tags": [
+          "universities"
+        ],
+        "summary": "Accept Plan",
+        "operationId": "accept_plan",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Application Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptPlan"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "universities"
+        ],
+        "summary": "Apply Accept Plan",
+        "operationId": "apply_accept_plan",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Application Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgrammeDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/programmes/{programme_id}/move": {
+      "get": {
+        "tags": [
+          "universities"
+        ],
+        "summary": "Move Preview",
+        "operationId": "move_preview",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "programme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Programme Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovePlan"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "universities"
+        ],
+        "summary": "Move",
+        "operationId": "move",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "programme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Programme Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/programmes/{programme_id}/copy-requirements/{source_id}": {
+      "post": {
+        "tags": [
+          "universities"
+        ],
+        "summary": "Copy Requirements",
+        "operationId": "copy_requirements",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "programme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Programme Id"
+            }
+          },
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgrammeDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/requirements/{requirement_id}/to-grade-rule": {
+      "post": {
+        "tags": [
+          "universities"
+        ],
+        "summary": "To Grade Rule",
+        "operationId": "to_grade_rule",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requirement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Requirement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgrammeDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/referees": {
+      "get": {
+        "tags": [
+          "universities"
+        ],
+        "summary": "Referees",
+        "operationId": "referees",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RefereeOut"
+                  },
+                  "type": "array",
+                  "title": "Response Referees"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/referees/{referee_id}": {
+      "delete": {
+        "tags": [
+          "universities"
+        ],
+        "summary": "Remove Referee",
+        "operationId": "remove_referee",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "referee_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Referee Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tasks": {
       "get": {
         "tags": [
@@ -3078,26 +3421,6 @@
             }
           },
           {
-            "name": "country",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "us",
-                    "de"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Country"
-            }
-          },
-          {
             "name": "university_id",
             "in": "query",
             "required": false,
@@ -3241,6 +3564,65 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/activity": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Activity",
+        "operationId": "activity",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "programme_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Programme Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ActivityOut"
+                  },
+                  "title": "Response Activity"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/finance/summary": {
@@ -3654,32 +4036,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/finance/import-application-fees": {
-      "post": {
-        "tags": [
-          "finance"
-        ],
-        "summary": "Import Fees",
-        "operationId": "import_fees",
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Imported"
                 }
               }
             }
@@ -4318,6 +4674,232 @@
         }
       }
     },
+    "/api/visa": {
+      "get": {
+        "tags": [
+          "visa"
+        ],
+        "summary": "Read Visa",
+        "operationId": "read_visa",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisaList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "visa"
+        ],
+        "summary": "Add Visa Item",
+        "operationId": "add_visa_item",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisaItemIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisaList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/visa/{item_id}": {
+      "patch": {
+        "tags": [
+          "visa"
+        ],
+        "summary": "Edit Visa Item",
+        "operationId": "edit_visa_item",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisaItemIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisaList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "visa"
+        ],
+        "summary": "Remove Visa Item",
+        "operationId": "remove_visa_item",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisaList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search": {
+      "get": {
+        "tags": [
+          "visa"
+        ],
+        "summary": "Find",
+        "operationId": "find",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SearchGroup"
+                  },
+                  "title": "Response Find"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings/export": {
       "get": {
         "tags": [
@@ -4462,6 +5044,60 @@
   },
   "components": {
     "schemas": {
+      "AcceptChoice": {
+        "properties": {
+          "keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keys",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AcceptChoice"
+      },
+      "AcceptPlan": {
+        "properties": {
+          "application_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Application Id"
+          },
+          "programme_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Programme Id"
+          },
+          "response": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "declined"
+            ],
+            "title": "Response"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PlanLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "application_id",
+          "programme_id",
+          "response",
+          "lines"
+        ],
+        "title": "AcceptPlan",
+        "description": "What accepting or declining an offer would change. Nothing is applied until chosen."
+      },
       "AccountDeletion": {
         "properties": {
           "confirm_email": {
@@ -4475,6 +5111,53 @@
           "confirm_email"
         ],
         "title": "AccountDeletion"
+      },
+      "ActivityOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "programme_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Programme Id"
+          },
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "action",
+          "message",
+          "created_at"
+        ],
+        "title": "ActivityOut"
       },
       "AdmissionCheck": {
         "properties": {
@@ -4891,6 +5574,11 @@
           "action": {
             "type": "string",
             "title": "Action"
+          },
+          "rank": {
+            "type": "integer",
+            "title": "Rank",
+            "default": 2
           }
         },
         "type": "object",
@@ -5159,7 +5847,11 @@
               "opens",
               "test",
               "offer",
-              "expense"
+              "expense",
+              "letter",
+              "passport",
+              "intake",
+              "visa"
             ],
             "title": "Kind"
           },
@@ -6026,6 +6718,9 @@
                   "motivation_letter",
                   "portfolio",
                   "writing_sample",
+                  "school10",
+                  "school12",
+                  "syllabus",
                   "other"
                 ]
               },
@@ -6086,6 +6781,18 @@
               }
             ],
             "title": "Note"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
           }
         },
         "additionalProperties": false,
@@ -6113,6 +6820,9 @@
               "motivation_letter",
               "portfolio",
               "writing_sample",
+              "school10",
+              "school12",
+              "syllabus",
               "other"
             ],
             "title": "Kind"
@@ -6145,6 +6855,60 @@
               }
             ],
             "title": "Note"
+          },
+          "profile_slot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Slot"
+          },
+          "status_source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "auto"
+            ],
+            "title": "Status Source",
+            "default": "manual"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "document_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Title"
+          },
+          "have": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Have"
           }
         },
         "type": "object",
@@ -7586,6 +8350,30 @@
               }
             ],
             "title": "Interest"
+          },
+          "course_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Id"
+          },
+          "section_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
           }
         },
         "additionalProperties": false,
@@ -7651,6 +8439,52 @@
               }
             ],
             "title": "Interest"
+          },
+          "course_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Id"
+          },
+          "section_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
+          },
+          "course_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Label"
+          },
+          "section_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Title"
           }
         },
         "type": "object",
@@ -7663,6 +8497,51 @@
           "interest"
         ],
         "title": "FitItemOut"
+      },
+      "FitLine": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To"
+          },
+          "tab": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tab"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "message"
+        ],
+        "title": "FitLine"
       },
       "FundingIn": {
         "properties": {
@@ -7938,6 +8817,49 @@
           "note"
         ],
         "title": "FundingOut"
+      },
+      "Gap": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "programmes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Programmes"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "count",
+          "programmes"
+        ],
+        "title": "Gap",
+        "description": "One missing thing that holds back several programmes."
       },
       "GradeEntry": {
         "properties": {
@@ -8611,6 +9533,76 @@
         ],
         "title": "MonthRow"
       },
+      "MovePlan": {
+        "properties": {
+          "programme_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Programme Id"
+          },
+          "to_country": {
+            "type": "string",
+            "enum": [
+              "us",
+              "de"
+            ],
+            "title": "To Country"
+          },
+          "keeps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keeps"
+          },
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "clears": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Clears"
+          }
+        },
+        "type": "object",
+        "required": [
+          "programme_id",
+          "to_country",
+          "keeps",
+          "changes",
+          "clears"
+        ],
+        "title": "MovePlan"
+      },
+      "MoveResult": {
+        "properties": {
+          "programme_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Programme Id"
+          },
+          "country": {
+            "type": "string",
+            "enum": [
+              "us",
+              "de"
+            ],
+            "title": "Country"
+          }
+        },
+        "type": "object",
+        "required": [
+          "programme_id",
+          "country"
+        ],
+        "title": "MoveResult"
+      },
       "OfferIn": {
         "properties": {
           "decision": {
@@ -9149,6 +10141,51 @@
         "type": "object",
         "title": "PersonalIn"
       },
+      "PlanLine": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "default": {
+            "type": "boolean",
+            "title": "Default",
+            "default": true
+          },
+          "blocked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "PlanLine"
+      },
       "Preferences": {
         "properties": {
           "country": {
@@ -9323,6 +10360,29 @@
         ],
         "title": "Profile"
       },
+      "ProfileFit": {
+        "properties": {
+          "have": {
+            "items": {
+              "$ref": "#/components/schemas/FitLine"
+            },
+            "type": "array",
+            "title": "Have",
+            "default": []
+          },
+          "need": {
+            "items": {
+              "$ref": "#/components/schemas/FitLine"
+            },
+            "type": "array",
+            "title": "Need",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "ProfileFit",
+        "description": "What the profile already gives this programme and what it still needs."
+      },
       "ProgrammeCost": {
         "properties": {
           "programme_id": {
@@ -9372,6 +10432,28 @@
             "type": "string",
             "title": "Living"
           },
+          "contribution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contribution"
+          },
+          "funding": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Funding"
+          },
           "total": {
             "type": "string",
             "title": "Total"
@@ -9383,7 +10465,8 @@
                 "tuition",
                 "duration",
                 "fee",
-                "rate"
+                "rate",
+                "living"
               ]
             },
             "type": "array",
@@ -9737,6 +10820,43 @@
             ],
             "title": "Fee Status",
             "default": "unpaid"
+          },
+          "fit": {
+            "$ref": "#/components/schemas/ProfileFit",
+            "default": {
+              "have": [],
+              "need": []
+            }
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Warn"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          },
+          "intake_match": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intake Match"
+          },
+          "field_match": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Match"
           },
           "logo_url": {
             "anyOf": [
@@ -11491,6 +12611,43 @@
             ],
             "title": "Fee Status",
             "default": "unpaid"
+          },
+          "fit": {
+            "$ref": "#/components/schemas/ProfileFit",
+            "default": {
+              "have": [],
+              "need": []
+            }
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Warn"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          },
+          "intake_match": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intake Match"
+          },
+          "field_match": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Match"
           }
         },
         "type": "object",
@@ -11743,6 +12900,30 @@
       },
       "RecommenderIn": {
         "properties": {
+          "referee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referee Id"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
           "name": {
             "anyOf": [
               {
@@ -11856,6 +13037,46 @@
             "format": "uuid",
             "title": "Id"
           },
+          "referee_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Referee Id"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "document_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Title"
+          },
+          "follow_up_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up On"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -11943,6 +13164,7 @@
         "type": "object",
         "required": [
           "id",
+          "referee_id",
           "name",
           "role",
           "email",
@@ -11953,6 +13175,54 @@
           "note"
         ],
         "title": "RecommenderOut"
+      },
+      "RefereeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "attached": {
+            "type": "integer",
+            "title": "Attached"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "role",
+          "email",
+          "attached"
+        ],
+        "title": "RefereeOut"
       },
       "RegionIn": {
         "properties": {
@@ -12457,6 +13727,61 @@
         ],
         "title": "ScopeRow"
       },
+      "SearchGroup": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "type": "array",
+            "title": "Hits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "hits"
+        ],
+        "title": "SearchGroup"
+      },
+      "SearchHit": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "to": {
+            "type": "string",
+            "title": "To"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "text",
+          "to"
+        ],
+        "title": "SearchHit"
+      },
       "Section": {
         "properties": {
           "name": {
@@ -12917,6 +14242,19 @@
           "open_tasks": {
             "type": "integer",
             "title": "Open Tasks"
+          },
+          "offers_waiting": {
+            "type": "integer",
+            "title": "Offers Waiting",
+            "default": 0
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/Gap"
+            },
+            "type": "array",
+            "title": "Gaps",
+            "default": []
           }
         },
         "type": "object",
@@ -13525,6 +14863,49 @@
             ],
             "title": "Application Id"
           },
+          "programme_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Programme Id"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "us",
+                  "de"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "auto_done": {
+            "type": "boolean",
+            "title": "Auto Done",
+            "default": false
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -14031,6 +15412,278 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VisaItemIn": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "before",
+                  "visa",
+                  "arrival"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "todo",
+                  "in_progress",
+                  "done",
+                  "not_needed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "VisaItemIn"
+      },
+      "VisaItemOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "country": {
+            "type": "string",
+            "enum": [
+              "us",
+              "de"
+            ],
+            "title": "Country"
+          },
+          "template_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "before",
+              "visa",
+              "arrival"
+            ],
+            "title": "Phase"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "todo",
+              "in_progress",
+              "done",
+              "not_needed"
+            ],
+            "title": "Status"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "status_source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "auto"
+            ],
+            "title": "Status Source"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "country",
+          "template_key",
+          "title",
+          "phase",
+          "status",
+          "due_date",
+          "notes",
+          "source_url",
+          "status_source"
+        ],
+        "title": "VisaItemOut"
+      },
+      "VisaList": {
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "us",
+              "de"
+            ],
+            "title": "Country"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VisaItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "intake_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intake Start"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country",
+          "items"
+        ],
+        "title": "VisaList"
+      },
+      "Warn": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "tab": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tab"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "message"
+        ],
+        "title": "Warn"
       }
     },
     "securitySchemes": {

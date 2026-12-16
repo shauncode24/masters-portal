@@ -8,12 +8,12 @@ import { Pill } from '../../components/layout'
 import { AddButton, Cell, Panel, RowField, RowGroup } from '../../components/rows'
 import { Button, Notice } from '../../components/ui'
 import { api, call } from '../../lib/api'
+import { useAccount } from '../../lib/me'
 import { asInput, text, useProfileChange, type Profile, type TestRecord } from '../../lib/profile'
-import { calculateOverall, isCalculated, kindOf, TEST_KINDS } from '../../lib/testScores'
+import { calculateOverall, isCalculated, kindOf, TEST_KINDS, testOptionsFor } from '../../lib/testScores'
 import { Dropdown, wizardControl } from '../onboarding/parts'
 
 // The same list as the setup wizard, so the two never differ.
-const TEST_OPTIONS = TEST_KINDS.map((k) => ({ value: k.label, label: k.label }))
 
 const day = (iso: string | null | undefined) => {
   if (!iso) return '—'
@@ -222,7 +222,7 @@ function AddTest({
           label="Test"
           placeholder="Choose a test"
           value={label}
-          options={TEST_OPTIONS}
+          options={testOptionsFor(useAccount().preferences.country)}
           onChange={setLabel}
           className="min-w-48 flex-1"
         />

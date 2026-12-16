@@ -34,6 +34,14 @@ def get_me(conn: Conn, user_id: UUID, email: str) -> Me:
     )
 
 
+def active_country(conn: Conn, user_id: UUID) -> str:
+    """The country the toggle is on. Everything country-specific follows it."""
+    row = conn.execute(
+        "select preferences->>'country' as country from app.user_profile where user_id = %s", [user_id]
+    ).fetchone()
+    return (row and row["country"]) or "us"
+
+
 def update_me(conn: Conn, user_id: UUID, change: MeUpdate) -> None:
     row = conn.execute(
         "select display_name, preferences from app.user_profile where user_id = %s for update",

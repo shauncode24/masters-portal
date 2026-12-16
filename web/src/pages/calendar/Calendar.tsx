@@ -5,8 +5,6 @@ import { CountryToggle } from '../../components/CountryToggle'
 import { controlClass, ErrorState, Loading } from '../../components/ui'
 import { headButton, PageHead } from '../../components/layout'
 import { deviceZone, TaskSheet } from '../../components/TaskSheet'
-import { countryName } from '../../lib/countries'
-import { useAccount } from '../../lib/me'
 import {
   CATEGORIES, isoDay, parseDay, useCalendar, useProgrammes, useTasks, type CalendarItem, type Category,
   type Task,
@@ -38,6 +36,10 @@ const KIND_STYLE: Record<CalendarItem['kind'], string> = {
   test: 'bg-accent/12 text-accent',
   offer: 'bg-warning/15 text-warning',
   expense: 'bg-warning/15 text-warning',
+  letter: 'bg-accent/12 text-accent',
+  passport: 'bg-warning/15 text-warning',
+  intake: 'bg-success/12 text-success',
+  visa: 'bg-accent/12 text-accent',
 }
 
 function Chip({ item, tasks, open }: { item: CalendarItem; tasks: Task[]; open: (task: Task) => void }) {
@@ -181,13 +183,11 @@ function Week({ anchor, items, tasks, open }: { anchor: Date; items: CalendarIte
 }
 
 export function Calendar() {
-  const { preferences } = useAccount()
   const wide = useWide()
   const [view, setView] = useState<View>(wide ? 'month' : 'agenda')
   const [anchor, setAnchor] = useState(() => new Date())
   const [category, setCategory] = useState<Category | ''>('')
   const [university, setUniversity] = useState('')
-  const [scope, setScope] = useState<'country' | 'all'>('country')
   const [sheet, setSheet] = useState<{ task?: Task; date?: string } | null>(null)
 
   const range = useMemo(() => {
@@ -204,7 +204,6 @@ export function Calendar() {
   }, [view, anchor])
 
   const calendar = useCalendar(isoDay(range.start), isoDay(range.end), {
-    country: scope === 'country' ? preferences.country : undefined,
     university_id: university || undefined,
     category: category || undefined,
   })
@@ -262,10 +261,6 @@ export function Calendar() {
         )}
         <h2 className="font-serif text-lg font-medium">{title}</h2>
         <div className="ml-auto flex flex-wrap gap-2">
-          <select aria-label="Country" value={scope} onChange={(e) => setScope(e.target.value as 'country' | 'all')} className={`${controlClass} min-h-9 w-auto! text-[13px]`}>
-            <option value="country">{countryName(preferences.country)} only</option>
-            <option value="all">Both countries</option>
-          </select>
           <select aria-label="University" value={university} onChange={(e) => setUniversity(e.target.value)} className={`${controlClass} min-h-9 w-auto! text-[13px]`}>
             <option value="">All universities</option>
             {universities.map(([id, name]) => <option key={id} value={id}>{name}</option>)}

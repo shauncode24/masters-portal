@@ -29,7 +29,7 @@ interface StepDef {
   render: (profile: Profile, nav: Nav) => ReactNode
 }
 
-export const STEPS: StepDef[] = [
+const ALL_STEPS: StepDef[] = [
   { key: 'personal', label: 'Personal', render: (p, n) => <PersonalStep profile={p} nav={n} /> },
   {
     key: 'school10',
@@ -59,6 +59,9 @@ export const STEPS: StepDef[] = [
   { key: 'preferences', label: 'Preferences', render: (_p, n) => <PreferencesStep nav={n} /> },
 ]
 
+/** The steps for the country the toggle is on: the German-only step is not there in US mode. */
+export const stepsFor = (country: 'us' | 'de') => ALL_STEPS.filter((s) => country === 'de' || s.key !== 'aps')
+
 /** Old links and saved steps say "sop" or "lor" for the combined step. */
 const stepKey = (key: string) => (key === 'sop' || key === 'lor' ? 'letters' : key)
 
@@ -66,10 +69,12 @@ const leaving = () =>
   !hasUnsavedChanges() || window.confirm('You have changes that are not saved. Leave anyway?')
 
 function Header({
+  steps: STEPS,
   index,
   go,
   later,
 }: {
+  steps: StepDef[]
   index: number
   go: (key: string) => void
   later: () => void
@@ -92,7 +97,7 @@ function Header({
             {percent}% done
           </span>
         </div>
-        <ol aria-label="Setup steps" className="grid grid-cols-11 gap-2">
+        <ol aria-label="Setup steps" className="grid gap-2" style={{ gridTemplateColumns: `repeat(${STEPS.length}, minmax(0, 1fr))` }}>
           {STEPS.map((step, i) => {
             const done = i < index
             const current = i === index
@@ -131,8 +136,9 @@ function Header({
 function Wizard({ profile, section }: { profile: Profile; section: string }) {
   const navigate = useNavigate()
   const update = useUpdateMe()
+  const { display_name: name, preferences } = useAccount()
+  const STEPS = stepsFor(preferences.country)
   const index = STEPS.findIndex((s) => s.key === section)
-  const { display_name: name } = useAccount()
   const { session } = useSession()
 
   useEffect(() => {
@@ -168,7 +174,7 @@ function Wizard({ profile, section }: { profile: Profile; section: string }) {
 
   return (
     <div className="min-h-dvh bg-background">
-      <Header index={index} go={goTo} later={() => leaving() && go(null)} />
+      <Header steps={STEPS} index={index} go={goTo} later={() => leaving() && go(null)} />
       <main>{STEPS[index].render(profile, nav)}</main>
     </div>
   )
@@ -177,7 +183,8 @@ function Wizard({ profile, section }: { profile: Profile; section: string }) {
 export function Onboarding() {
   const { section: raw = '' } = useParams()
   const section = stepKey(raw)
-  if (!STEPS.some((s) => s.key === section)) return <Navigate to="/onboarding/personal" replace />
+  const country = useAccount().preferences.country
+  if (!stepsFor(country).some((s) => s.key === section)) return <Navigate to="/onboarding/personal" replace />
   if (section !== raw) return <Navigate to={`/onboarding/${section}`} replace />
   return <WithProfile>{(profile) => <Wizard profile={profile} section={section} />}</WithProfile>
 }

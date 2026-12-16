@@ -4,7 +4,8 @@ import { Link } from 'react-router'
 import { Select, TextArea } from '../../../components/form'
 import { Field, Notice, UrlField } from '../../../components/ui'
 import { api, call } from '../../../lib/api'
-import { asInput } from '../../../lib/profile'
+import { asInput, useProfile } from '../../../lib/profile'
+import { useSyllabus } from '../../../lib/syllabus'
 import { FIT_KINDS, useProgrammeChange, type FitItem } from '../../../lib/planner'
 import { Adder, Block, empty, Facts, FormActions, InlineSelect, Remove, useFieldState, type Detail } from './shared'
 
@@ -24,7 +25,11 @@ function Items({ p }: { p: Detail }) {
   const add = useProgrammeChange((body: Record<string, string>) =>
     call(api.POST('/api/programmes/{programme_id}/fit', { params: { path: { programme_id: p.id } }, body: asInput(body) })),
   )
-  const { draft, field, reset } = useFieldState({ kind: 'core_course', name: '', detail: '', url: '', interest: '' })
+  const { draft, field, reset } = useFieldState({ kind: 'core_course', name: '', detail: '', url: '', interest: '', course_id: '', section_id: '' })
+  const profile = useProfile()
+  const syllabus = useSyllabus()
+  const courses = (profile.data?.semesters ?? []).flatMap((s) => s.courses.map((c) => ({ id: c.id, label: [c.code, c.name].filter(Boolean).join(' · ') || 'Unnamed subject' })))
+  const sections = (syllabus.data?.sections ?? []).map((s) => ({ id: s.id, label: [s.code, s.title].filter(Boolean).join(' · ') || 'Section' }))
   return (
     <Block
       title="Courses, groups and people"
@@ -51,6 +56,11 @@ function Items({ p }: { p: Detail }) {
                           )}
                         </p>
                         {i.detail && <p className="whitespace-pre-wrap text-xs text-text-muted">{i.detail}</p>}
+                        {(i.course_label || i.section_title) && (
+                          <p className="text-xs text-text-muted">
+                            Linked to {[i.course_label && `your course ${i.course_label}`, i.section_title && `syllabus section ${i.section_title}`].filter(Boolean).join(' and ')}
+                          </p>
+                        )}
                       </div>
                       <InlineSelect
                         label={`Interest in ${i.name}`}
@@ -89,6 +99,18 @@ function Items({ p }: { p: Detail }) {
             <div className="sm:col-span-2"><Field label="Name" required placeholder="Prof. Weiss, Advanced Machine Learning" {...field('name')} /></div>
             <div className="sm:col-span-2"><TextArea label="Why it matters to you" placeholder="Research area, a paper you read, how it links to your project" {...field('detail')} /></div>
             <div className="sm:col-span-2"><UrlField label="Link" {...field('url')} /></div>
+            {courses.length > 0 && (
+              <Select label="A course you took that relates to it" {...field('course_id')}>
+                <option value="">None</option>
+                {courses.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </Select>
+            )}
+            {sections.length > 0 && (
+              <Select label="A syllabus section that relates to it" {...field('section_id')}>
+                <option value="">None</option>
+                {sections.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </Select>
+            )}
             <FormActions busy={add.isPending} error={add.error} label="Add" onCancel={close} />
           </form>
         )}

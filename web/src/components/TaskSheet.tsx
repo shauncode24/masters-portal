@@ -215,7 +215,10 @@ export function TaskSheet({
                 variant="secondary"
                 className={small}
                 busy={finish.isPending}
-                onClick={() => finish.mutate(task.done ? 'reopen' : 'complete', { onSuccess: onClose })}
+                onClick={() => {
+                  if (!task.done && task.evidence && !window.confirm(`${task.evidence} Mark it done anyway?`)) return
+                  finish.mutate(task.done ? 'reopen' : 'complete', { onSuccess: onClose })
+                }}
               >
                 {task.done ? 'Reopen' : 'Mark done'}
               </Button>

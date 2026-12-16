@@ -105,12 +105,18 @@ def origin(profile, record_id, field):
 
 def test_an_empty_profile_lists_every_section_and_upload(client, alice):
     profile = get_profile(client, alice)
+    # The default is the US, so nothing that only Germany uses (the APS certificate) is listed.
     assert [s["key"] for s in profile["sections"]] == [
-        "personal", "school10", "school12", "bachelor", "syllabus", "tests", "aps", "letters",
+        "personal", "school10", "school12", "bachelor", "syllabus", "tests", "letters",
         "experience", "projects", "preferences",
     ]
     assert {s["status"] for s in profile["sections"]} == {"empty"}
-    assert {u["slot"] for u in profile["uploads"]} >= {"school10", "school12", "aps", "sop"}
+    assert {u["slot"] for u in profile["uploads"]} >= {"school10", "school12", "sop"}
+    assert "aps" not in {u["slot"] for u in profile["uploads"]}
+    ok(client.patch("/api/me", headers=alice.headers, json={"country": "de"}))
+    german = get_profile(client, alice)
+    assert "aps" in [s["key"] for s in german["sections"]]
+    assert "aps" in {u["slot"] for u in german["uploads"]}
     assert not any(u["uploaded"] for u in profile["uploads"])
 
 
@@ -476,6 +482,7 @@ def test_an_unrecognised_document_fills_nothing(client, worker, alice):
 
 
 def test_without_a_template_nothing_is_queued(client, alice):
+    ok(client.patch("/api/me", headers=alice.headers, json={"country": "de"}))
     profile = ok(upload(client, alice, "aps", pdf(["x"])), 201)
     assert profile["documents"][0]["extraction"] == "no_template"
 

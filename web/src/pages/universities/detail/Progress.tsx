@@ -7,7 +7,7 @@ import { Button, Field, Notice } from '../../../components/ui'
 import { api, call } from '../../../lib/api'
 import { asInput } from '../../../lib/profile'
 import {
-  categoryName, formatDay, OUTCOMES, STAGES, useAction, useProgrammeChange, type OfferIn, type Task,
+  categoryName, formatDay, OUTCOMES, STAGES, useAction, useActivity, useProgrammeChange, type OfferIn, type Task,
 } from '../../../lib/planner'
 import { Block, empty, type Detail } from './shared'
 
@@ -30,7 +30,11 @@ function Tasks({ p }: { p: Detail }) {
                 aria-label={`Done: ${t.title}`}
                 checked={t.done}
                 disabled={!t.done && t.blocked_by.length > 0}
-                onChange={() => done.mutate({ id: t.id, done: t.done })}
+                onChange={() => {
+                  // The app can see the work is not done; say so before it is ticked by hand.
+                  if (!t.done && t.evidence && !window.confirm(`${t.evidence} Mark it done anyway?`)) return
+                  done.mutate({ id: t.id, done: t.done })
+                }}
                 className="mt-1 size-4 accent-accent"
               />
               <button type="button" onClick={() => setSheet({ task: t })} className="min-w-0 flex-1 text-left">
@@ -38,6 +42,8 @@ function Tasks({ p }: { p: Detail }) {
                 <span className="block text-xs text-text-muted">
                   {formatDay(t.due_date)} · {categoryName(t.category)}
                   {t.blocked_by.length > 0 && !t.done && ` · waits for ${t.blocked_by.join('; ')}`}
+                  {t.auto_done && t.done && ' · ticked by the app'}
+                  {!t.done && t.evidence && ` · ${t.evidence}`}
                 </span>
               </button>
               {t.priority === 'high' && !t.done && <Pill tone="warning">High</Pill>}
@@ -164,12 +170,30 @@ function History({ p }: { p: Detail }) {
   )
 }
 
+function Changes({ p }: { p: Detail }) {
+  const feed = useActivity(p.id).data
+  if (!feed?.length) return null
+  return (
+    <Block title="What changed" intro="Things you did and things the app did for you. Automatic ones are marked.">
+      <ul className="divide-y divide-border border-y border-border text-[13px]">
+        {feed.slice(0, 15).map((a) => (
+          <li key={a.id} className="flex flex-wrap justify-between gap-2 py-2">
+            <span>{a.automatic && <Pill tone="neutral">Automatic</Pill>} {a.message}</span>
+            <span className="text-text-muted">{formatDay(a.created_at.slice(0, 10))}</span>
+          </li>
+        ))}
+      </ul>
+    </Block>
+  )
+}
+
 export function ProgressTab({ p }: { p: Detail }) {
   return (
     <div className="space-y-6">
       <Tasks p={p} />
       <Offers p={p} />
       <History p={p} />
+      <Changes p={p} />
     </div>
   )
 }

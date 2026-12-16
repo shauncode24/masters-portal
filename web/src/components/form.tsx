@@ -92,6 +92,16 @@ export function Form({
   )
 }
 
+/** A value that is fixed, shown as text with no control: the country follows the toggle. */
+export function FixedField({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="space-y-1">
+      <span className="block text-sm text-text-muted">{label}</span>
+      <p className="flex min-h-11 items-center rounded-lg border border-border bg-surface-muted px-3 text-sm">{value}</p>
+    </div>
+  )
+}
+
 export function Select({
   label,
   hint,

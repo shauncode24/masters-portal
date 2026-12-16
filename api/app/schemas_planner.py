@@ -43,7 +43,7 @@ Internship = Literal["required", "optional", "none"]
 FeeStatus = Literal["unpaid", "paid", "waived"]
 DocKind = Literal[
     "sop", "cv", "transcripts", "degree_certificate", "lor", "passport", "aps", "language_scores",
-    "motivation_letter", "portfolio", "writing_sample", "other",
+    "motivation_letter", "portfolio", "writing_sample", "school10", "school12", "syllabus", "other",
 ]
 DocStatus = Literal["not_started", "drafted", "final", "submitted"]
 LorStatus = Literal["to_ask", "requested", "submitted", "declined"]
@@ -167,6 +167,8 @@ class DocumentItemIn(Input):
     required: bool | None = None
     status: DocStatus | None = None
     note: LongText | None = None
+    # The profile file used for this application (a statement of purpose, a letter).
+    document_id: UUID | None = None
 
 
 class ChecklistIn(Input):
@@ -175,6 +177,10 @@ class ChecklistIn(Input):
 
 
 class RecommenderIn(Input):
+    # Attach a person already in your list; otherwise name, role and email find or make one.
+    referee_id: UUID | None = None
+    # The letter file from the profile.
+    document_id: UUID | None = None
     name: Text | None = None
     role: Text | None = None
     email: Text | None = None
@@ -204,6 +210,9 @@ class FitItemIn(Input):
     detail: LongText | None = None
     url: Url | None = None
     interest: Interest | None = None
+    # A course in your profile or a section of your syllabus this relates to.
+    course_id: UUID | None = None
+    section_id: UUID | None = None
 
 
 class OfferIn(Input):
@@ -255,6 +264,28 @@ class Eligibility(BaseModel):
     total: int
 
 
+class FitLine(BaseModel):
+    key: str
+    label: str
+    message: str
+    # Where to fix it: a path inside the app.
+    to: str | None = None
+    tab: str | None = None
+
+
+class ProfileFit(BaseModel):
+    """What the profile already gives this programme and what it still needs."""
+
+    have: list[FitLine] = []
+    need: list[FitLine] = []
+
+
+class Warn(BaseModel):
+    key: str
+    message: str
+    tab: str | None = None
+
+
 class ProgrammeRow(BaseModel):
     id: UUID
     university: UniversityOut
@@ -289,6 +320,12 @@ class ProgrammeRow(BaseModel):
     recommenders_done: int = 0
     recommenders_total: int = 0
     fee_status: FeeStatus = "unpaid"
+    fit: ProfileFit = ProfileFit()
+    warnings: list[Warn] = []
+    # Whether the programme starts in the intake chosen in preferences; null when either is missing.
+    intake_match: bool | None = None
+    # Whether the field of study appears in the programme's discipline, name or specialization.
+    field_match: bool | None = None
 
 
 class AdmissionCheck(BaseModel):
@@ -344,6 +381,11 @@ class OfferOut(BaseModel):
 class TaskOut(BaseModel):
     id: UUID
     application_id: UUID | None
+    programme_id: UUID | None = None
+    country: Country | None = None
+    auto_done: bool = False
+    # What is still undone behind a task made from the timeline; null when nothing is.
+    evidence: str | None = None
     title: str
     notes: str | None
     due_date: date
@@ -368,10 +410,21 @@ class DocumentItemOut(BaseModel):
     required: bool
     status: DocStatus
     note: str | None
+    profile_slot: str | None = None
+    status_source: Literal["manual", "auto"] = "manual"
+    document_id: UUID | None = None
+    document_title: str | None = None
+    # Whether the profile holds the file this item needs; null when it has no profile file.
+    have: bool | None = None
 
 
 class RecommenderOut(BaseModel):
     id: UUID
+    referee_id: UUID
+    document_id: UUID | None = None
+    document_title: str | None = None
+    # The day to ask again, once a request has gone unanswered for a week.
+    follow_up_on: date | None = None
     name: str
     role: str | None
     email: str | None
@@ -403,6 +456,10 @@ class FitItemOut(BaseModel):
     detail: str | None
     url: str | None
     interest: Interest | None
+    course_id: UUID | None = None
+    section_id: UUID | None = None
+    course_label: str | None = None
+    section_title: str | None = None
 
 
 class CostLine(BaseModel):
@@ -505,7 +562,9 @@ class TimelineOut(BaseModel):
 
 class CalendarItem(BaseModel):
     key: str
-    kind: Literal["task", "deadline", "opens", "test", "offer", "expense"]
+    kind: Literal[
+        "task", "deadline", "opens", "test", "offer", "expense", "letter", "passport", "intake", "visa"
+    ]
     title: str
     subtitle: str | None
     date: date
@@ -543,6 +602,18 @@ class Attention(BaseModel):
     detail: str
     to: str
     action: str
+    # 0 overdue, 1 due soon, 2 needs doing, 3 setup. Lower comes first.
+    rank: int = 2
+
+
+class Gap(BaseModel):
+    """One missing thing that holds back several programmes."""
+
+    key: str
+    label: str
+    count: int
+    programmes: list[str]
+    to: str | None = None
 
 
 class Summary(BaseModel):
@@ -550,3 +621,108 @@ class Summary(BaseModel):
     upcoming: list[CalendarItem]
     attention: list[Attention]
     open_tasks: int
+    offers_waiting: int = 0
+    gaps: list[Gap] = []
+
+
+class RefereeOut(BaseModel):
+    id: UUID
+    name: str
+    role: str | None
+    email: str | None
+    attached: int
+
+
+class PlanLine(BaseModel):
+    key: str
+    label: str
+    detail: str | None = None
+    # Whether it is ticked when the sheet opens.
+    default: bool = True
+    # Why it cannot be done yet, for example an amount that is not entered.
+    blocked: str | None = None
+
+
+class AcceptPlan(BaseModel):
+    """What accepting or declining an offer would change. Nothing is applied until chosen."""
+
+    application_id: UUID
+    programme_id: UUID
+    response: Response
+    lines: list[PlanLine]
+
+
+class AcceptChoice(Input):
+    keys: list[str] = []
+
+
+class MovePlan(BaseModel):
+    programme_id: UUID
+    to_country: Country
+    keeps: list[str]
+    changes: list[str]
+    clears: list[str]
+
+
+class MoveResult(BaseModel):
+    programme_id: UUID
+    country: Country
+
+
+class SearchHit(BaseModel):
+    key: str
+    text: str
+    detail: str | None = None
+    to: str
+
+
+class SearchGroup(BaseModel):
+    title: str
+    hits: list[SearchHit]
+
+
+class ActivityOut(BaseModel):
+    id: UUID
+    action: str
+    message: str
+    created_at: datetime
+    programme_id: UUID | None = None
+    # Done by the app on its own, so it can be reviewed and undone.
+    automatic: bool = False
+
+
+# Visa, pre-departure and arrival ------------------------------------------------------------
+
+VisaStatus = Literal["todo", "in_progress", "done", "not_needed"]
+VisaPhase = Literal["before", "visa", "arrival"]
+
+
+class VisaItemIn(Input):
+    title: Text | None = None
+    phase: VisaPhase | None = None
+    status: VisaStatus | None = None
+    due_date: date | None = None
+    notes: LongText | None = None
+    source_url: Url | None = None
+
+
+class VisaItemOut(BaseModel):
+    id: UUID
+    country: Country
+    template_key: str | None
+    title: str
+    phase: VisaPhase
+    status: VisaStatus
+    due_date: date | None
+    notes: str | None
+    source_url: str | None
+    status_source: Literal["manual", "auto"]
+    # Why the app ticked it, when it did.
+    reason: str | None = None
+
+
+class VisaList(BaseModel):
+    country: Country
+    items: list[VisaItemOut]
+    # The date the dates are counted from, when an intake is chosen.
+    intake_start: date | None = None

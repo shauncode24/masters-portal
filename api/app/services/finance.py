@@ -16,13 +16,16 @@ from ..schemas_finance import (
     ExpenseOut, Imported, Insight, MonthRow, Payment, ProgrammeCost, ProgrammeCosts, RateList,
     RateOut, ScopeRow, StageRow, STAGES, FinanceSummary, Unknown,
 )
+from .. import countries
+from ..countries import INTAKE_MONTH
+from ..schemas_planner import CostEstimate, CostLine
+from . import fees
 from . import profile as profile_service
 from . import rates
 from .profile import insert_row, update_row
 from .rates import Frankfurter, RateTable, RateUnavailable
 
 TWO = Decimal("0.01")
-INTAKE_MONTH = {"spring": 1, "summer": 5, "fall": 8, "winter": 10}
 STEP = {"monthly": 1, "quarterly": 3, "yearly": 12}
 STAGE_LABEL = {
     "application": "Application", "admission": "Admission", "visa": "Visa & prep",
@@ -170,9 +173,9 @@ def _out(row: dict, to: str, table: RateTable) -> ExpenseOut:
     )
 
 
-def list_expenses(conn: Conn, user_id: UUID, to: str) -> ExpenseList:
+def list_expenses(conn: Conn, user_id: UUID, to: str, country: str | None = None) -> ExpenseList:
     table = RateTable.load(conn, user_id)
-    out = [_out(r, to, table) for r in _rows(conn, user_id)]
+    out = [_out(r, to, table) for r in _rows(conn, user_id) if _country_ok(r, country)]
     return ExpenseList(
         currency=to, expenses=out,
         unconverted=sum(1 for e in out if e.amount is not None and e.converted.amount is None),
@@ -201,26 +204,38 @@ _FIELDS = (
 _REQUIRED = ("title", "category", "stage", "currency", "expense_date", "status", "recurrence")
 
 
-def create_expense(conn: Conn, user_id: UUID, data: ExpenseIn, fx: Frankfurter) -> UUID:
+def _check_country(conn: Conn, user_id: UUID, data: ExpenseIn) -> None:
+    from . import account
+
+    countries.require(data.country, account.active_country(conn, user_id), "add this expense")
+
+
+def create_expense(conn: Conn, user_id: UUID, data: ExpenseIn, fx: Frankfurter, sync: bool = True) -> UUID:
     if not data.title:
         raise api_error(422, "expense_incomplete", "Give the expense a title.")
     _check_links(conn, user_id, data)
+    _check_country(conn, user_id, data)
     values = {f: getattr(data, f) for f in _FIELDS if getattr(data, f) is not None}
     values.setdefault("category", "other")
     values.setdefault("stage", DEFAULT_STAGE[values["category"]])
     row = insert_row(conn, "expense", {"user_id": user_id, **values})
     if row["status"] == "paid":
         lock_rates(conn, user_id, fx, row)
+    if sync:
+        fees.pull(conn, user_id, row)
     return row["id"]
 
 
-def update_expense(conn: Conn, user_id: UUID, expense_id: UUID, data: ExpenseIn, fx: Frankfurter) -> None:
+def update_expense(
+    conn: Conn, user_id: UUID, expense_id: UUID, data: ExpenseIn, fx: Frankfurter, sync: bool = True
+) -> None:
     current = conn.execute(
         "select * from app.expense where id = %s and user_id = %s", [expense_id, user_id]
     ).fetchone()
     if not current:
         raise _missing
     _check_links(conn, user_id, data)
+    _check_country(conn, user_id, data)
     values = {}
     for f in _FIELDS:
         if f in data.model_fields_set:
@@ -237,6 +252,8 @@ def update_expense(conn: Conn, user_id: UUID, expense_id: UUID, data: ExpenseIn,
         row[k] != current[k] for k in ("amount", "currency", "expense_date")
     ):
         lock_rates(conn, user_id, fx, row)
+    if sync:
+        fees.pull(conn, user_id, row)
 
 
 def delete_expense(conn: Conn, user_id: UUID, expense_id: UUID) -> None:
@@ -249,6 +266,9 @@ def delete_expense(conn: Conn, user_id: UUID, expense_id: UUID) -> None:
 
 
 def add_starter(conn: Conn, user_id: UUID, country: str) -> Imported:
+    from . import account
+
+    countries.require(country, account.active_country(conn, user_id), "add these costs")
     have = {
         r["title"].lower()
         for r in conn.execute(
@@ -267,29 +287,6 @@ def add_starter(conn: Conn, user_id: UUID, country: str) -> Imported:
         })
         created += 1
     return Imported(created=created)
-
-
-def import_application_fees(conn: Conn, user_id: UUID) -> Imported:
-    rows = conn.execute(
-        """
-        select a.id as application_id, a.fee_amount, a.fee_currency, p.name, p.deadline,
-               u.id as university_id, u.name as university, u.country
-        from app.application a join app.programme p on p.id = a.programme_id
-        join app.university u on u.id = p.university_id
-        where a.user_id = %s and a.fee_amount is not null and p.accepted
-          and not exists (select 1 from app.expense e where e.application_id = a.id
-                          and e.category = 'application_fee')
-        """,
-        [user_id],
-    ).fetchall()
-    for r in rows:
-        insert_row(conn, "expense", {
-            "user_id": user_id, "title": f"Application fee: {r['university']}", "category": "application_fee",
-            "stage": "application", "amount": r["fee_amount"], "currency": r["fee_currency"],
-            "expense_date": r["deadline"] or date.today(), "status": "planned",
-            "country": r["country"], "university_id": r["university_id"], "application_id": r["application_id"],
-        })
-    return Imported(created=len(rows))
 
 
 # Summary ------------------------------------------------------------------------------------
@@ -405,8 +402,18 @@ def summary(
         u["id"]: u["name"]
         for u in conn.execute("select id, name from app.university where user_id = %s", [user_id]).fetchall()
     }
+    names_in_scope = {
+        str(u["id"]) for u in conn.execute(
+            "select id from app.university where user_id = %s and (%s::text is null or country = %s)",
+            [user_id, country, country],
+        ).fetchall()
+    }
     scopes = []
     for b in budgets:
+        if country and b["scope"] == "country" and b["scope_key"] != country:
+            continue
+        if b["scope"] == "university" and str(b["scope_key"]) not in names_in_scope:
+            continue
         if b["scope"] == "country":
             mine = [i for i in items if i["row"]["country"] == b["scope_key"]]
         elif b["scope"] == "university":
@@ -475,18 +482,29 @@ def _label(scope: str, key: str, names: dict) -> str:
         return "University"
 
 
-def list_budgets(conn: Conn, user_id: UUID, to: str) -> BudgetList:
+def list_budgets(conn: Conn, user_id: UUID, to: str, country: str | None = None) -> BudgetList:
     table = RateTable.load(conn, user_id)
-    items = _items(_rows(conn, user_id), to, table, add_months(date.today(), 24), None)
+    items = _items(_rows(conn, user_id), to, table, add_months(date.today(), 24), country)
     names = {
         u["id"]: u["name"]
         for u in conn.execute("select id, name from app.university where user_id = %s", [user_id]).fetchall()
+    }
+    uni_ids = {
+        str(u["id"]) for u in conn.execute(
+            "select id from app.university where user_id = %s and (%s::text is null or country = %s)",
+            [user_id, country, country],
+        ).fetchall()
     }
     out = []
     for b in conn.execute(
         "select * from app.budget where user_id = %s order by scope, created_at", [user_id]
     ).fetchall():
         key = b["scope_key"]
+        # A budget for the other country, or for one of its universities, is not shown.
+        if country and b["scope"] == "country" and key != country:
+            continue
+        if country and b["scope"] == "university" and key not in uni_ids:
+            continue
         mine = {
             "overall": items,
             "stage": [i for i in items if i["row"]["stage"] == key],
@@ -507,8 +525,12 @@ def save_budget(conn: Conn, user_id: UUID, data: BudgetIn) -> None:
         key = ""
     elif data.scope == "stage" and key not in STAGES:
         raise api_error(422, "bad_budget", "Choose one of the stages.")
-    elif data.scope == "country" and key not in ("us", "de"):
-        raise api_error(422, "bad_budget", "Choose a country.")
+    elif data.scope == "country":
+        from . import account
+
+        if key not in ("us", "de"):
+            raise api_error(422, "bad_budget", "Choose a country.")
+        countries.require(key, account.active_country(conn, user_id), "set this budget")
     elif data.scope == "university" and not conn.execute(
         "select 1 from app.university where id::text = %s and user_id = %s", [key, user_id]
     ).fetchone():
@@ -553,68 +575,187 @@ def save_manual_rate(conn: Conn, user_id: UUID, base: str, quote: str, rate: Dec
     rates.save(conn, user_id, day, base, {quote: rate}, "manual")
 
 
+# One cost estimate, shared by the programme page and the Programmes tab ----------------------
+
+def _to_programme_currency(p: dict, to: str, table: RateTable) -> Decimal | None:
+    """The saved monthly living cost, in the answer's currency (it is entered in the programme's)."""
+    if p["living_cost_monthly"] is None:
+        return None
+    return _convert(p["living_cost_monthly"], p["tuition_currency"], to, table, None, None).amount
+
+
+_MONTHS = {"month": Decimal(1), "semester": Decimal(6), "year": Decimal(12)}
+
+
+def _share(amount: Decimal, period: str, months: int | None) -> Decimal | None:
+    """What an amount charged per `period` comes to over the whole programme."""
+    if period == "total":
+        return amount
+    if not months:
+        return None
+    return amount * Decimal(months) / _MONTHS[period]
+
+
+def cost_estimate(
+    conn: Conn, user_id: UUID, p: dict, funding: list[dict], prefs: Preferences,
+    to: str | None = None, living_monthly: Decimal | None = None,
+) -> CostEstimate:
+    """Everything the programme is expected to cost, in its own currency, from the figures entered.
+
+    A figure that is missing or cannot be converted is listed under `missing` and never guessed.
+    """
+    to = to or p["tuition_currency"]
+    table = RateTable.load(conn, user_id)
+    months = p["duration_months"]
+    missing: list[str] = []
+    lines: list[CostLine] = []
+
+    def line(key: str, label: str, amount: Decimal | None, note: str | None = None) -> None:
+        lines.append(CostLine(key=key, label=label, amount=None if amount is None else money(amount), note=note))
+
+    tuition = None
+    if p["tuition_amount"] is None:
+        missing.append("tuition")
+    else:
+        tuition = _share(p["tuition_amount"], p["tuition_period"], months)
+        if tuition is None:
+            missing.append("duration")
+        else:
+            tuition = _convert(tuition, p["tuition_currency"], to, table, None, None).amount
+            if tuition is None:
+                missing.append("exchange rate")
+    line("tuition", "Tuition", tuition)
+
+    if p["semester_contribution"] is not None:
+        semesters = Decimal(months) / 6 if months else None
+        if semesters is None:
+            missing.append("duration")
+        contribution = None if semesters is None else _convert(
+            p["semester_contribution"] * semesters, p["tuition_currency"], to, table, None, None).amount
+        line("contribution", "Semester contribution", contribution, f"{p['semester_contribution']:,.0f} per semester")
+    elif p["country"] == "de":
+        missing.append("semester contribution")
+
+    living = None
+    # A figure typed to try out overrides the saved one for this answer only.
+    monthly = living_monthly if living_monthly is not None else _to_programme_currency(p, to, table)
+    if monthly is None:
+        missing.append("living costs")
+    elif months:
+        living = monthly * months
+    else:
+        missing.append("duration")
+    line("living", "Living costs", living, f"{months} months" if months and living is not None else None)
+
+    fee = None
+    if p["fee_status"] == "waived":
+        fee = Decimal(0)
+    elif p["fee_amount"] is not None:
+        fee = _convert(p["fee_amount"], p["fee_currency"], to, table, None, None).amount
+        if fee is None:
+            missing.append("exchange rate")
+    else:
+        missing.append("application fee")
+    line("fee", "Application fee", fee, "Waived" if p["fee_status"] == "waived" else None)
+
+    total = money(sum((x.amount for x in lines if x.amount is not None), Decimal(0)))
+    awarded = Decimal(0)
+    for f in funding:
+        if f["status"] != "awarded" or f["amount"] is None:
+            continue
+        whole = _share(f["amount"], f["period"], months)
+        converted = None if whole is None else _convert(whole, f["currency"], to, table, None, None).amount
+        if converted is None:
+            missing.append("exchange rate" if whole is not None else "duration")
+        else:
+            awarded += converted
+    awarded = money(awarded)
+    net = money(total - awarded)
+
+    overall = conn.execute("select * from app.budget where user_id = %s and scope = 'overall'", [user_id]).fetchone()
+    budget = None
+    if overall:
+        budget = _convert(overall["amount"], overall["currency"], to, table, None, None).amount
+    elif prefs.budget_amount:
+        budget = _convert(Decimal(prefs.budget_amount), prefs.budget_currency, to, table, None, None).amount
+    missing = list(dict.fromkeys(missing))
+    within = None
+    if budget is not None:
+        within = False if net > budget else (None if missing else True)
+    return CostEstimate(
+        currency=to, lines=lines, total=total, funding=awarded, net=net, missing=missing,
+        funds_proof=(
+            None if p["funds_proof_amount"] is None
+            else _convert(p["funds_proof_amount"], p["tuition_currency"], to, table, None, None).amount
+        ),
+        budget=budget, within_budget=within,
+        budget_gap=money(net - budget) if budget is not None else None,
+    )
+
+
+
+
 # Programme costs ----------------------------------------------------------------------------
 
 
 def programme_costs(
     conn: Conn, user_id: UUID, to: str, living_monthly: Decimal, country: str | None, prefs: Preferences
 ) -> ProgrammeCosts:
+    """Each programme's estimate, from the same calculation as the programme page.
+
+    Logged expenses are listed beside it, never added to the totals on the Overview.
+    """
     table = RateTable.load(conn, user_id)
     expenses = conn.execute(
         "select * from app.expense where user_id = %s and recurrence = 'none'", [user_id]
     ).fetchall()
     programmes = conn.execute(
         "select p.*, u.name as university, u.country, a.id as application_id, a.status, "
-        "a.fee_amount, a.fee_currency from app.programme p join app.university u on u.id = p.university_id "
+        "a.fee_amount, a.fee_currency, a.fee_status from app.programme p "
+        "join app.university u on u.id = p.university_id "
         "join app.application a on a.programme_id = p.id "
         "where p.user_id = %s and p.accepted and a.status <> 'archived' and (%s::text is null or u.country = %s) "
         "order by p.name", [user_id, country, country],
     ).fetchall()
+    funding = {}
+    for f in conn.execute("select * from app.funding where user_id = %s", [user_id]).fetchall():
+        funding.setdefault(f["programme_id"], []).append(f)
     out = []
     for p in programmes:
-        missing = []
-        months = p["duration_months"]
-        if not months:
-            missing.append("duration")
-        tuition = None
-        if p["tuition_amount"] is None:
-            missing.append("tuition")
-        elif p["tuition_period"] == "total":
-            tuition = _convert(p["tuition_amount"], p["tuition_currency"], to, table, None, None).amount
-        elif months:
-            per_year = p["tuition_amount"] * (2 if p["tuition_period"] == "semester" else 1)
-            tuition = _convert(
-                per_year * Decimal(months) / 12, p["tuition_currency"], to, table, None, None
-            ).amount
-        fee = None
-        if p["fee_amount"] is not None:
-            fee = _convert(p["fee_amount"], p["fee_currency"], to, table, None, None).amount
+        # The box on the page overrides the saved living cost; empty means use the saved one.
+        estimate = cost_estimate(
+            conn, user_id, p, funding.get(p["id"], []), prefs, to=to,
+            living_monthly=living_monthly if living_monthly > 0 else None,
+        )
+        by = {x.key: x.amount for x in estimate.lines}
         linked_rows = [
             e for e in expenses
             if e["application_id"] == p["application_id"]
             or (e["application_id"] is None and e["university_id"] == p["university_id"])
         ]
-        # The application fee counts once: from an expense if there is one, else from the application.
-        has_fee_expense = any(e["category"] == "application_fee" for e in linked_rows)
-        if p["fee_amount"] is None and not has_fee_expense:
-            missing.append("fee")
         converted = [
             _convert(e["amount"], e["currency"], to, table, None, None).amount
-            for e in linked_rows if e["amount"] is not None
+            for e in linked_rows if e["amount"] is not None and e["category"] != "application_fee"
         ]
-        if (
-            any(c is None for c in converted)
-            or (tuition is None and p["tuition_amount"] is not None and months)
-            or (fee is None and p["fee_amount"] is not None)
-        ):
+        missing = [m for m in estimate.missing if m not in ("semester contribution",)]
+        if "application fee" in missing:
+            missing = [("fee" if m == "application fee" else m) for m in missing]
+        missing = ["rate" if m == "exchange rate" else ("living" if m == "living costs" else m) for m in missing]
+        if any(c is None for c in converted):
             missing.append("rate")
         linked = money(sum((c for c in converted if c is not None), Decimal(0)))
-        living = money(living_monthly * months) if months else Decimal(0)
-        shown_fee = None if has_fee_expense else fee
-        total = money((tuition or Decimal(0)) + (shown_fee or Decimal(0)) + linked + living)
+        fee = by.get("fee")
+        # The fee is the application's own figure; its logged expense follows it, so it is counted once.
+        shown_fee = fee
+        total = money(
+            (by.get("tuition") or Decimal(0)) + (by.get("contribution") or Decimal(0))
+            + (shown_fee or Decimal(0)) + linked + (by.get("living") or Decimal(0))
+        )
         out.append(ProgrammeCost(
             programme_id=p["id"], name=p["name"], university=p["university"], status=p["status"],
-            tuition_total=tuition, application_fee=shown_fee, linked=linked, living=living,
+            tuition_total=by.get("tuition"), application_fee=shown_fee, linked=linked,
+            living=by.get("living") or Decimal(0), contribution=by.get("contribution"),
+            funding=estimate.funding if estimate.funding else None,
             total=total, missing=list(dict.fromkeys(missing)), cheapest=False,
         ))
     complete = [c for c in out if not ({"tuition", "duration"} & set(c.missing))]

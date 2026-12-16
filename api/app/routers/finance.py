@@ -29,12 +29,14 @@ def finance_summary(
     user: User, db: UserDb, currency: Currency = "INR", horizon: Horizon = "sem1",
     country: Country | None = None,
 ) -> FinanceSummary:
-    return finance.summary(db, user.id, _prefs(user, db), currency, horizon, country, date.today())
+    # The toggle decides; a value sent by an old screen is ignored.
+    active = account.active_country(db, user.id)
+    return finance.summary(db, user.id, _prefs(user, db), currency, horizon, active, date.today())
 
 
 @router.get("/expenses")
 def list_expenses(user: User, db: UserDb, currency: Currency = "INR") -> ExpenseList:
-    return finance.list_expenses(db, user.id, currency)
+    return finance.list_expenses(db, user.id, currency, account.active_country(db, user.id))
 
 
 @router.post("/expenses", status_code=201)
@@ -74,20 +76,15 @@ def starter(data: StarterIn, user: User, db: UserDb) -> Imported:
     return finance.add_starter(db, user.id, data.country)
 
 
-@router.post("/import-application-fees", status_code=201)
-def import_fees(user: User, db: UserDb) -> Imported:
-    return finance.import_application_fees(db, user.id)
-
-
 @router.get("/budgets")
 def list_budgets(user: User, db: UserDb, currency: Currency = "INR") -> BudgetList:
-    return finance.list_budgets(db, user.id, currency)
+    return finance.list_budgets(db, user.id, currency, account.active_country(db, user.id))
 
 
 @router.put("/budgets")
 def save_budget(data: BudgetIn, user: User, db: UserDb, currency: Currency = "INR") -> BudgetList:
     finance.save_budget(db, user.id, data)
-    return finance.list_budgets(db, user.id, currency)
+    return finance.list_budgets(db, user.id, currency, account.active_country(db, user.id))
 
 
 @router.delete("/budgets/{budget_id}")
@@ -95,7 +92,7 @@ def remove_budget(
     budget_id: UUID, user: User, db: UserDb, currency: Currency = "INR"
 ) -> BudgetList:
     finance.delete_budget(db, user.id, budget_id)
-    return finance.list_budgets(db, user.id, currency)
+    return finance.list_budgets(db, user.id, currency, account.active_country(db, user.id))
 
 
 @router.get("/rates")
@@ -128,4 +125,5 @@ def programme_costs(
     living_monthly: Annotated[Decimal, Query(ge=0, le=100000000)] = Decimal(0),
     country: Country | None = None,
 ) -> ProgrammeCosts:
-    return finance.programme_costs(db, user.id, currency, living_monthly, country, _prefs(user, db))
+    active = account.active_country(db, user.id)
+    return finance.programme_costs(db, user.id, currency, living_monthly, active, _prefs(user, db))
