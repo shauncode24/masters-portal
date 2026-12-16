@@ -1,5 +1,5 @@
-// The syllabus: the files, a check of which section belongs to which subject, each subject's
-// syllabus text, and prerequisite areas suggested from keywords. Nothing is linked silently:
+// The syllabus: the files, a check of which section belongs to which subject, and each
+// subject's syllabus text. Nothing is linked silently:
 // a code match is shown for review and anything weaker waits for you.
 import { ChevronDown, ScanText } from 'lucide-react'
 import { useState } from 'react'
@@ -298,50 +298,6 @@ function Subjects({ overview }: { overview: Overview }) {
   )
 }
 
-function Areas({ overview }: { overview: Overview }) {
-  if (overview.areas.length === 0 && overview.counts.courses === 0) return null
-  return (
-    <Panel
-      title="Prerequisite areas"
-      note="Suggested by keywords in your subject names and linked syllabus text. Each shows the subject it came from; check it against what a programme asks."
-    >
-      <div className="space-y-4 py-2">
-        {overview.areas.length === 0 && (
-          <p className="text-sm text-text-muted">No area was recognised in your subjects yet.</p>
-        )}
-        {overview.areas.map((area) => (
-          <div key={area.key} className="space-y-1">
-            <div className="flex flex-wrap items-baseline gap-x-3">
-              <h3 className="font-serif text-base font-medium">{area.label}</h3>
-              <span className="text-xs text-text-muted">
-                {area.credits ? `${area.credits} credits` : 'credits unknown'}
-                {area.credits_missing > 0 && area.credits
-                  ? `, ${area.credits_missing} subject${area.credits_missing === 1 ? '' : 's'} without credits`
-                  : ''}
-              </span>
-            </div>
-            <ul>
-              {area.evidence.map((e) => (
-                <li key={e.course_id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-b border-border py-1.5 text-sm">
-                  <span className="min-w-0 flex-1">
-                    <strong className="font-medium">{courseLabel(e)}</strong>
-                    <span className="block text-xs text-text-muted">
-                      {e.rationale} {e.credits ? `${e.credits} credits.` : 'Credits missing.'}
-                    </span>
-                  </span>
-                  <Pill tone={e.source === 'syllabus' && e.strength === 'strong' ? 'success' : 'neutral'}>
-                    {e.source === 'syllabus' ? (e.strength === 'strong' ? 'Syllabus' : 'Mentioned') : 'Name only'}
-                  </Pill>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </Panel>
-  )
-}
-
 export function SyllabusSection({ profile }: { profile: Profile }) {
   const syllabus = useSyllabus()
   if (syllabus.isPending) return <Loading label="Loading the syllabus" />
@@ -351,7 +307,6 @@ export function SyllabusSection({ profile }: { profile: Profile }) {
       <Files profile={profile} />
       <Matches overview={syllabus.data} />
       <Subjects overview={syllabus.data} />
-      <Areas overview={syllabus.data} />
     </div>
   )
 }

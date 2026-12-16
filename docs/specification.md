@@ -92,7 +92,7 @@ One guided flow: personal, 10th, 12th, B.Tech semesters, syllabus, tests, APS, S
 6. It opens in an expandable view on the subject row and is evidence for prerequisite checks.
 7. Flag subjects without syllabus and unmatched sections.
 
-**Prerequisite areas** (for example, mathematics) are only suggestions showing source course and rationale: keyword rules first, the Research agent later.
+**Prerequisite areas** (for example, mathematics) are only suggestions showing source course and rationale: keyword rules first, the Research agent later. They are not listed on the Syllabus tab (owner's decision, 16 December 2026); they appear as evidence on a programme's subject-area requirement.
 
 ## 8. Universities and applications
 

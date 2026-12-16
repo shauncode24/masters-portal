@@ -51,7 +51,7 @@ The free database keeps no backups of its own, so these matter.
 - [ ] Phase 3: enter your real university shortlist and deadlines
 - [ ] Phase 4: check the finance totals by hand in INR, USD and EUR (gate)
 - [ ] Phase 4: enter real amounts for the starter costs (they are added with no amount) and check the typical-cost lists against official pages
-- [ ] Phase 5 (gate): run `run.cmd` again so the containers pick up the syllabus fix, then upload `samples/Year_1_Syllabus.pdf` on the Syllabus tab (or press "Split again" if it is already there) and check the matches and prerequisite areas. Semester 2 subjects are matched when that marksheet is saved
+- [ ] Phase 5 (gate): run `run.cmd` again so the containers pick up the syllabus fix, then upload `samples/Year_1_Syllabus.pdf` on the Syllabus tab (or press "Split again" if it is already there) and check the matches. Semester 2 subjects are matched when that marksheet is saved
 - [ ] Run `npx supabase migration up` (or rebuild) so the syllabus migration `20261217000000_syllabus.sql` is applied, and rebuild the Docker api image so the worker knows the new `syllabus` job. Until then an old worker fails syllabus jobs
 - [ ] Upload your IELTS, dMAT and GRE reports in the app and check the filled values (rebuild the images first). If a scan is too blurry the fields stay empty; upload a clearer copy or type them
 - [ ] Phase 6: check the visa checklists against current official pages
