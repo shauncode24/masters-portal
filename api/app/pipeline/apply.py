@@ -95,12 +95,15 @@ def _key(value: object) -> str:
 
 
 def _match(existing: list[dict], row: dict[str, Found]) -> dict | None:
-    """The stored row this one describes: same course code, or else same name."""
-    for column in ("code", "name"):
-        wanted = _key(row[column].value) if column in row else ""
-        if wanted:
+    """The stored row this one describes: same course code, or else same name.
+
+    A subject and its tutorial share a code, so code and name together are tried first.
+    """
+    for columns in (("code", "name"), ("code",), ("name",)):
+        wanted = [_key(row[c].value) if c in row else "" for c in columns]
+        if all(wanted):
             for item in existing:
-                if _key(item[column]) == wanted:
+                if [_key(item[c]) for c in columns] == wanted:
                     return item
     return None
 

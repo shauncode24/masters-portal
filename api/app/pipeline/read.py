@@ -11,6 +11,7 @@ from PIL import Image, ImageOps
 
 from .boxes import CUTS, ENLARGE, PADDING, find_boxes, ink, interior, lightest
 from .files import PDF, render_page
+from .grid import read_table
 from .prepare import cleaned, dark_ink, straightened
 
 # Fewer words than this and a PDF page is treated as a scan.
@@ -65,6 +66,10 @@ class Page:
     words: list[Word] = field(default_factory=list)
     # Rows of cells, from ruled tables in a text PDF.
     tables: list[list[list[str]]] = field(default_factory=list)
+    # The cells of a ruled table on a scanned page, row by row.
+    grid: list[list[str]] = field(default_factory=list)
+    # A second reading of the grid's first column.
+    grid_again: list[str] = field(default_factory=list)
 
 
 def _middle(word: Word) -> float:
@@ -357,11 +362,25 @@ def read_pages(
 ) -> list[Page]:
     """`page_total` pages from page `first` on.
 
-    `pictures` also reads words drawn inside the pictures of a text page. It is slow, so long
-    documents that are wanted only for their text turn it off.
+    `pictures` also reads words drawn inside the pictures of a text page, and the ruled tables
+    of scanned ones cell by cell. It is slow, so long documents that are wanted only for their
+    text turn it off.
     """
     def scan(number: int) -> Page:
-        return Page(number, ocr_words(render_page(data, mime, number, _OCR_SIDE), tesseract))
+        image = render_page(data, mime, number, _OCR_SIDE)
+        page = Page(number, ocr_words(image, tesseract))
+        if pictures:
+            flat = straightened(image)
+            # A small photo is enlarged: the digits are otherwise too few pixels to tell apart.
+            if (enlarge := _OCR_SIDE / max(flat.size)) > 1.02:
+                flat = flat.resize(
+                    (int(flat.width * enlarge), int(flat.height * enlarge)),
+                    Image.Resampling.LANCZOS,
+                )
+            page.grid, page.grid_again = read_table(
+                flat, lambda cell, mode: _read(cell, tesseract, mode)
+            )
+        return page
 
     if mime != PDF:
         return [scan(1)]

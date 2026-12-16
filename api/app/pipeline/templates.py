@@ -63,6 +63,15 @@ class RowRule(_Model):
     end: str | None = None
     # For ruled tables in text PDFs: field name to the header text of its column.
     table: dict[str, str] | None = None
+    # For ruled tables on scans: field name to its column (or columns, first value wins),
+    # counted from 0 in a table of `grid_columns`. Needs a `repair` shape for the code, which
+    # tells course rows from headings.
+    grid: dict[str, int | list[int]] | None = None
+    grid_columns: int = 0
+    # The column that prints credits times grade points, to check each row against.
+    product_column: int | None = None
+    # The grades that can be printed; anything else read in a grade column is dropped.
+    grades: list[str] = []
     # Field name to a regular expression its value must fully match. OCR mistakes a 0 for a U
     # or a 1 for an L; a value is repaired toward its shape only when exactly one repair fits.
     repair: dict[str, str] = {}
@@ -109,7 +118,9 @@ class Template(_Model):
         if self.rows:
             if not columns:
                 raise ValueError(f"{self.kind} documents have no rows")
-            used = set(self.rows.table or {})
+            used = set(self.rows.table or {}) | set(self.rows.grid or {})
+            if self.rows.grid and "code" not in self.rows.repair:
+                raise ValueError("grid rows need a repair shape for the code")
             if self.rows.pattern:
                 used |= set(re.compile(self.rows.pattern).groupindex)
             if "name" not in used or not used <= set(columns):
@@ -306,6 +317,121 @@ def _table_rows(rule: RowRule, kind: str, pages: list[Page]) -> list[dict[str, F
     return rows
 
 
+# What OCR makes of the letter O.
+_ROUND = {"0", "o", "oO", "Oo", "OQ", "Q"}
+
+
+def _fit(text: str, shape: str) -> str:
+    """Like `_repair`, and also drops one character that OCR saw twice ("U006" for "U06")."""
+    fixed = _repair(text, shape)
+    if re.fullmatch(shape, fixed):
+        return fixed
+    rounds = _LOOKALIKES[0]
+    shorter = {
+        text[:i] + text[i + 1 :]
+        for i in range(1, len(text))
+        if text[i] in rounds and text[i - 1] in rounds
+    }
+    # A result that needs nothing else changed is preferred to one that does.
+    for candidates in (shorter, {_repair(t, shape) for t in shorter}):
+        fits = {t for t in candidates if re.fullmatch(shape, t)}
+        if len(fits) == 1:
+            return next(iter(fits))
+    return text
+
+
+def _cell(rule: RowRule, name: str, text: str) -> str | None:
+    """A cell's text as the value of a field, or None when it cannot be one."""
+    text = " ".join(text.split())
+    if name == "grade":
+        text = "O" if text in _ROUND else text.replace("At", "A+")
+        return text if text in rule.grades else None
+    if name == "name":
+        # "II" is printed with a gap that reads as two letters.
+        text = re.sub(r"\bI I\b", "II", text.strip(" |.,;:"))
+    elif shape := rule.repair.get(name):
+        text = text.strip(" |.,;:")
+        text = _fit(_join_split_l(text) if name == "code" else text, shape)
+    elif not re.fullmatch(r"\d{1,3}(?:\.\d+)?", text):
+        return None
+    return text or None
+
+
+def _number(text: str) -> Decimal | None:
+    text = text.strip(" |.,;:'\"")
+    return Decimal(text) if re.fullmatch(r"\d{1,3}(?:\.\d+)?", text) else None
+
+
+def _join_split_l(text: str) -> str:
+    """A faint "L" in a code is often read as "1."."""
+    return text.replace("1.", "L")
+
+
+def _within(short: str, long: str) -> bool:
+    """Whether `long` is `short` with nothing but extra characters."""
+    rest = iter(long)
+    return all(character in rest for character in short)
+
+
+def _grid_rows(
+    rule: RowRule, kind: str, pages: list[Page]
+) -> tuple[list[dict[str, Found]], list[str]]:
+    """Course rows from the cells, and what a person should check about them.
+
+    A row whose numbers agree with each other is kept even when its code looks wrong: a row
+    that is shown and flagged can be corrected, one that is dropped goes unnoticed.
+    """
+    rows, doubts = [], []
+    shape = rule.repair["code"] if "code" in rule.repair else ""
+    for page in pages:
+        for number, cells in enumerate(page.grid):
+            if len(cells) != rule.grid_columns:
+                continue
+            source = Line(page.number, " ".join(cells), 100.0)
+            row = {}
+            for name, columns in rule.grid.items():
+                for column in [columns] if isinstance(columns, int) else columns:
+                    if text := _cell(rule, name, cells[column]):
+                        row[name] = _found(text, ROW_FIELDS[kind][name], source)
+                        break
+            product = (
+                _number(cells[rule.product_column]) if rule.product_column is not None else None
+            )
+            credits, points = row.get("credits"), row.get("grade_points")
+            agrees = bool(
+                product is not None and credits and points
+                and credits.value * points.value == product
+            )
+            code = row["code"].text if "code" in row else ""
+            fits = bool(re.fullmatch(shape, code))
+            again = page.grid_again[number] if number < len(page.grid_again) else ""
+            other = _cell(rule, "code", again) if code and again else ""
+            # The second reading stands in for a first one that only picked up a stray mark.
+            if not fits and re.fullmatch(shape, other) and _within(other, code):
+                code, fits = other, True
+                row["code"] = _found(code, ROW_FIELDS[kind]["code"], source)
+            if "name" not in row or not (fits or agrees):
+                continue
+            wrong = [
+                f"{label} not read"
+                for field_name, label in (
+                    ("code", "code"), ("credits", "credits"), ("grade", "grade"),
+                    ("grade_points", "grade points"),
+                )
+                if field_name in rule.grid and field_name not in row
+            ]
+            if code and not fits:
+                wrong.append("code looks wrong")
+            elif other and not _within(code, other):
+                wrong.append("code read two different ways")
+            if rule.product_column is not None and credits and points and not agrees:
+                wrong.append("credits, points and their product disagree")
+            if wrong:
+                doubts.append(f"{row['name'].text} ({', '.join(wrong)})")
+            rows.append(row)
+    return rows, doubts
+
+
 def _check_rows(template: Template, result: Extraction, lines: list[Line]) -> None:
     for row in result.rows:
         marks, maximum = row.get("marks"), row.get("maximum")
@@ -370,6 +496,17 @@ def extract(template: Template, lines: list[Line], pages: list[Page]) -> Extract
             result.rows = _table_rows(template.rows, template.kind, pages)
         if not result.rows and template.rows.pattern:
             result.rows = _line_rows(template.rows, template.kind, lines)
+        if template.rows.grid:
+            cells, doubts = _grid_rows(template.rows, template.kind, pages)
+            # The cell by cell reading, unless it found fewer rows.
+            if cells and len(cells) >= len(result.rows):
+                result.rows = cells
+                if doubts:
+                    result.problems.append(f"Check these rows: {'; '.join(doubts)}.")
+            elif result.rows and any(page.grid for page in pages):
+                result.problems.append(
+                    "The table could not be read cell by cell. Check every row."
+                )
         _check_rows(template, result, lines)
     for rule in template.sections:
         if any(name == rule.name for name, _ in result.sections):
