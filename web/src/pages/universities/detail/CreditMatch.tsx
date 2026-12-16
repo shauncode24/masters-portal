@@ -1,8 +1,9 @@
 // The programme's side of German credit matching: its rules, typed by the user, and how the
 // user's courses measure up. The server does all the matching.
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Download, Plus } from 'lucide-react'
+import { Download, Plus, Printer } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
 import { Checkbox, RemoveButton, Select, TextArea } from '../../../components/form'
 import { Pill } from '../../../components/layout'
@@ -27,18 +28,49 @@ const VERDICTS = { pass: 'Passes outright', second_stage: 'Second stage', fail: 
 const blank = (v: unknown) => (v === null || v === undefined ? '' : String(v))
 const orNull = (v: string) => (v.trim() === '' ? null : v.trim())
 
+const FORM_HEAD = ['Area', 'Minimum ECTS', 'Code', 'Course', 'Semester', 'Grade', 'Home credits', 'Hours per week', 'ECTS', 'Contents', 'Status']
+
+/** One row per course in each area, with what application forms usually ask for. */
+function formRows(match: Match) {
+  const number = (v: string | null | undefined) => (v === null || v === undefined ? '' : String(Number(v)))
+  return match.areas.flatMap((a) => {
+    const area = [a.name, number(a.min_ects)]
+    const rows = a.courses.map((c) => [
+      ...area, c.code ?? '', c.name ?? c.label, c.semester ? String(c.semester) : '', c.grade ?? '', number(c.credits),
+      number(c.weekly_hours), number(c.ects), c.keywords ?? '', c.in_progress ? 'Running' : 'Completed',
+    ])
+    if (Number(a.missing) > 0) rows.push([...area, '', 'Missing', '', '', '', '', number(a.missing), '', ''])
+    return rows
+  })
+}
+
 function csv(match: Match, name: string) {
   const cell = (v: unknown) => `"${String(v).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`
-  const rows = [['Area', 'Minimum ECTS', 'Course', 'ECTS', 'Status']]
-  for (const a of match.areas) {
-    for (const c of a.courses) rows.push([a.name, String(Number(a.min_ects)), c.label, String(Number(c.ects)), c.in_progress ? 'Running' : 'Completed'])
-    rows.push([a.name, String(Number(a.min_ects)), 'Missing', String(Number(a.missing)), ''])
-  }
+  const rows = [FORM_HEAD, ...formRows(match)]
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }))
   link.download = `credit-match-${name.replace(/[^A-Za-z0-9]+/g, '-')}.csv`
   link.click()
   URL.revokeObjectURL(link.href)
+}
+
+/** Only on paper: the browser's "Save as PDF" turns it into the file to attach. */
+function PrintSheet({ match, name }: { match: Match; name: string }) {
+  return createPortal(
+    <div className="print-sheet">
+      <h1>Course-to-area form: {name}</h1>
+      <p>Degree counted as {match.degree_ects} ECTS. ECTS figures are the applicant's own conversion.</p>
+      <table>
+        <thead>
+          <tr>{FORM_HEAD.map((h) => <th key={h}>{h}</th>)}</tr>
+        </thead>
+        <tbody>
+          {formRows(match).map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{v}</td>)}</tr>)}
+        </tbody>
+      </table>
+    </div>,
+    document.body,
+  )
 }
 
 function Result({ match, name }: { match: Match; name: string }) {
@@ -47,9 +79,14 @@ function Result({ match, name }: { match: Match; name: string }) {
     <Block
       title="Your match"
       aside={match.areas.length > 0 && (
-        <button type="button" className="inline-flex min-h-8 items-center gap-1 text-accent" onClick={() => csv(match, name)}>
-          <Download aria-hidden className="size-3.5" /> Spreadsheet
-        </button>
+        <span className="inline-flex gap-3">
+          <button type="button" className="inline-flex min-h-8 items-center gap-1 text-accent" onClick={() => csv(match, name)}>
+            <Download aria-hidden className="size-3.5" /> Spreadsheet
+          </button>
+          <button type="button" className="inline-flex min-h-8 items-center gap-1 text-accent" onClick={() => window.print()}>
+            <Printer aria-hidden className="size-3.5" /> Print or PDF
+          </button>
+        </span>
       )}
       intro="An estimate to prepare your application. The admissions committee makes its own assessment."
     >
@@ -87,6 +124,18 @@ function Result({ match, name }: { match: Match; name: string }) {
                 <div className="bg-success" style={{ width: part(done) }} />
                 <div className="bg-warning" style={{ width: part(Math.min(running, Math.max(0, min - done))) }} />
               </div>
+              {(a.modules ?? []).map((m, j) => (
+                <div key={j} className="rounded-lg bg-surface-muted p-2 text-xs">
+                  <p className="flex flex-wrap justify-between gap-2">
+                    <span className="font-medium">{m.name} · {Number(m.ects)} ECTS</span>
+                    <span className={m.met ? 'text-success' : 'text-danger'}>
+                      {m.met ? (m.if_passed ? 'Met if you pass' : 'Met') : `${Number(m.missing)} short`} · {m.coverage}% of topics
+                    </span>
+                  </p>
+                  {m.absent.length > 0 && <p className="text-text-muted">Not found: {m.absent.join(', ')}</p>}
+                  {m.courses.length > 0 && <p className="text-text-muted">From: {m.courses.join(', ')}</p>}
+                </div>
+              ))}
               {a.courses.length > 0 && (
                 <details className="text-xs text-text-muted">
                   <summary className="cursor-pointer">{a.courses.length} {a.courses.length === 1 ? 'course' : 'courses'}</summary>
@@ -113,6 +162,7 @@ function Result({ match, name }: { match: Match; name: string }) {
           <p>{match.points.message}</p>
         </div>
       )}
+      <PrintSheet match={match} name={name} />
     </Block>
   )
 }
@@ -120,6 +170,7 @@ function Result({ match, name }: { match: Match; name: string }) {
 const areaDraft = (a?: NonNullable<Rules['areas']>[number]) => ({
   name: a?.name ?? '', min_ects: blank(a?.min_ects), topics: a?.topics ?? [], core: a?.core ?? false,
   conditions_allowed: a?.conditions_allowed ?? true, takes_surplus: a?.takes_surplus ?? false, points: blank(a?.points),
+  modules: (a?.modules ?? []).map((m) => ({ name: m.name, ects: blank(m.ects), keywords: m.keywords.join('\n') })),
 })
 
 const POINT_FIELDS = [
@@ -143,6 +194,9 @@ function draftOf(r: Rules) {
     area_mode: p?.area_mode ?? 'all_or_nothing', part_step_counts: p?.part_step_counts ?? false,
     points: Object.fromEntries(POINT_FIELDS.map(([k]) => [k, blank(p?.[k] ?? (k === 'grade_per_step' ? 1 : null))])) as Record<string, string>,
     source_url: blank(r.source_url), checked_on: blank(r.checked_on), notes: blank(r.notes),
+    module_threshold: String(r.module_threshold ?? 50), module_partial: r.module_partial ?? false,
+    overlap: r.overlap ?? 'show', count_introductory: r.count_introductory ?? true,
+    grade_best_ects: blank(r.grade_best_ects), min_transcript_ects: blank(r.min_transcript_ects),
   }
 }
 type Draft = ReturnType<typeof draftOf>
@@ -153,7 +207,11 @@ function bodyOf(d: Draft) {
     ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, typeof v === 'string' ? orNull(v) : v])),
     conditional: d.conditional,
     grade_decimals: Number(d.grade_decimals),
-    areas: areas.map((a) => ({ ...a, name: a.name.trim(), min_ects: a.min_ects || '0', points: orNull(a.points) })),
+    module_threshold: Number(d.module_threshold) || 50,
+    areas: areas.map((a) => ({
+      ...a, name: a.name.trim(), min_ects: a.min_ects || '0', points: orNull(a.points),
+      modules: a.modules.map((m) => ({ name: m.name.trim(), ects: m.ects, keywords: m.keywords.split(/[\n,;]/).map((k) => k.trim()).filter(Boolean) })),
+    })),
     points: uses_points
       ? { area_mode, part_step_counts, ...Object.fromEntries(Object.entries(points).map(([k, v]) => [k, orNull(v)])), grade_per_step: points.grade_per_step || '1' }
       : null,
@@ -179,7 +237,7 @@ function RulesForm({ p, match }: { p: Detail; match: Match }) {
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
   const setArea = (i: number, patch: Partial<Draft['areas'][number]>) =>
     setDraft((d) => ({ ...d, areas: d.areas.map((a, j) => (j === i ? { ...a, ...patch } : a)) }))
-  const field = (key: 'degree_ects' | 'min_degree_ects' | 'hours_per_ects' | 'max_core_missing' | 'conditional_max' | 'pass_grade' | 'source_url' | 'checked_on' | 'notes' | 'method' | 'grade_decimals') => ({
+  const field = (key: 'degree_ects' | 'min_degree_ects' | 'hours_per_ects' | 'max_core_missing' | 'conditional_max' | 'pass_grade' | 'source_url' | 'checked_on' | 'notes' | 'method' | 'grade_decimals' | 'module_threshold' | 'grade_best_ects' | 'min_transcript_ects') => ({
     value: draft[key],
     onChange: (e: { target: { value: string } }) => set({ [key]: e.target.value }),
   })
@@ -203,8 +261,8 @@ function RulesForm({ p, match }: { p: Detail; match: Match }) {
           {draft.areas.map((a, i) => (
             <fieldset key={i} className="space-y-3 rounded-xl border border-border p-3">
               <legend className="px-1 text-xs text-text-muted">Area {i + 1}</legend>
-              <div className="flex items-end gap-2">
-                <div className="min-w-0 flex-1"><Field label="Name" required maxLength={120} value={a.name} onChange={(e) => setArea(i, { name: e.target.value })} /></div>
+              <div className="flex flex-wrap items-end gap-2">
+                <div className="min-w-0 flex-1 basis-full sm:basis-0"><Field label="Name" required maxLength={120} value={a.name} onChange={(e) => setArea(i, { name: e.target.value })} /></div>
                 <div className="w-28"><Field label="Minimum ECTS" required type="number" step="any" min="0" max="300" value={a.min_ects} onChange={(e) => setArea(i, { min_ects: e.target.value })} /></div>
                 <RemoveButton label={`Remove area ${i + 1}`} onClick={() => set({ areas: draft.areas.filter((_, j) => j !== i) })} />
               </div>
@@ -227,6 +285,25 @@ function RulesForm({ p, match }: { p: Detail; match: Match }) {
                 <Checkbox label="Core (see limit below)" checked={a.core} onChange={(core) => setArea(i, { core })} />
                 <Checkbox label="Conditions allowed" checked={a.conditions_allowed} onChange={(v) => setArea(i, { conditions_allowed: v })} />
                 <Checkbox label="Also takes surplus from areas above" checked={a.takes_surplus} onChange={(v) => setArea(i, { takes_surplus: v })} />
+              </div>
+              <div className="space-y-2">
+                <p className="text-xs text-text-muted">Required modules inside this area (optional)</p>
+                {a.modules.map((m, k) => {
+                  const setModule = (patch: Partial<typeof m>) => setArea(i, { modules: a.modules.map((x, j) => (j === k ? { ...x, ...patch } : x)) })
+                  return (
+                    <div key={k} className="space-y-2 rounded-lg bg-surface-muted p-2">
+                      <div className="flex flex-wrap items-end gap-2">
+                        <div className="min-w-0 flex-1 basis-full sm:basis-0"><Field label="Module" required maxLength={200} value={m.name} onChange={(e) => setModule({ name: e.target.value })} /></div>
+                        <div className="w-24"><Field label="ECTS" required type="number" step="any" min="0.5" max="60" value={m.ects} onChange={(e) => setModule({ ects: e.target.value })} /></div>
+                        <RemoveButton label="Remove module" onClick={() => setArea(i, { modules: a.modules.filter((_, j) => j !== k) })} />
+                      </div>
+                      <TextArea label="Its topics, one per line (end a word with * to accept endings)" required rows={Math.min(12, Math.max(3, m.keywords.split('\n').length + 1))} value={m.keywords} onChange={(e) => setModule({ keywords: e.target.value })} />
+                    </div>
+                  )
+                })}
+                <button type="button" className="inline-flex min-h-9 items-center gap-2 text-[13px] font-medium text-accent" onClick={() => setArea(i, { modules: [...a.modules, { name: '', ects: '', keywords: '' }] })}>
+                  <Plus aria-hidden className="size-4" /> Add a required module
+                </button>
               </div>
               {draft.uses_points && (
                 <div className="max-w-48"><Field label="Points for this area" type="number" step="any" min="0" value={a.points} onChange={(e) => setArea(i, { points: e.target.value })} /></div>
@@ -256,7 +333,18 @@ function RulesForm({ p, match }: { p: Detail; match: Match }) {
             </Select>
             <Field label="Lowest pass grade on your scale" type="number" step="any" min="0" placeholder="From the Admission tab" {...field('pass_grade')} />
           </div>
+          <div className={grid}>
+            <Field label="Module needs this % of its topics" type="number" min="1" max="100" {...field('module_threshold')} />
+            <Select label="Content taught twice" value={draft.overlap} onChange={(e) => set({ overlap: e.target.value as Draft['overlap'] })}>
+              <option value="show">Count in full, and warn</option>
+              <option value="discount">Count only once</option>
+            </Select>
+            <Field label="Grade from the best (ECTS)" type="number" step="any" min="1" max="360" placeholder="Your CGPA" {...field('grade_best_ects')} />
+            <Field label="ECTS needed on the transcript to apply" type="number" step="any" min="1" max="360" {...field('min_transcript_ects')} />
+          </div>
           <Checkbox label="A course may be split between areas" checked={draft.split_courses} onChange={(split_courses) => set({ split_courses })} />
+          <Checkbox label="Introductory courses count towards areas and modules" checked={draft.count_introductory} onChange={(count_introductory) => set({ count_introductory })} />
+          <Checkbox label="A module that falls short still counts the covered part" checked={draft.module_partial} onChange={(module_partial) => set({ module_partial })} />
         </div>
 
         <div className="space-y-3">

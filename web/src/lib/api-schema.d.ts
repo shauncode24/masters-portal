@@ -1679,6 +1679,23 @@ export interface components {
             ects: string;
             /** In Progress */
             in_progress: boolean;
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Semester */
+            semester?: number | null;
+            /** Grade */
+            grade?: string | null;
+            /** Credits */
+            credits?: string | null;
+            /** Weekly Hours */
+            weekly_hours?: string | null;
+            /**
+             * Keywords
+             * @default
+             */
+            keywords: string;
         };
         /** AreaOut */
         AreaOut: {
@@ -1707,6 +1724,13 @@ export interface components {
             missing: string;
             /** Courses */
             courses: components["schemas"]["AreaCourse"][];
+            /** Modules */
+            modules?: components["schemas"]["ModuleResult"][];
+            /**
+             * If Passed
+             * @default false
+             */
+            if_passed: boolean;
         };
         /** AreaRule */
         "AreaRule-Input": {
@@ -1733,6 +1757,8 @@ export interface components {
             takes_surplus: boolean;
             /** Points */
             points?: number | string | null;
+            /** Modules */
+            modules?: components["schemas"]["ModuleRule-Input"][];
         };
         /** AreaRule */
         "AreaRule-Output": {
@@ -1759,6 +1785,8 @@ export interface components {
             takes_surplus: boolean;
             /** Points */
             points?: string | null;
+            /** Modules */
+            modules?: components["schemas"]["ModuleRule-Output"][];
         };
         /** Attention */
         Attention: {
@@ -2090,6 +2118,16 @@ export interface components {
             suggested_from: string;
             /** Has Syllabus */
             has_syllabus: boolean;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "introductory" | "standard";
+            /** Repeat Percent */
+            repeat_percent: string | null;
+            repeats: components["schemas"]["Repeat"] | null;
+            /** Units */
+            units: components["schemas"]["CourseUnit-Output"][];
         };
         /**
          * CourseFactIn
@@ -2106,6 +2144,12 @@ export interface components {
             ects_override?: number | string | null;
             /** Topics */
             topics?: components["schemas"]["TopicShare-Input"][] | null;
+            /** Level */
+            level?: ("introductory" | "standard") | null;
+            /** Repeat Percent */
+            repeat_percent?: number | string | null;
+            /** Units */
+            units?: components["schemas"]["CourseUnit-Input"][] | null;
         };
         /** CourseIn */
         CourseIn: {
@@ -2170,6 +2214,24 @@ export interface components {
             status: "covered" | "to_confirm" | "missing";
             /** Section Ids */
             section_ids: string[];
+        };
+        /** CourseUnit */
+        "CourseUnit-Input": {
+            /** Title */
+            title: string;
+            /** Hours */
+            hours: number | string;
+            /** Topics */
+            topics?: string[];
+        };
+        /** CourseUnit */
+        "CourseUnit-Output": {
+            /** Title */
+            title: string;
+            /** Hours */
+            hours: string;
+            /** Topics */
+            topics?: string[];
         };
         /** CreditMatch */
         CreditMatch: {
@@ -2249,6 +2311,31 @@ export interface components {
              */
             grade_decimals: 1 | 2;
             points?: components["schemas"]["PointsRule-Input"] | null;
+            /**
+             * Module Threshold
+             * @default 50
+             */
+            module_threshold: number;
+            /**
+             * Module Partial
+             * @default false
+             */
+            module_partial: boolean;
+            /**
+             * Overlap
+             * @default show
+             * @enum {string}
+             */
+            overlap: "show" | "discount";
+            /**
+             * Count Introductory
+             * @default true
+             */
+            count_introductory: boolean;
+            /** Grade Best Ects */
+            grade_best_ects?: number | string | null;
+            /** Min Transcript Ects */
+            min_transcript_ects?: number | string | null;
             /** Source Url */
             source_url?: string | null;
             /** Checked On */
@@ -2292,6 +2379,31 @@ export interface components {
              */
             grade_decimals: 1 | 2;
             points?: components["schemas"]["PointsRule-Output"] | null;
+            /**
+             * Module Threshold
+             * @default 50
+             */
+            module_threshold: number;
+            /**
+             * Module Partial
+             * @default false
+             */
+            module_partial: boolean;
+            /**
+             * Overlap
+             * @default show
+             * @enum {string}
+             */
+            overlap: "show" | "discount";
+            /**
+             * Count Introductory
+             * @default true
+             */
+            count_introductory: boolean;
+            /** Grade Best Ects */
+            grade_best_ects?: string | null;
+            /** Min Transcript Ects */
+            min_transcript_ects?: string | null;
             /** Source Url */
             source_url?: string | null;
             /** Checked On */
@@ -3162,6 +3274,51 @@ export interface components {
             budget_currency?: ("INR" | "USD" | "EUR") | null;
             /** Onboarding Step */
             onboarding_step?: string | null;
+        };
+        /** ModuleResult */
+        ModuleResult: {
+            /** Name */
+            name: string;
+            /** Ects */
+            ects: string;
+            /** Coverage */
+            coverage: number;
+            /** Met */
+            met: boolean;
+            /** If Passed */
+            if_passed: boolean;
+            /** Missing */
+            missing: string;
+            /** Found */
+            found: string[];
+            /** Absent */
+            absent: string[];
+            /** Courses */
+            courses: string[];
+        };
+        /**
+         * ModuleRule
+         * @description A module the programme requires, matched topic by topic.
+         */
+        "ModuleRule-Input": {
+            /** Name */
+            name: string;
+            /** Ects */
+            ects: number | string;
+            /** Keywords */
+            keywords: string[];
+        };
+        /**
+         * ModuleRule
+         * @description A module the programme requires, matched topic by topic.
+         */
+        "ModuleRule-Output": {
+            /** Name */
+            name: string;
+            /** Ects */
+            ects: string;
+            /** Keywords */
+            keywords: string[];
         };
         /** MonthRow */
         MonthRow: {
@@ -4246,6 +4403,16 @@ export interface components {
              * Format: date-time
              */
             remind_at: string;
+        };
+        /**
+         * Repeat
+         * @description How much of a course another one already taught.
+         */
+        Repeat: {
+            /** Percent */
+            percent: string;
+            /** Of */
+            of: string | null;
         };
         /** RequirementIn */
         RequirementIn: {

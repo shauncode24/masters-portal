@@ -62,9 +62,10 @@ The free database keeps no backups of its own, so these matter.
 
 ## Decisions waiting for you
 
-- [ ] Credit matching: run `.\run` again (new migration and API), switch to Germany, open Profile > ECTS and topics, enter the credits needed to graduate, then check and confirm each course's topics
+- [ ] Credit matching: run `.\run` again (two new migrations, `20261225000000` and `20261226000000`, and the API), switch to Germany, open Profile > ECTS and topics, enter the credits needed to graduate, then check and confirm each course's topics
 - [ ] Credit matching: on a German programme's "Credit match" tab, type its areas and rules from its regulations, and tell Claude about any rule there is no field for
 - [x] German credit matching plan approved and built
+- [ ] Credit matching: note which suggested topics were wrong on your courses (this is the accuracy check), and fill level and repeated % where they differ
 - [ ] Credit matching: tell Claude the total credits required to graduate from your B.Tech, whether you take honours or a minor, and your current semester
 - [ ] Credit matching: add the year 2 to 4 syllabus files to `samples/`
 - [x] Credit matching: pick German programmes (TUM and TU Berlin; rules read, see section 3a of the plan)

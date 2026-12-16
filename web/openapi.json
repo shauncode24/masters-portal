@@ -6082,6 +6082,77 @@
           "in_progress": {
             "type": "boolean",
             "title": "In Progress"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "semester": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semester"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "credits": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credits"
+          },
+          "weekly_hours": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Hours"
+          },
+          "keywords": {
+            "type": "string",
+            "title": "Keywords",
+            "default": ""
           }
         },
         "type": "object",
@@ -6163,6 +6234,18 @@
             },
             "type": "array",
             "title": "Courses"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/ModuleResult"
+            },
+            "type": "array",
+            "title": "Modules"
+          },
+          "if_passed": {
+            "type": "boolean",
+            "title": "If Passed",
+            "default": false
           }
         },
         "type": "object",
@@ -6235,6 +6318,14 @@
               }
             ],
             "title": "Points"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/ModuleRule-Input"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Modules"
           }
         },
         "additionalProperties": false,
@@ -6290,6 +6381,14 @@
               }
             ],
             "title": "Points"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/ModuleRule-Output"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Modules"
           }
         },
         "additionalProperties": false,
@@ -7276,6 +7375,42 @@
           "has_syllabus": {
             "type": "boolean",
             "title": "Has Syllabus"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "introductory",
+              "standard"
+            ],
+            "title": "Level"
+          },
+          "repeat_percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Percent"
+          },
+          "repeats": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Repeat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/CourseUnit-Output"
+            },
+            "type": "array",
+            "title": "Units"
           }
         },
         "type": "object",
@@ -7293,7 +7428,11 @@
           "topics",
           "suggested",
           "suggested_from",
-          "has_syllabus"
+          "has_syllabus",
+          "level",
+          "repeat_percent",
+          "repeats",
+          "units"
         ],
         "title": "CourseCredit"
       },
@@ -7379,6 +7518,52 @@
               }
             ],
             "title": "Topics"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "introductory",
+                  "standard"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "repeat_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Percent"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CourseUnit-Input"
+                },
+                "type": "array",
+                "maxItems": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
           }
         },
         "additionalProperties": false,
@@ -7672,6 +7857,73 @@
           "section_ids"
         ],
         "title": "CourseRow"
+      },
+      "CourseUnit-Input": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Hours"
+          },
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Topics"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "hours"
+        ],
+        "title": "CourseUnit"
+      },
+      "CourseUnit-Output": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "hours": {
+            "type": "string",
+            "title": "Hours"
+          },
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Topics"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "hours"
+        ],
+        "title": "CourseUnit"
       },
       "CreditMatch": {
         "properties": {
@@ -7973,6 +8225,64 @@
               }
             ]
           },
+          "module_threshold": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Module Threshold",
+            "default": 50
+          },
+          "module_partial": {
+            "type": "boolean",
+            "title": "Module Partial",
+            "default": false
+          },
+          "overlap": {
+            "type": "string",
+            "enum": [
+              "show",
+              "discount"
+            ],
+            "title": "Overlap",
+            "default": "show"
+          },
+          "count_introductory": {
+            "type": "boolean",
+            "title": "Count Introductory",
+            "default": true
+          },
+          "grade_best_ects": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 360.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade Best Ects"
+          },
+          "min_transcript_ects": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 360.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Transcript Ects"
+          },
           "source_url": {
             "anyOf": [
               {
@@ -8143,6 +8453,54 @@
                 "type": "null"
               }
             ]
+          },
+          "module_threshold": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Module Threshold",
+            "default": 50
+          },
+          "module_partial": {
+            "type": "boolean",
+            "title": "Module Partial",
+            "default": false
+          },
+          "overlap": {
+            "type": "string",
+            "enum": [
+              "show",
+              "discount"
+            ],
+            "title": "Overlap",
+            "default": "show"
+          },
+          "count_introductory": {
+            "type": "boolean",
+            "title": "Count Introductory",
+            "default": true
+          },
+          "grade_best_ects": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade Best Ects"
+          },
+          "min_transcript_ects": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Transcript Ects"
           },
           "source_url": {
             "anyOf": [
@@ -11278,6 +11636,141 @@
         "additionalProperties": false,
         "type": "object",
         "title": "MeUpdate"
+      },
+      "ModuleResult": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ects": {
+            "type": "string",
+            "title": "Ects"
+          },
+          "coverage": {
+            "type": "integer",
+            "title": "Coverage"
+          },
+          "met": {
+            "type": "boolean",
+            "title": "Met"
+          },
+          "if_passed": {
+            "type": "boolean",
+            "title": "If Passed"
+          },
+          "missing": {
+            "type": "string",
+            "title": "Missing"
+          },
+          "found": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Found"
+          },
+          "absent": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Absent"
+          },
+          "courses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Courses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "ects",
+          "coverage",
+          "met",
+          "if_passed",
+          "missing",
+          "found",
+          "absent",
+          "courses"
+        ],
+        "title": "ModuleResult"
+      },
+      "ModuleRule-Input": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "ects": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 60.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Ects"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Keywords"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "ects",
+          "keywords"
+        ],
+        "title": "ModuleRule",
+        "description": "A module the programme requires, matched topic by topic."
+      },
+      "ModuleRule-Output": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "ects": {
+            "type": "string",
+            "title": "Ects"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Keywords"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "ects",
+          "keywords"
+        ],
+        "title": "ModuleRule",
+        "description": "A module the programme requires, matched topic by topic."
       },
       "MonthRow": {
         "properties": {
@@ -15421,6 +15914,32 @@
           "remind_at"
         ],
         "title": "Reminder"
+      },
+      "Repeat": {
+        "properties": {
+          "percent": {
+            "type": "string",
+            "title": "Percent"
+          },
+          "of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Of"
+          }
+        },
+        "type": "object",
+        "required": [
+          "percent",
+          "of"
+        ],
+        "title": "Repeat",
+        "description": "How much of a course another one already taught."
       },
       "RequirementIn": {
         "properties": {

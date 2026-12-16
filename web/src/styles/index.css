@@ -77,3 +77,31 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* A sheet that exists only on paper. While it is on the page, printing shows nothing else. */
+.print-sheet {
+  display: none;
+}
+@media print {
+  body:has(.print-sheet) > *:not(.print-sheet) {
+    display: none;
+  }
+  .print-sheet {
+    display: block;
+    font-size: 9px;
+  }
+  .print-sheet h1 {
+    font-size: 14px;
+  }
+  .print-sheet table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .print-sheet th,
+  .print-sheet td {
+    border: 1px solid;
+    padding: 3px;
+    text-align: left;
+    vertical-align: top;
+  }
+}

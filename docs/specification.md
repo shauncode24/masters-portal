@@ -133,7 +133,12 @@ German mode only. An estimate, never an admission decision.
 - **Rules are typed by the user on each programme** (Credit match tab): subject areas with minimum ECTS and accepted topics, core and surplus flags, degree ECTS, conversion method, whether courses may be split, conditional admission and its limit, a core shortfall limit, grade rounding, an optional points system, and the source with the date checked. Nothing is specific to a university. Rules can be copied from another programme.
 - **The user's side is entered once** (Profile, ECTS and topics): conversion method and graduation credits; per course its kind, status, weekly hours or official ECTS, and confirmed topics with their shares.
 - Topics are suggested by fixed rules from syllabus unit hours or the course name. **Only confirmed topics count.** No AI.
-- Results: completed and running ECTS per area, shortfalls with no compensation between areas, the courses behind each figure, an outcome, points where the programme uses them, and a spreadsheet download. A points figure is shown only where the user entered a points system.
+- A programme may name required modules inside an area (ECTS and topic words). A module is met only if the courses cover at least the set share of its topics (50% by default) and carry enough ECTS.
+- A course can be marked introductory or standard, and a programme can exclude introductory ones. Content taught twice is flagged; a programme rule can discount it, and you can correct the percentage.
+- Syllabus units can be edited per course; their hours set the topic shares.
+- Programme rules may also set the grade from the best N ECTS and the ECTS needed on the transcript to apply.
+- The older subject-area eligibility requirement uses confirmed topics once you have them.
+- Results: completed and running ECTS per area, shortfalls with no compensation between areas, the courses behind each figure, an outcome, points where the programme uses them, and a course-to-area form as a spreadsheet or print/PDF. A points figure is shown only where the user entered a points system.
 
 ## 9. Calendar and tasks
 

@@ -42,6 +42,10 @@ class AreaFact:
     courses: list[str] = field(default_factory=list)
     credits: Decimal = Decimal(0)
     credits_missing: int = 0
+    # From the topics the user confirmed, which unlike keywords can decide a requirement.
+    confirmed: list[str] = field(default_factory=list)
+    confirmed_credits: Decimal = Decimal(0)
+    unconfirmed: int = 0
 
 
 @dataclass
@@ -245,7 +249,7 @@ def _test_details(
 
 
 def _subject_area(requirement: dict, facts: Facts) -> tuple[str, str]:
-    """Always "verify": the areas come from keywords, so they are shown as evidence to check."""
+    """Decided only by topics the user confirmed. Keywords alone are shown as evidence to check."""
     key = requirement["subject_area"]
     label = LABELS.get(key or "")
     if label is None:
@@ -253,9 +257,18 @@ def _subject_area(requirement: dict, facts: Facts) -> tuple[str, str]:
     if not facts.has_courses:
         return "verify", "No subjects are in your profile yet."
     found = facts.areas.get(key)
+    minimum: Decimal | None = requirement["min_value"]
+    if found is not None and found.confirmed:
+        seen = f"From your confirmed topics: {'; '.join(found.confirmed)}."
+        if minimum is None:
+            return "met", seen
+        total = f"That is {found.confirmed_credits:g} credits; {minimum:g} asked."
+        if found.confirmed_credits >= minimum:
+            return "met", f"{seen} {total}"
+        if not found.unconfirmed:
+            return "not_met", f"{seen} {total}"
     if found is None:
         return "verify", f"No subject in your profile mentions {label.lower()}. Check by hand."
-    minimum: Decimal | None = requirement["min_value"]
     seen = f"Suggested by keywords: {'; '.join(found.courses)}."
     if minimum is None:
         return "verify", f"{seen} Confirm it covers what is asked."

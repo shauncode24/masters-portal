@@ -1,7 +1,8 @@
 """Reads what the credit matching needs, stores what the user enters and runs the rules."""
 
+import re
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 from uuid import UUID
 
 from psycopg.types.json import Jsonb
@@ -9,12 +10,16 @@ from psycopg.types.json import Jsonb
 from .. import countries
 from ..db import Conn
 from ..errors import api_error
+from ..pipeline import areas as area_rules
+from ..pipeline import overlap as overlap_rules
 from ..pipeline import topics as topic_rules
+from ..pipeline import units as unit_rules
 from ..schemas_credits import (
-    CourseCredit, CourseFactIn, CreditMatch, CreditOverview, CreditRules, CreditSettings, TopicChoice, TopicShare,
+    CourseCredit, CourseFactIn, CourseUnit, CreditMatch, CreditOverview, CreditRules, CreditSettings, Repeat,
+    TopicChoice, TopicShare,
 )
 from . import curricular, syllabus
-from .eligibility import Facts
+from .eligibility import AreaFact, Facts
 
 _SETTINGS = tuple(CreditSettings.model_fields)
 _CHOICES = [TopicChoice(key=key, label=label) for key, label, _ in topic_rules.TOPICS]
@@ -45,12 +50,66 @@ def save_course(conn: Conn, user_id: UUID, course_id: UUID, data: CourseFactIn) 
     ).fetchone():
         raise api_error(404, "course_not_found", "That subject no longer exists.")
     values = {f: getattr(data, f) for f in data.model_fields_set}
+    if values.get("units") is not None:
+        if any(t not in topic_rules.LABELS for u in data.units for t in u.topics):
+            raise api_error(422, "bad_topic", "Choose one of the listed topics.")
+        values["units"] = Jsonb([u.model_dump(mode="json") for u in data.units])
+        if "topics" not in values:
+            data = data.model_copy(update={"topics": _from_units(data.units)})
+            values["topics"] = data.topics
     if values.get("topics") is not None:
         if any(t.topic not in topic_rules.LABELS for t in data.topics):
             raise api_error(422, "bad_topic", "Choose one of the listed topics.")
         values["topics"] = Jsonb([{"topic": t.topic, "share": str(t.share)} for t in data.topics])
     if values:
         _upsert(conn, "course_fact", "course_id", {"course_id": course_id, "user_id": user_id}, values)
+
+
+def _from_units(units: list[CourseUnit]) -> list[TopicShare]:
+    """Each topic's share of the hours. A unit with two topics gives each half."""
+    total = sum((u.hours for u in units), Decimal(0))
+    weights: dict[str, Decimal] = {}
+    for unit in units:
+        for key in unit.topics:
+            weights[key] = weights.get(key, Decimal(0)) + unit.hours / len(unit.topics)
+    shares = ((k, (v / total).quantize(Decimal("0.0001"), rounding=ROUND_DOWN)) for k, v in weights.items())
+    return [TopicShare(topic=k, share=v) for k, v in shares if v > 0]
+
+
+# "Teaching Scheme (Hrs./Week) 03 -- 01 04": the last figure is the total.
+_WEEKLY = re.compile(r"Hrs\.?\s*/\s*Week\)?\s*(?:(?:\d{1,2}|--|-)\s+){2,3}(\d{1,2})\b", re.I)
+
+
+def _weekly_hours(body: str) -> Decimal | None:
+    found = _WEEKLY.search(body)
+    return Decimal(int(found[1])) if found and 0 < int(found[1]) <= 40 else None
+
+
+def _repeats(rows: list[dict]) -> None:
+    """Fill in how much of each course an earlier one already taught. Labs pair with theory, so they are left out."""
+    seen: list[tuple[str, str | None, list]] = []
+    for row in rows:
+        found = overlap_rules.lines(row["body"]) if row["kind"] in ("theory", "project") else []
+        row["repeats"] = None
+        if found:
+            same: set[int] = set()
+            best, best_count = None, 0
+            for label, code, earlier in seen:
+                if code and code == row["code"]:
+                    continue
+                hits = overlap_rules.repeated(found, earlier)
+                same |= hits
+                if len(hits) > best_count:
+                    best, best_count = label, len(hits)
+            percent = (Decimal(len(same)) * 100 / len(found)).quantize(Decimal(1))
+            if percent >= curricular.MIN_REPEAT:
+                row["repeats"] = Repeat(percent=percent, of=best)
+            seen.append((" ".join(x for x in (row["code"], row["name"]) if x), row["code"], found))
+        if row["repeat_percent"] is not None:
+            row["repeats"] = (
+                Repeat(percent=row["repeat_percent"], of=row["repeats"].of if row["repeats"] else None)
+                if row["repeat_percent"] > 0 else None
+            )
 
 
 def confirm_suggested(conn: Conn, user_id: UUID) -> None:
@@ -63,7 +122,7 @@ def confirm_suggested(conn: Conn, user_id: UUID) -> None:
 def _courses(conn: Conn, user_id: UUID) -> list[dict]:
     rows = conn.execute(
         "select c.id, s.number as semester, c.code, c.name, c.credits, c.grade, c.marks, c.grade_points, "
-        "f.kind, f.status, f.weekly_hours, f.ects_override, f.topics "
+        "f.kind, f.status, f.weekly_hours, f.ects_override, f.topics, f.level, f.repeat_percent, f.units "
         "from app.academic_course c join app.semester s on s.id = c.semester_id and s.user_id = c.user_id "
         "left join app.course_fact f on f.course_id = c.id and f.user_id = c.user_id "
         "where c.user_id = %s order by s.number, c.position",
@@ -74,16 +133,29 @@ def _courses(conn: Conn, user_id: UUID) -> list[dict]:
     for r in rows:
         body = texts.get(str(r["id"]), "")
         found, basis = topic_rules.suggest(r["name"], body)
+        if r["units"] is not None:
+            units = [CourseUnit(**u) for u in r["units"]]
+        else:
+            units = [
+                CourseUnit(title=u.text.split("\n", 1)[0][:2000], hours=Decimal(u.hours),
+                           topics=topic_rules.unit_topics(u.text))
+                for u in unit_rules.read(body)
+            ]
         out.append({
+            "body": body, "grade": r["grade"], "grade_points": r["grade_points"],
+            "level": r["level"] or curricular.level_of(r["name"]), "repeat_percent": r["repeat_percent"],
+            "units": units,
             "course_id": r["id"], "semester": r["semester"], "code": r["code"], "name": r["name"],
             "credits": r["credits"],
             "kind": r["kind"] or curricular.kind_of(r["name"]),
             "status": r["status"] or curricular.status_of(r["grade"], r["marks"], r["grade_points"]),
-            "weekly_hours": r["weekly_hours"], "ects_override": r["ects_override"],
+            "weekly_hours": r["weekly_hours"] if r["weekly_hours"] is not None else _weekly_hours(body),
+            "ects_override": r["ects_override"],
             "topics": None if r["topics"] is None else [TopicShare(**t) for t in r["topics"]],
             "suggested": [TopicShare(topic=k, share=v) for k, v in found],
             "suggested_from": basis, "has_syllabus": bool(body),
         })
+    _repeats(out)
     return out
 
 
@@ -94,6 +166,10 @@ def _engine_course(c: dict) -> curricular.Course:
         credits=c["credits"], kind=c["kind"], status=c["status"], weekly_hours=c["weekly_hours"],
         ects_override=c["ects_override"],
         topics=None if c["topics"] is None else [(t.topic, t.share) for t in c["topics"]],
+        code=c["code"], name=c["name"], semester=c["semester"], grade=c["grade"], grade_points=c["grade_points"],
+        text="\n".join([c["name"] or "", c["body"], *(u.title for u in c["units"])]),
+        keywords="; ".join([u.title for u in c["units"]][:10] or [topic_rules.LABELS[t.topic] for t in c["topics"] or []]),
+        level=c["level"],
     )
 
 
@@ -106,7 +182,8 @@ def overview(conn: Conn, user_id: UUID) -> CreditOverview:
     for row, course in zip(rows, courses):
         ects = curricular.ects_of(course, courses, s, s.method, s.target_ects, s.hours_per_ects)
         totals[course.status] += ects or 0
-        out.append(CourseCredit(**row, ects=None if ects is None else curricular.round2(ects)))
+        shown = {k: v for k, v in row.items() if k in CourseCredit.model_fields}
+        out.append(CourseCredit(**shown, ects=None if ects is None else curricular.round2(ects)))
     notes = []
     if note := curricular.missing_setting(s, s.method):
         notes.append(note)
@@ -116,6 +193,46 @@ def overview(conn: Conn, user_id: UUID) -> CreditOverview:
         settings=s, topics=_CHOICES, courses=out, completed_ects=curricular.round2(totals["completed"]),
         in_progress_ects=curricular.round2(totals["in_progress"]), notes=notes,
     )
+
+
+# The older programme requirement names a broad area; these are its topics.
+_AREA_TOPICS = {
+    "mathematics": ("linear_algebra", "calculus", "discrete_mathematics", "numerical_methods"),
+    "probability_statistics": ("probability_statistics",),
+    "programming": ("programming", "functional_programming"),
+    "data_structures_algorithms": ("algorithms_data_structures",),
+    "databases": ("databases",),
+    "operating_systems": ("operating_systems",),
+    "networks": ("computer_networks",),
+    "architecture": ("computer_architecture", "digital_logic"),
+    "software_engineering": ("software_engineering",),
+    "machine_learning": ("machine_learning",),
+    "signals_electronics": ("electronics_signals",),
+    "physics": ("physics",),
+}
+
+
+def with_confirmed(conn: Conn, user_id: UUID, areas: dict[str, AreaFact]) -> dict[str, AreaFact]:
+    """Add to each broad area the home credits of the topics the user confirmed."""
+    rows = conn.execute(
+        "select c.code, c.name, c.credits, f.topics from app.academic_course c "
+        "left join app.course_fact f on f.course_id = c.id and f.user_id = c.user_id where c.user_id = %s",
+        [user_id],
+    ).fetchall()
+    if not any(r["topics"] is not None for r in rows):
+        return areas
+    open_courses = sum(r["topics"] is None for r in rows)
+    for key, wanted in _AREA_TOPICS.items():
+        for r in rows:
+            share = sum((Decimal(t["share"]) for t in r["topics"] or [] if t["topic"] in wanted), Decimal(0))
+            if not share or r["credits"] is None:
+                continue
+            area = areas.setdefault(key, AreaFact(area_rules.LABELS[key]))
+            area.confirmed.append(" ".join(x for x in (r["code"], r["name"]) if x) or "a subject")
+            area.confirmed_credits += (r["credits"] * share).quantize(Decimal("0.01"))
+        if key in areas:
+            areas[key].unconfirmed = open_courses
+    return areas
 
 
 def _programme(conn: Conn, user_id: UUID, programme_id: UUID, active: str) -> dict:
@@ -153,20 +270,35 @@ def match(conn: Conn, user_id: UUID, programme_id: UUID, facts: Facts, today: da
     target = rules.degree_ects or s.target_ects
     hours = rules.hours_per_ects or s.hours_per_ects
 
-    courses = [_engine_course(c) for c in _courses(conn, user_id)]
-    counted, unreviewed = [], []
-    for course in courses:
-        if course.status == "failed" or course.kind in curricular.OUTSIDE_AREAS:
-            continue
+    rows = _courses(conn, user_id)
+    courses = [_engine_course(c) for c in rows]
+    counted, unreviewed, graded = [], [], []
+    transcript = Decimal(0)
+    discounted = []
+    for row, course in zip(rows, courses):
         ects = curricular.ects_of(course, courses, s, method, target, hours)
+        if ects is not None:
+            graded.append((course, ects))
+            if course.status == "completed":
+                transcript += ects
+        if not curricular.counts_for_areas(course, rules):
+            continue
         if ects is None or course.topics is None:
             unreviewed.append(course.label)
-        if ects is not None:
-            counted.append((course, ects))
+        if ects is None:
+            continue
+        repeat = row["repeats"]
+        if repeat and rules.overlap == "discount":
+            ects = ects * (100 - repeat.percent) / 100
+            discounted.append(f"{course.label} ({repeat.percent:.0f}%)")
+        counted.append((course, ects))
 
-    areas = curricular.area_results(rules, curricular.allocate(rules, counted))
+    areas = curricular.area_results(rules, curricular.allocate(rules, counted), counted)
     passing = rules.pass_grade if rules.pass_grade is not None else programme["pass_grade"]
-    grade = curricular.german_grade(facts.cgpa, facts.cgpa_top, passing, rules.grade_decimals)
+    average = facts.cgpa
+    if rules.grade_best_ects:
+        average = curricular.best_average(graded, rules.grade_best_ects)
+    grade = curricular.german_grade(average, facts.cgpa_top, passing, rules.grade_decimals)
     outcome, message = curricular.decide(rules, areas, target, len(unreviewed))
     if not courses and rules.areas:
         outcome, message = "cannot_tell", "No courses are in your profile yet."
@@ -174,6 +306,15 @@ def match(conn: Conn, user_id: UUID, programme_id: UUID, facts: Facts, today: da
     notes = []
     if note := curricular.missing_setting(s, method):
         notes.append(note)
+    if discounted:
+        notes.append("Reduced for repeated content: " + ", ".join(discounted) + ".")
+    elif rules.areas and (repeats := [c["name"] for c in rows if c["repeats"]]):
+        notes.append("Content repeats in " + ", ".join(filter(None, repeats)) + "; this programme's rules count it in full.")
+    if rules.min_transcript_ects and transcript < rules.min_transcript_ects:
+        notes.append(
+            f"You have {curricular.round2(transcript)} completed ECTS; {rules.min_transcript_ects:f} "
+            "must be on your transcript to apply."
+        )
     if grade is None:
         notes.append("The German grade needs your CGPA, your grading scale and the lowest passing grade.")
     if rules.areas and (note := curricular.stale(rules.checked_on, today)):

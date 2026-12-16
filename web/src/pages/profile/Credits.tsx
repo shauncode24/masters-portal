@@ -23,7 +23,7 @@ const orNull = (v: string) => (v.trim() === '' ? null : v.trim())
 function Settings({ data }: { data: Overview }) {
   const s = data.settings
   const [draft, setDraft] = useState({
-    total_credits: blank(s.total_credits), target_ects: blank(s.target_ects), method: s.method as string,
+    total_credits: s.total_credits == null ? '' : String(Number(s.total_credits)), target_ects: blank(s.target_ects), method: s.method as string,
     weeks: blank(s.weeks), multiplier: blank(s.multiplier), hours_per_ects: blank(s.hours_per_ects),
     honours: s.honours as string, total_courses: blank(s.total_courses),
   })
@@ -111,15 +111,65 @@ function TopicEditor({ course, data, done }: { course: Course; data: Overview; d
   )
 }
 
+function UnitEditor({ course, data, done }: { course: Course; data: Overview; done: () => void }) {
+  const [rows, setRows] = useState(() => course.units.map((u) => ({ title: u.title, hours: String(Number(u.hours)), topics: u.topics ?? [] })))
+  const save = useCreditChange(() =>
+    call(api.PATCH('/api/credits/courses/{course_id}', {
+      params: { path: { course_id: course.course_id } },
+      body: asInput({ units: rows }),
+    })),
+  )
+  const change = (i: number, patch: Partial<(typeof rows)[number]>) => setRows((all) => all.map((r, j) => (j === i ? { ...r, ...patch } : r)))
+  const label = (key: string) => data.topics.find((t) => t.key === key)?.label ?? key
+  return (
+    <form className="w-full space-y-3 rounded-xl border border-border-strong bg-background p-3" onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(undefined, { onSuccess: done }) }}>
+      <p className="text-xs text-text-muted">Each topic gets its units' share of the hours.</p>
+      {rows.map((row, i) => (
+        <div key={i} className="space-y-1">
+          <div className="flex items-end gap-2">
+            <div className="min-w-0 flex-1"><Field label={`Unit ${i + 1}`} required maxLength={2000} value={row.title} onChange={(e) => change(i, { title: e.target.value })} /></div>
+            <div className="w-20"><Field label="Hours" required type="number" step="any" min="0.5" max="200" value={row.hours} onChange={(e) => change(i, { hours: e.target.value })} /></div>
+            <RemoveButton label={`Remove unit ${i + 1}`} onClick={() => setRows((all) => all.filter((_, j) => j !== i))} />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {row.topics.map((t) => (
+              <button key={t} type="button" title="Remove this topic" onClick={() => change(i, { topics: row.topics.filter((x) => x !== t) })}>
+                <Pill tone="accent">{label(t)} ×</Pill>
+              </button>
+            ))}
+            <select
+              aria-label={`Add a topic to unit ${i + 1}`}
+              value=""
+              onChange={(e) => e.target.value && change(i, { topics: [...row.topics, e.target.value] })}
+              className="min-h-8 rounded-lg border border-border-strong bg-surface px-2 text-xs"
+            >
+              <option value="">Add topic…</option>
+              {data.topics.filter((t) => !row.topics.includes(t.key)).map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+            </select>
+          </div>
+        </div>
+      ))}
+      <button type="button" className="inline-flex min-h-10 items-center gap-2 text-[13px] font-medium text-accent" onClick={() => setRows((all) => [...all, { title: '', hours: '', topics: [] }])}>
+        <Plus aria-hidden className="size-4" /> Add a unit
+      </button>
+      {save.error && <Notice tone="danger">{save.error.message}</Notice>}
+      <div className="flex gap-2">
+        <Button type="submit" busy={save.isPending} disabled={rows.length === 0}>Confirm units</Button>
+        <Button variant="secondary" onClick={done}>Cancel</Button>
+      </div>
+    </form>
+  )
+}
+
 function CourseRow({ course, data }: { course: Course; data: Overview }) {
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState<'topics' | 'units' | null>(null)
   const save = useCreditChange((body: Record<string, unknown>) =>
     call(api.PATCH('/api/credits/courses/{course_id}', { params: { path: { course_id: course.course_id } }, body: asInput(body) })),
   )
   const label = (key: string) => data.topics.find((t) => t.key === key)?.label ?? key
   const shown = course.topics ?? course.suggested
   const name = [course.code, course.name].filter(Boolean).join(' · ') || 'Unnamed subject'
-  const number = (key: 'weekly_hours' | 'ects_override', title: string) => (
+  const number = (key: 'weekly_hours' | 'ects_override' | 'repeat_percent', title: string) => (
     <input
       key={`${key}-${course[key]}`}
       aria-label={`${title} of ${name}`}
@@ -127,7 +177,7 @@ function CourseRow({ course, data }: { course: Course; data: Overview }) {
       type="number"
       step="any"
       min="0"
-      max="60"
+      max={key === 'repeat_percent' ? '100' : '60'}
       defaultValue={blank(course[key])}
       onBlur={(e) => e.target.value !== blank(course[key]) && save.mutate({ [key]: orNull(e.target.value) })}
       className="min-h-9 w-28 rounded-lg border border-border-strong bg-surface px-2 text-[13px]"
@@ -155,12 +205,29 @@ function CourseRow({ course, data }: { course: Course; data: Overview }) {
         </div>
         {select('kind', KINDS)}
         {select('status', STATUSES)}
+        <select
+          aria-label={`Level of ${name}`}
+          value={course.level}
+          onChange={(e) => save.mutate({ level: e.target.value })}
+          className="min-h-9 rounded-lg border border-border-strong bg-surface px-2 text-[13px]"
+        >
+          <option value="standard">Standard level</option>
+          <option value="introductory">Introductory</option>
+        </select>
         {data.settings.method === 'contact_hours' && number('weekly_hours', 'Hours/week')}
         {number('ects_override', 'Official ECTS')}
+        {number('repeat_percent', 'Repeated %')}
         <span className="w-20 text-right text-sm font-semibold tabular-nums">{course.ects === null ? '—' : `${Number(course.ects)} ECTS`}</span>
       </div>
-      {editing ? (
-        <TopicEditor course={course} data={data} done={() => setEditing(false)} />
+      {course.repeats && (
+        <p className="text-xs text-warning">
+          {Number(course.repeats.percent)}% of this repeats {course.repeats.of ?? 'another course'}.
+        </p>
+      )}
+      {editing === 'topics' ? (
+        <TopicEditor course={course} data={data} done={() => setEditing(null)} />
+      ) : editing === 'units' ? (
+        <UnitEditor course={course} data={data} done={() => setEditing(null)} />
       ) : (
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {shown.length ? (
@@ -176,7 +243,10 @@ function CourseRow({ course, data }: { course: Course; data: Overview }) {
               <button type="button" className="min-h-8 font-medium text-accent" onClick={() => save.mutate({ topics: course.suggested })}>Confirm</button>
             </>
           )}
-          <button type="button" className="min-h-8 font-medium text-accent" onClick={() => setEditing(true)}>Edit topics</button>
+          <button type="button" className="min-h-8 font-medium text-accent" onClick={() => setEditing('topics')}>Edit topics</button>
+          <button type="button" className="min-h-8 font-medium text-accent" onClick={() => setEditing('units')}>
+            {course.units.length ? `Units (${course.units.length})` : 'Add units'}
+          </button>
         </div>
       )}
       {save.error && <Notice tone="danger">{save.error.message}</Notice>}

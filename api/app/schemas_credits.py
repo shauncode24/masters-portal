@@ -12,6 +12,7 @@ from .schemas import Strict
 Method = Literal["proportional", "contact_hours", "course_count"]
 Kind = Literal["theory", "lab", "project", "thesis", "non_academic"]
 CourseStatus = Literal["completed", "in_progress", "failed"]
+Level = Literal["introductory", "standard"]
 
 
 class CreditSettings(Strict):
@@ -30,6 +31,19 @@ class TopicShare(Strict):
     share: Decimal = Field(gt=0, le=1)
 
 
+class CourseUnit(Strict):
+    title: str = Field(min_length=1, max_length=2000)
+    hours: Decimal = Field(gt=0, le=200)
+    topics: list[str] = Field(default_factory=list, max_length=10)
+
+
+class Repeat(BaseModel):
+    """How much of a course another one already taught."""
+
+    percent: Decimal
+    of: str | None
+
+
 class CourseFactIn(Strict):
     """Only the fields sent are changed. A null goes back to what the app works out."""
 
@@ -38,6 +52,10 @@ class CourseFactIn(Strict):
     weekly_hours: Decimal | None = Field(default=None, ge=0, le=60)
     ects_override: Decimal | None = Field(default=None, ge=0, le=60)
     topics: list[TopicShare] | None = Field(default=None, max_length=30)
+    level: Level | None = None
+    repeat_percent: Decimal | None = Field(default=None, ge=0, le=100)
+    # Sending units works out the topic shares from their hours.
+    units: list[CourseUnit] | None = Field(default=None, max_length=30)
 
     @model_validator(mode="after")
     def shares_fit(self):
@@ -70,6 +88,11 @@ class CourseCredit(BaseModel):
     suggested: list[TopicShare]
     suggested_from: str
     has_syllabus: bool
+    level: Level
+    # What the user set, and what counts: theirs, or else what the syllabi show.
+    repeat_percent: Decimal | None
+    repeats: Repeat | None
+    units: list[CourseUnit]
 
 
 class CreditOverview(BaseModel):
@@ -79,6 +102,14 @@ class CreditOverview(BaseModel):
     completed_ects: Decimal
     in_progress_ects: Decimal
     notes: list[str]
+
+
+class ModuleRule(Strict):
+    """A module the programme requires, matched topic by topic."""
+
+    name: str = Field(min_length=1, max_length=200)
+    ects: Decimal = Field(gt=0, le=60)
+    keywords: list[str] = Field(min_length=1, max_length=60)
 
 
 class AreaRule(Strict):
@@ -91,6 +122,7 @@ class AreaRule(Strict):
     # Also counts what earlier areas do not need.
     takes_surplus: bool = False
     points: Decimal | None = Field(default=None, ge=0, le=200)
+    modules: list[ModuleRule] = Field(default_factory=list, max_length=40)
 
 
 class PointsRule(Strict):
@@ -121,6 +153,15 @@ class CreditRules(Strict):
     pass_grade: Decimal | None = Field(default=None, ge=0, le=100)
     grade_decimals: Literal[1, 2] = 2
     points: PointsRule | None = None
+    # Share of a module's topics, and of its ECTS, that must be covered.
+    module_threshold: int = Field(default=50, ge=1, le=100)
+    # A module that falls short still counts the part that is covered.
+    module_partial: bool = False
+    overlap: Literal["show", "discount"] = "show"
+    count_introductory: bool = True
+    # The grade is worked out from the best courses adding up to this many ECTS.
+    grade_best_ects: Decimal | None = Field(default=None, gt=0, le=360)
+    min_transcript_ects: Decimal | None = Field(default=None, gt=0, le=360)
     source_url: str | None = Field(default=None, max_length=1000)
     checked_on: date | None = None
     notes: str | None = Field(default=None, max_length=4000)
@@ -130,6 +171,27 @@ class AreaCourse(BaseModel):
     label: str
     ects: Decimal
     in_progress: bool
+    # For the course-to-area form.
+    code: str | None = None
+    name: str | None = None
+    semester: int | None = None
+    grade: str | None = None
+    credits: Decimal | None = None
+    weekly_hours: Decimal | None = None
+    keywords: str = ""
+
+
+class ModuleResult(BaseModel):
+    name: str
+    ects: Decimal
+    coverage: int
+    met: bool
+    # Met only because of courses still running.
+    if_passed: bool
+    missing: Decimal
+    found: list[str]
+    absent: list[str]
+    courses: list[str]
 
 
 class AreaResult(BaseModel):
@@ -139,6 +201,9 @@ class AreaResult(BaseModel):
     in_progress: Decimal
     missing: Decimal
     courses: list[AreaCourse]
+    modules: list[ModuleResult] = Field(default_factory=list)
+    # Enough only if the courses still running are passed.
+    if_passed: bool = False
 
 
 class PointsResult(BaseModel):

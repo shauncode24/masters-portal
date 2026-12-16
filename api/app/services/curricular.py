@@ -7,8 +7,9 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_CEILING, ROUND_DOWN, ROUND_FLOOR, ROUND_HALF_UP, Decimal
 
+from ..pipeline.areas import _pattern
 from ..schemas_credits import (
-    AreaCourse, AreaResult, CreditRules, CreditSettings, PointsResult, PointsRule,
+    AreaCourse, AreaResult, CreditRules, CreditSettings, ModuleResult, PointsResult, PointsRule,
 )
 
 ZERO = Decimal(0)
@@ -34,6 +35,32 @@ class Course:
     weekly_hours: Decimal | None = None
     ects_override: Decimal | None = None
     topics: list[tuple[str, Decimal]] | None = None
+    code: str | None = None
+    name: str | None = None
+    semester: int | None = None
+    grade: str | None = None
+    grade_points: Decimal | None = None
+    # Name, syllabus and unit titles: what module topics are looked for in.
+    text: str = ""
+    keywords: str = ""
+    level: str = "standard"
+
+
+_INTRO = ("introduction to", "introductory", "elements of", "basic ", "basics of")
+# A difference this small or larger in repeated content is worth acting on.
+MIN_REPEAT = Decimal(20)
+
+
+def level_of(name: str | None) -> str:
+    text = (name or "").lower()
+    return "introductory" if any(w in text for w in _INTRO) else "standard"
+
+
+def counts_for_areas(course: Course, rules: CreditRules) -> bool:
+    return (
+        course.kind not in OUTSIDE_AREAS and course.status != "failed"
+        and (rules.count_introductory or course.level != "introductory")
+    )
 
 
 def kind_of(name: str | None) -> str:
@@ -93,32 +120,32 @@ def missing_setting(s: CreditSettings, method: str) -> str | None:
 class _Area:
     completed: Decimal = ZERO
     in_progress: Decimal = ZERO
-    courses: list[tuple[str, Decimal, bool]] = field(default_factory=list)
+    courses: list[tuple[Course, Decimal, bool]] = field(default_factory=list)
 
     @property
     def total(self) -> Decimal:
         return self.completed + self.in_progress
 
-    def add(self, label: str, ects: Decimal, in_progress: bool) -> None:
+    def add(self, course: Course, ects: Decimal, in_progress: bool) -> None:
         if in_progress:
             self.in_progress += ects
         else:
             self.completed += ects
-        self.courses.append((label, ects, in_progress))
+        self.courses.append((course, ects, in_progress))
 
 
-def _split(rules: CreditRules, areas: list[_Area], matches: list[int], label: str, ects: Decimal, later: bool):
+def _split(rules: CreditRules, areas: list[_Area], matches: list[int], course: Course, ects: Decimal, later: bool):
     """Fill the first area up to its minimum; what it does not need may move to one that takes surplus."""
     first, rest = matches[0], [i for i in matches[1:] if rules.areas[i].takes_surplus]
     for index in [first, *rest]:
         room = max(ZERO, rules.areas[index].min_ects - areas[index].total)
         used = min(room, ects) if rest else ects
         if used > 0:
-            areas[index].add(label, used, later)
+            areas[index].add(course, used, later)
             ects -= used
         if ects <= 0:
             return
-    areas[rest[-1] if rest else first].add(label, ects, later)
+    areas[rest[-1] if rest else first].add(course, ects, later)
 
 
 def allocate(rules: CreditRules, courses: list[tuple[Course, Decimal]]) -> list[_Area]:
@@ -126,7 +153,7 @@ def allocate(rules: CreditRules, courses: list[tuple[Course, Decimal]]) -> list[
     areas = [_Area() for _ in rules.areas]
     # Completed courses first, so that what is still running is what counts as surplus.
     for course, ects in sorted(courses, key=lambda c: c[0].status == "in_progress"):
-        if course.kind in OUTSIDE_AREAS or course.status == "failed" or ects <= 0:
+        if not counts_for_areas(course, rules) or ects <= 0:
             continue
         later = course.status == "in_progress"
         shares: dict[int, Decimal] = {}
@@ -138,7 +165,7 @@ def allocate(rules: CreditRules, courses: list[tuple[Course, Decimal]]) -> list[
                 options.setdefault(matches[0], matches)
         if rules.split_courses:
             for first, share in sorted(shares.items()):
-                _split(rules, areas, options[first], course.label, ects * share, later)
+                _split(rules, areas, options[first], course, ects * share, later)
             continue
         # One course, one area: the whole course, if at least half of it is that area's.
         if not shares:
@@ -148,19 +175,74 @@ def allocate(rules: CreditRules, courses: list[tuple[Course, Decimal]]) -> list[
             continue
         usable = [best, *(i for i in options[best][1:] if rules.areas[i].takes_surplus)]
         target = next((i for i in usable if areas[i].total < rules.areas[i].min_ects), usable[-1])
-        areas[target].add(course.label, ects, later)
+        areas[target].add(course, ects, later)
     return areas
 
 
-def area_results(rules: CreditRules, areas: list[_Area]) -> list[AreaResult]:
-    return [
-        AreaResult(
+def _module(rules: CreditRules, module, courses: list[tuple[Course, Decimal]]) -> ModuleResult:
+    """Topics found in the courses' text, and whether enough ECTS stand behind them."""
+    words = [w.strip() for w in module.keywords if w.strip()]
+    needed = Decimal(rules.module_threshold) / 100
+
+    def look(pool):
+        patterns = [(w, _pattern(w)) for w in words]
+        found = [w for w, p in patterns if any(p.search(c.text) for c, _ in pool)]
+        covering = [(c, e) for c, e in pool if any(p.search(c.text) for _, p in patterns)]
+        share = Decimal(len(found)) / len(words) if words else ZERO
+        depth = sum((e for _, e in covering), ZERO) >= module.ects * needed
+        return found, covering, share, bool(words) and share >= needed and depth
+
+    found, covering, share, met = look(courses)
+    done = look([(c, e) for c, e in courses if c.status != "in_progress"])[3]
+    missing = ZERO
+    if not met:
+        missing = module.ects
+        if rules.module_partial:
+            missing = module.ects - min(module.ects * share, sum((e for _, e in covering), ZERO))
+    return ModuleResult(
+        name=module.name, ects=module.ects, coverage=int(share * 100), met=met, if_passed=met and not done,
+        missing=round2(missing), found=found, absent=[w for w in words if w not in found],
+        courses=[c.label for c, _ in covering],
+    )
+
+
+def area_results(
+    rules: CreditRules, areas: list[_Area], courses: list[tuple[Course, Decimal]] = (),
+) -> list[AreaResult]:
+    # Only courses the user has confirmed are evidence for a module.
+    evidence = [(c, e) for c, e in courses if c.topics is not None and counts_for_areas(c, rules)]
+    out = []
+    for rule, a in zip(rules.areas, areas):
+        modules = [_module(rules, m, evidence) for m in rule.modules]
+        short_ects = max(ZERO, rule.min_ects - a.total)
+        short_modules = sum((m.missing for m in modules), ZERO)
+        missing = max(short_ects, short_modules)
+        out.append(AreaResult(
             name=rule.name, min_ects=rule.min_ects, completed=round2(a.completed),
-            in_progress=round2(a.in_progress), missing=round2(max(ZERO, rule.min_ects - a.total)),
-            courses=[AreaCourse(label=n, ects=round2(e), in_progress=p) for n, e, p in a.courses],
-        )
-        for rule, a in zip(rules.areas, areas)
-    ]
+            in_progress=round2(a.in_progress), missing=round2(missing), modules=modules,
+            if_passed=missing == 0 and (rule.min_ects > a.completed or any(m.if_passed for m in modules)),
+            courses=[
+                AreaCourse(
+                    label=c.label, ects=round2(e), in_progress=p, code=c.code, name=c.name, semester=c.semester,
+                    grade=c.grade, credits=c.credits, weekly_hours=c.weekly_hours, keywords=c.keywords,
+                )
+                for c, e, p in a.courses
+            ],
+        ))
+    return out
+
+
+def best_average(courses: list[tuple[Course, Decimal]], limit: Decimal) -> Decimal | None:
+    """The mean grade point of the best courses adding up to `limit` ECTS, weighted by ECTS."""
+    graded = [(c.grade_points, e) for c, e in courses if c.grade_points is not None and c.status == "completed" and e > 0]
+    total, weighted = ZERO, ZERO
+    for points, ects in sorted(graded, key=lambda g: -g[0]):
+        used = min(ects, limit - total)
+        if used <= 0:
+            break
+        total += used
+        weighted += points * used
+    return weighted / total if total else None
 
 
 # Grade, points and outcome ---------------------------------------------------------------
@@ -239,7 +321,7 @@ def decide(rules: CreditRules, areas: list[AreaResult], degree: int, unreviewed:
     if rules.min_degree_ects and degree < rules.min_degree_ects:
         return "short", f"Your degree counts as {degree} ECTS; {rules.min_degree_ects} are asked."
     if total == 0:
-        if any(r.min_ects - a.completed > 0 for r, a in zip(rules.areas, areas)):
+        if any(a.if_passed for a in areas):
             return "sufficient_if_passed", "Enough in every area, if you pass the courses still running."
         return "sufficient", "Enough ECTS in every area."
     if rules.conditional == "none":

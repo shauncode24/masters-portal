@@ -1,15 +1,15 @@
 # German credit matching (curricular analysis): implementation plan
 
-Status: **built 16 December 2026** (not yet tried in a browser). Written the same day.
+Status: **built 16 December 2026**, including required modules, the repeated-content discount, unit editing and the course-to-area form. Checked in a desktop and a phone-width browser with invented data.
 
-Where the build is simpler than the plan below:
+Where the build differs from the plan below:
 
 - Every rule is a field the user types on the programme; section 3a is reference only and nothing is preset.
-- Three tables (`credit_setting`, `course_fact`, `credit_rule`) instead of seven. Topic shares are confirmed per course; units are not stored or edited one by one.
-- No separate reference modules or coverage threshold: a required module is a narrow area with its own minimum.
+- Three tables (`credit_setting`, `course_fact`, `credit_rule`) instead of seven. Units are stored on the course when you edit them.
+- A required module is a list of topic words typed from the programme's module description, with its own ECTS and a coverage threshold (depth gate).
 - The topic list is in `api/app/pipeline/topics.py`, not a YAML file.
-- The export is a CSV; there is no PDF and no TU Berlin form layout.
-- The older keyword-based subject-area requirement is unchanged.
+- The export is a general course-to-area form (spreadsheet or print/PDF), not any university's own layout.
+- Still open: the accuracy gate for topic suggestions, which needs your hand-checked list. No AI is used.
 
 ## 1. What it answers
 

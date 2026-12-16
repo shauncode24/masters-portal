@@ -96,6 +96,11 @@ def _shares(weights: dict[str, Decimal], total: Decimal) -> list[tuple[str, Deci
     return sorted((item for item in out if item[1] > 0), key=lambda item: -item[1])
 
 
+def unit_topics(text: str) -> list[str]:
+    """The topics of one unit, judged as suggestions are."""
+    return _main(text, text.split("\n", 1)[0])
+
+
 def suggest(name: str | None, body: str) -> tuple[list[tuple[str, Decimal]], str]:
     """(topic, share of the course) pairs, and what they were worked out from."""
     named = _main(name or "")

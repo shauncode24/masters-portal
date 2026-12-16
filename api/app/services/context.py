@@ -6,7 +6,7 @@ from fastapi import Request
 
 from ..db import Conn
 from ..schemas import Preferences
-from . import account, automation, eligibility, profile, syllabus
+from . import account, automation, credits, eligibility, profile, syllabus
 from .eligibility import Facts
 
 log = logging.getLogger(__name__)
@@ -16,7 +16,7 @@ def build(request: Request, conn: Conn, user_id, email: str) -> tuple[Facts, Pre
     preferences = account.get_me(conn, user_id, email).preferences
     full = profile.read_profile(conn, user_id, request.app.state.cipher, preferences)
     facts = eligibility.facts_from_profile(full, preferences)
-    facts.areas = syllabus.area_facts(conn, user_id)
+    facts.areas = credits.with_confirmed(conn, user_id, syllabus.area_facts(conn, user_id))
     return facts, preferences
 
 

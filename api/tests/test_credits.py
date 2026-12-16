@@ -183,3 +183,78 @@ def test_rules_are_typed_per_programme_and_matched(client, alice, bob):
 def test_credit_matching_is_german_only(client, alice):
     ok(client.patch("/api/me", headers=alice.headers, json={"country": "us"}))
     assert client.get("/api/credits", headers=alice.headers).status_code == 409
+
+
+# Required modules, repeated content, depth and units ---------------------------------------
+
+
+def module_rules(**extra):
+    from app.schemas_credits import ModuleRule
+
+    module = ModuleRule(name="Databases", ects=D(8), keywords=["sql", "normalization", "transaction*", "indexing"])
+    return CreditRules(areas=[area("Core", 0, "databases", modules=[module])], **extra)
+
+
+def module_run(rules, ects, text, **extra):
+    x = course("DB", topics_=[("databases", "1")], **extra)
+    x.text = text
+    pairs = [(x, D(ects))]
+    return c.area_results(rules, c.allocate(rules, pairs), pairs)[0]
+
+
+def test_a_required_module_needs_its_topics_and_enough_depth():
+    good = module_run(module_rules(), 6, "SQL and normalization of relations")
+    assert good.modules[0].met and good.missing == 0 and good.modules[0].coverage == 50
+    thin = module_run(module_rules(), 6, "SQL only")
+    assert not thin.modules[0].met and thin.missing == 8 and "indexing" in thin.modules[0].absent
+    partial = module_run(module_rules(module_partial=True), 6, "SQL only")
+    assert partial.missing == 6
+    # Every topic in a tiny course is still not the module.
+    shallow = module_run(module_rules(), 2, "SQL normalization transactions indexing")
+    assert shallow.modules[0].coverage == 100 and not shallow.modules[0].met
+    intro = module_run(module_rules(count_introductory=False), 6, "SQL normalization", level="introductory")
+    assert intro.completed == 0 and not intro.modules[0].met
+    running = module_run(module_rules(), 6, "SQL normalization", status="in_progress")
+    assert running.modules[0].if_passed and running.if_passed
+
+
+def test_repeated_lines_are_found():
+    from app.pipeline import overlap
+
+    first = overlap.lines("1.1 Loops, arrays and functions\n1.2 Pointers and memory allocation")
+    second = overlap.lines("2.1 Arrays, loops and functions\n2.2 Classes and inheritance in Java")
+    assert overlap.repeated(second, first) == {0}
+    assert c.level_of("Introduction to IT") == "introductory"
+
+
+def test_the_grade_can_come_from_the_best_courses_only():
+    best = course(grade_points=D(10))
+    worse = course(grade_points=D(6))
+    pairs = [(worse, D(6)), (best, D(6))]
+    assert c.best_average(pairs, D(6)) == 10
+    assert c.best_average(pairs, D(9)) == D(26) / 3
+    assert c.best_average([], D(6)) is None
+
+
+def test_confirmed_topics_can_decide_the_older_area_requirement():
+    from app.services import eligibility
+
+    fact = eligibility.AreaFact("Mathematics", confirmed=["MA101"], confirmed_credits=D(12))
+    r = {"kind": "subject_area", "subject_area": "mathematics", "min_value": D(12)}
+    facts = eligibility.Facts(areas={"mathematics": fact}, has_courses=True)
+    assert eligibility._compare(r, facts)[0] == "met"
+    assert eligibility._compare({**r, "min_value": D(18)}, facts)[0] == "not_met"
+    fact.unconfirmed = 2
+    assert eligibility._compare({**r, "min_value": D(18)}, facts)[0] == "verify"
+
+
+def test_units_edited_by_hand_set_the_topic_shares(client, alice):
+    ok(client.patch("/api/me", headers=alice.headers, json={"country": "de"}))
+    semester(client, alice)
+    course_id = ok(client.get("/api/credits", headers=alice.headers))["courses"][0]["course_id"]
+    units_ = [{"title": "SQL", "hours": "30", "topics": ["databases"]},
+              {"title": "Predicate logic", "hours": "15", "topics": ["logic"]}]
+    got = ok(client.patch(f"/api/credits/courses/{course_id}", headers=alice.headers,
+                          json={"units": units_, "level": "standard", "repeat_percent": "25"}))["courses"][0]
+    assert {t["topic"]: t["share"] for t in got["topics"]} == {"databases": "0.6666", "logic": "0.3333"}
+    assert got["repeats"]["percent"] == "25.00" and len(got["units"]) == 2
