@@ -108,12 +108,12 @@ def test_a_ruled_table_is_found_and_read():
         ["CS103", "Widget Practice", "1", "8", "8"],
     ]
     for i in range(len(table) + 1):
-        draw.line([(columns[0], 400 + i * 90), (columns[-1], 400 + i * 90)], fill="black", width=3)
+        draw.line([(columns[0], 400 + i * 90), (columns[-1], 400 + i * 90)], fill=0, width=3)
     for x in columns:
-        draw.line([(x, 400), (x, 400 + len(table) * 90)], fill="black", width=3)
+        draw.line([(x, 400), (x, 400 + len(table) * 90)], fill=0, width=3)
     for r, row in enumerate(table):
         for c, text in enumerate(row):
-            draw.text((columns[c] + 30, 420 + r * 90), text, font=font, fill="black")
+            draw.text((columns[c] + 30, 420 + r * 90), text, font=font, fill=0)
     # A lean too small for page straightening must not break the rules.
     page = page.rotate(0.2, resample=Image.Resampling.BICUBIC, fillcolor="white")
     cells, again = grid.read_table(page, lambda image, mode: _read(image, TESSERACT, mode))

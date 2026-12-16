@@ -8,10 +8,13 @@ from io import BytesIO
 
 import pdfplumber
 
+from .tidy import BOOK_TABLE, books_heading, running, without_books
+
 # Column edges closer than this, in points, are one edge: word processors draw slivers.
 _SAME_EDGE = 8
 _MAX_PAGES = 12
-_FOOTER = re.compile(r"\bpage\s+\d+\s+of\s+\d+\s*$", re.I)
+# Outlines this close belong to one table that runs over two pages.
+_SAME_OUTLINE = 30
 # A line that starts something new, so it is not the rest of the line above.
 _STARTS = re.compile(r"^(?:CO\s?\d+\b|#|[•▪●]|\d+[.)]\s)")
 # The second line of a column heading, printed as a row of its own.
@@ -92,6 +95,11 @@ def _join_heading(rows: list[list[tuple]]) -> list[list[tuple]]:
 def _table_rows(table) -> list[list[tuple[float, float, str]]]:
     rows = []
     for row, texts in zip(table.rows, table.extract()):
+        # The running header can fall inside a table's outline.
+        texts = [
+            "\n".join(line for line in text.split("\n") if not running(line)) if text else text
+            for text in texts
+        ]
         cells = [
             (box[0], box[2], " ".join(_paragraphs(text)) if "\n" in text else text.strip(), text)
             for box, text in zip(row.cells, texts)
@@ -100,6 +108,40 @@ def _table_rows(table) -> list[list[tuple[float, float, str]]]:
         if cells:
             rows.append(cells)
     return rows
+
+
+def _inside(box: tuple, outer: tuple) -> bool:
+    return (
+        box[0] >= outer[0] - 1 and box[1] >= outer[1] - 1
+        and box[2] <= outer[2] + 1 and box[3] <= outer[3] + 1
+    )
+
+
+def _continue(rows: list[list[tuple]], more: list[list[tuple]]) -> None:
+    """Add the next page's part of a table: without a repeated heading, a split cell rejoined."""
+    if [c[2] for c in more[0]] == [c[2] for c in rows[0]]:
+        more = more[1:]
+    if more and len(more[0]) == 1:
+        left, _, text = more[0][0]
+        for i, cell in enumerate(rows[-1]):
+            if abs(cell[0] - left) < _SAME_EDGE:
+                rows[-1][i] = (cell[0], cell[1], f"{cell[2]} {text}")
+                more = more[1:]
+                break
+    rows += more
+
+
+def _drop_books(found: list[dict]) -> list[dict]:
+    kept = []
+    for block in found:
+        if block["kind"] == "table":
+            if not any(BOOK_TABLE.search(cell["text"]) for cell in block["rows"][0]):
+                kept.append(block)
+        elif not books_heading(block["heading"] or ""):
+            lines = without_books(block["lines"])
+            if lines or (block["heading"] and not block["lines"]):
+                kept.append({**block, "lines": lines})
+    return kept
 
 
 def blocks(data: bytes, first: int, last: int, code: str | None) -> list[dict]:
@@ -126,15 +168,21 @@ def blocks(data: bytes, first: int, last: int, code: str | None) -> list[dict]:
 
     with pdfplumber.open(BytesIO(data)) as document:
         for number, page in enumerate(document.pages[first - 1 : min(last, first - 1 + _MAX_PAGES)], first):
-            tables = sorted(page.find_tables(), key=lambda t: t.bbox[1])
+            every = page.find_tables()
+            # A box drawn inside a cell of another table is part of that table.
+            tables = sorted(
+                (t for t in every if not any(o is not t and _inside(t.bbox, o.bbox) for o in every)),
+                key=lambda t: t.bbox[1],
+            )
             top = 0.0
             for table in [*tables, None]:
                 bottom = table.bbox[1] if table else page.height
                 if bottom - top > 1:
                     between = page.crop((0, top, page.width, bottom)).extract_text() or ""
-                    add_text(_paragraphs("\n".join(
-                        line for line in between.split("\n") if not _FOOTER.search(line)
-                    )))
+                    # Books go before lines are joined, or a heading hides inside a paragraph.
+                    add_text(_paragraphs("\n".join(without_books(
+                        [line for line in between.split("\n") if not running(line)]
+                    ))))
                 if table is None:
                     break
                 top = max(top, table.bbox[3])
@@ -153,26 +201,27 @@ def blocks(data: bytes, first: int, last: int, code: str | None) -> list[dict]:
                         row for row in rows
                         if not any(cell[2] in (code, "Course Code") for cell in row)
                     ]
+                left, right = table.bbox[0], table.bbox[2]
+                # A table that runs on from the page before: nothing but the header between them.
+                if (
+                    pending and rows and pending["page"] == number - 1 and len(table.columns) > 1
+                    and abs(pending["left"] - left) < _SAME_OUTLINE
+                    and abs(pending["right"] - right) < _SAME_OUTLINE
+                    and not any(BOOK_TABLE.search(cell[2]) for cell in rows[0])
+                ):
+                    _continue(pending["rows"], [[c[:3] for c in row] for row in rows])
+                    pending["page"] = number
+                    continue
                 if len(table.columns) == 1 or all(len(row) == 1 for row in rows):
                     flush()
                     found.extend(note for row in rows for cell in row if (note := _note(cell[3])))
                     continue
                 if not rows:
                     continue
-                left, right = table.bbox[0], table.bbox[2]
-                # A table that runs on to the next page, with the same outline.
-                if (
-                    pending and pending["page"] < number
-                    and abs(pending["left"] - left) < _SAME_EDGE
-                    and abs(pending["right"] - right) < _SAME_EDGE
-                ):
-                    pending["rows"] += [[c[:3] for c in row] for row in rows]
-                    pending["page"] = number
-                else:
-                    flush()
-                    pending = {
-                        "rows": _join_heading([[c[:3] for c in row] for row in rows]),
-                        "left": left, "right": right, "page": number,
-                    }
+                flush()
+                pending = {
+                    "rows": _join_heading([[c[:3] for c in row] for row in rows]),
+                    "left": left, "right": right, "page": number,
+                }
     flush()
-    return found if started else []
+    return _drop_books(found) if started else []

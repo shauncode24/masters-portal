@@ -1,12 +1,15 @@
 """Syllabus sections: storing a split, linking sections to courses, and the prerequisite areas."""
 
+import json
 from decimal import Decimal
 from uuid import UUID
 
 from ..db import Conn
 from ..errors import api_error
+from psycopg.types.json import Jsonb
 from ..pipeline import areas as area_rules
 from ..pipeline import syllabus as rules
+from ..pipeline.tidy import clean
 from ..schemas_syllabus import (
     AreaOut, CourseRow, EvidenceOut, Keyword, SyllabusSectionDetail, SyllabusSection, SyllabusCounts,
     SyllabusFile, SyllabusOverview,
@@ -17,11 +20,11 @@ _EXCERPT = 240
 _missing = api_error(404, "section_not_found", "That section no longer exists.")
 
 _SECTION_SQL = """
-    select s.id, s.document_id, d.title as document_title, s.code, s.title, s.page_start,
+    select s.id, s.document_id, coalesce(d.title, 'Added by you') as document_title, s.code, s.title, s.page_start,
            s.page_end, s.status, s.method, s.score, s.course_id, s.suggested_course_id,
            s.decided, left(s.body, %(excerpt)s) as excerpt, length(s.body) as length {body}
     from app.syllabus_section s
-    join app.document d on d.id = s.document_id and d.user_id = s.user_id
+    left join app.document d on d.id = s.document_id and d.user_id = s.user_id
     where s.user_id = %(user)s and d.superseded_by is null and not s.removed {more}
     order by d.created_at, s.position
 """
@@ -38,10 +41,24 @@ def _effective(row: dict) -> dict:
 
 def _sections(conn: Conn, user_id: UUID, body: bool = False, section_id: UUID | None = None) -> list[dict]:
     sql = _SECTION_SQL.format(
-        body=", s.body" if body else "", more="and s.id = %(id)s" if section_id else ""
+        body=", s.body, s.edited" if body else "", more="and s.id = %(id)s" if section_id else ""
     )
     rows = conn.execute(sql, {"user": user_id, "excerpt": _EXCERPT, "id": section_id}).fetchall()
+    for row in rows:
+        # A corrected section is what counts from then on.
+        if row.get("edited") is not None:
+            row["body"] = _plain(row["edited"])
     return [_effective(r) for r in rows]
+
+
+def _plain(blocks: list[dict]) -> str:
+    lines: list[str] = []
+    for block in blocks:
+        if block["kind"] == "text":
+            lines += [block["heading"], *block["lines"]]
+        else:
+            lines += [" ".join(c["text"] for c in row if c["text"]) for row in block["rows"]]
+    return "\n".join(line for line in lines if line)
 
 
 def _courses(conn: Conn, user_id: UUID) -> list[dict]:
@@ -179,7 +196,23 @@ def section_detail(conn: Conn, user_id: UUID, section_id: UUID) -> SyllabusSecti
     rows = _sections(conn, user_id, body=True, section_id=section_id)
     if not rows:
         raise _missing
-    return SyllabusSectionDetail(**rows[0])
+    row = rows[0]
+    return SyllabusSectionDetail(
+        **{**row, "edited": row["edited"] is not None, "blocks": row["edited"] or []}
+    )
+
+
+def edit(conn: Conn, user_id: UUID, section_id: UUID, blocks: list[dict] | None) -> None:
+    """Save the user's corrections, or with none go back to what was read."""
+    if blocks is not None and len(json.dumps(blocks)) > 200_000:
+        raise api_error(413, "syllabus_too_long", "That is too long for one subject.")
+    updated = conn.execute(
+        "update app.syllabus_section set edited = %s "
+        "where id = %s and user_id = %s and not removed",
+        [None if blocks is None else Jsonb(blocks), section_id, user_id],
+    )
+    if updated.rowcount != 1:
+        raise _missing
 
 
 def link(conn: Conn, user_id: UUID, section_id: UUID, course_id: UUID | None) -> None:
@@ -210,6 +243,29 @@ def confirm(conn: Conn, user_id: UUID, section_id: UUID) -> None:
     if target is None:
         raise api_error(409, "nothing_to_confirm", "There is no suggested subject to confirm.")
     link(conn, user_id, section_id, target)
+
+
+def add_typed(conn: Conn, user_id: UUID, course_id: UUID, text: str) -> None:
+    """A syllabus the user gave for one subject. It replaces one they gave for it before."""
+    course = conn.execute(
+        "select code, name from app.academic_course where id = %s and user_id = %s",
+        [course_id, user_id],
+    ).fetchone()
+    if course is None:
+        raise api_error(404, "course_not_found", "That subject no longer exists.")
+    body = clean(text).strip()
+    if not body:
+        raise api_error(422, "no_syllabus_text", "There is no syllabus text to save.")
+    conn.execute(
+        "delete from app.syllabus_section "
+        "where user_id = %s and course_id = %s and document_id is null",
+        [user_id, course_id],
+    )
+    conn.execute(
+        "insert into app.syllabus_section (user_id, code, title, body, status, course_id, decided) "
+        "values (%s, %s, %s, %s, 'confirmed', %s, true)",
+        [user_id, course["code"], course["name"] or "", body, course_id],
+    )
 
 
 def remove(conn: Conn, user_id: UUID, section_id: UUID) -> None:
@@ -274,11 +330,12 @@ def store(
     """Replace the undecided sections of one file with a new split, then match them."""
     kept = conn.execute(
         "select code, title, course_id from app.syllabus_section "
-        "where document_id = %s and user_id = %s and decided",
+        "where document_id = %s and user_id = %s and (decided or edited is not null)",
         [document_id, user_id],
     ).fetchall()
     conn.execute(
-        "delete from app.syllabus_section where document_id = %s and user_id = %s and not decided",
+        "delete from app.syllabus_section "
+        "where document_id = %s and user_id = %s and not decided and edited is null",
         [document_id, user_id],
     )
     known = {(rules.normal_code(k["code"]), k["title"].strip().lower()) for k in kept}

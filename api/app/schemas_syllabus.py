@@ -3,7 +3,7 @@
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .schemas_profile import Input, Num
 
@@ -18,9 +18,20 @@ class LinkIn(Input):
     course_id: UUID | None = None
 
 
+class TypedIn(Input):
+    """Syllabus text pasted or typed for a subject."""
+
+    text: str = Field(min_length=1, max_length=60_000)
+
+
+class ReadText(BaseModel):
+    text: str
+
+
 class SyllabusSection(BaseModel):
     id: UUID
-    document_id: UUID
+    # None for a section a person typed in.
+    document_id: UUID | None
     document_title: str
     code: str | None
     title: str
@@ -50,8 +61,16 @@ class Block(BaseModel):
     rows: list[list[BlockCell]] = []
 
 
+class EditIn(Input):
+    """A section's paragraphs and tables as the user corrected them."""
+
+    blocks: list[Block] = Field(max_length=300)
+
+
 class SyllabusSectionDetail(SyllabusSection):
     body: str
+    # The user has corrected the text.
+    edited: bool = False
     # Empty when the file's layout cannot be read; `body` is shown then.
     blocks: list[Block] = []
 

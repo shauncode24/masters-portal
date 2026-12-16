@@ -1198,6 +1198,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/syllabus/sections/{section_id}/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit Section */
+        put: operations["edit_section"];
+        post?: never;
+        /**
+         * Restore Section
+         * @description Drop the corrections and show what was read.
+         */
+        delete: operations["restore_section"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/syllabus/typed/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Typed
+         * @description How pasted text would be shown, before it is saved.
+         */
+        post: operations["preview_typed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/syllabus/typed/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Typed
+         * @description The text of a picture or short PDF, for the user to check. The file is not kept.
+         */
+        post: operations["read_typed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/syllabus/courses/{course_id}/typed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Typed */
+        post: operations["add_typed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/syllabus/sections/{section_id}/link": {
         parameters: {
             query?: never;
@@ -1559,6 +1637,14 @@ export interface components {
             text: string;
             /** Span */
             span: number;
+        };
+        /** Body_read_typed */
+        Body_read_typed: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** Body_upload_document */
         Body_upload_document: {
@@ -1942,6 +2028,14 @@ export interface components {
             document_title?: string | null;
             /** Have */
             have?: boolean | null;
+        };
+        /**
+         * EditIn
+         * @description A section's paragraphs and tables as the user corrected them.
+         */
+        EditIn: {
+            /** Blocks */
+            blocks: components["schemas"]["Block"][];
         };
         /** EducationIn */
         EducationIn: {
@@ -3504,6 +3598,11 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** ReadText */
+        ReadText: {
+            /** Text */
+            text: string;
+        };
         /** RecommenderIn */
         RecommenderIn: {
             /** Referee Id */
@@ -3941,11 +4040,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /**
-             * Document Id
-             * Format: uuid
-             */
-            document_id: string;
+            /** Document Id */
+            document_id: string | null;
             /** Document Title */
             document_title: string;
             /** Code */
@@ -3983,11 +4079,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /**
-             * Document Id
-             * Format: uuid
-             */
-            document_id: string;
+            /** Document Id */
+            document_id: string | null;
             /** Document Title */
             document_title: string;
             /** Code */
@@ -4019,6 +4112,11 @@ export interface components {
             length: number;
             /** Body */
             body: string;
+            /**
+             * Edited
+             * @default false
+             */
+            edited: boolean;
             /**
              * Blocks
              * @default []
@@ -4172,6 +4270,14 @@ export interface components {
             skipped: number;
             /** Tasks */
             tasks: components["schemas"]["TaskOut"][];
+        };
+        /**
+         * TypedIn
+         * @description Syllabus text pasted or typed for a subject.
+         */
+        TypedIn: {
+            /** Text */
+            text: string;
         };
         /** UniversityOut */
         UniversityOut: {
@@ -7131,6 +7237,173 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyllabusOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_section: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyllabusSectionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_section: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyllabusSectionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_typed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TypedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Block"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_typed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_read_typed"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadText"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_typed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TypedIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

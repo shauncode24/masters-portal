@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 
 from .read import Line
+from .tidy import running, without_books
 
 # A course code: an optional two-digit year prefix, letters, then digits ("CS101", "18CS51",
 # "MA-102"), or the eight-or-more character kind with letters inside ("216U06C101").
@@ -19,7 +20,6 @@ _TITLE_LINE = re.compile(r"^\s*(?:course|subject|paper)\s*(?:title|name)\s*[:\-]
 # The header row printed above each course in a detailed syllabus. The teaching-scheme tables
 # have the same two columns followed by more, so nothing may come after.
 _ANCHOR = re.compile(r"^\s*(?:course|subject)\s+code\s+name\s+of\s+the\s+(?:course|subject)\s*$", re.I)
-_FOOTER = re.compile(r"\bpage\s+\d+\s+of\s+\d+\s*$", re.I)
 # A code with a page number or dot leader after it is a contents entry, not a heading.
 _LEADER = re.compile(r"(?:\.{3,}|\s\d{1,3})\s*$")
 _MAX_TITLE = 120
@@ -70,7 +70,7 @@ def split(lines: list[Line]) -> list[Section]:
     Where the document marks each course with a header row, only those headings count: its
     scheme tables and outcome lists also have lines that start with a code.
     """
-    lines = [line for line in lines if line.text.strip() and not _FOOTER.search(line.text)]
+    lines = [line for line in lines if line.text.strip() and not running(line.text)]
     anchors = _anchored(lines)
     sections: list[Section] = []
     current: dict | None = None
@@ -78,7 +78,7 @@ def split(lines: list[Line]) -> list[Section]:
     def close() -> None:
         if current is None:
             return
-        body = "\n".join(current["lines"]).strip()[:_MAX_BODY]
+        body = "\n".join(without_books(current["lines"])).strip()[:_MAX_BODY]
         sections.append(Section(current["code"], current["title"], body, current["start"], current["end"]))
 
     for i, line in enumerate(lines):

@@ -6,6 +6,7 @@ import pytest
 
 from app.pipeline import areas
 from app.pipeline import syllabus as rules
+from app.pipeline import typed
 from app.pipeline.read import Line
 from app.services import eligibility
 from tests.test_planner import add_programme
@@ -342,3 +343,78 @@ def test_a_programme_can_ask_for_a_subject_area(client, worker, alice):
     bad = client.post(f"/api/programmes/{pid}/requirements", headers=alice.headers,
                       json={"kind": "subject_area", "label": "x", "subject_area": "cooking"})
     assert bad.status_code == 422
+
+
+# Added by hand -------------------------------------------------------------------------------
+
+PASTED = """
+SVU- KJSCE 2023_1.0 T Y B Tech COMP BoS
+Course Objectives: To introduce widgets.
+Module Unit Contents No of CO
+No. No. Hrs.
+1 Widgets 06 CO1
+1.1 Kinds of widgets
+and their uses
+SVU- KJSCE 2023_1.0 T Y B Tech COMP BoS
+1.2 Testing widgets
+2 Gadgets 08 CO2
+2.1 Gadget design
+Total 14 --
+Reference Books
+Sr. Name/s of Author/s Title of Book Publisher Edition/
+1 A. Person All About Widgets Press 2020
+"""
+
+
+def test_pasted_text_is_laid_out_without_headers_or_books():
+    found = typed.blocks(PASTED)
+    table = next(b for b in found if b["kind"] == "table")
+    rows = [[c["text"] for c in r] for r in table["rows"]]
+    assert rows[1] == ["1", "Widgets", "06", "CO1"]
+    assert rows[2] == ["", "1.1", "Kinds of widgets and their uses", "", ""]
+    assert rows[4] == ["2", "Gadgets", "08", "CO2"]
+    assert rows[-1] == ["Total", "14", ""]
+    flat = str(found)
+    assert "SVU" not in flat and "Books" not in flat and "Press" not in flat
+    # The same text with its line breaks lost.
+    one_line = typed.blocks(" ".join(PASTED.split("SVU")[1].split("\n")[1:]))
+    squashed = next(b for b in one_line if b["kind"] == "table")
+    assert [c["text"] for c in squashed["rows"][1]] == ["1", "Widgets", "06", "CO1"]
+
+
+def test_a_syllabus_added_by_hand_is_linked_and_private(client, worker, alice, bob):
+    semester(client, alice)
+    course = ok(client.get("/api/syllabus", headers=alice.headers))["courses"][0]
+    path = f"/api/syllabus/courses/{course['id']}/typed"
+    assert client.post(path, headers=bob.headers, json={"text": PASTED}).status_code == 404
+    client.post(path, headers=alice.headers, json={"text": "An older one."})
+    data = ok(client.post(path, headers=alice.headers, json={"text": PASTED}))
+    row = next(c for c in data["courses"] if c["id"] == course["id"])
+    assert row["status"] == "covered" and len(row["section_ids"]) == 1
+    detail = ok(client.get(f"/api/syllabus/sections/{row['section_ids'][0]}", headers=alice.headers))
+    assert detail["document_id"] is None and "SVU" not in detail["body"]
+    assert any(b["kind"] == "table" for b in detail["blocks"])
+    assert ok(client.get("/api/syllabus", headers=bob.headers))["sections"] == []
+
+
+def test_a_picture_is_read_for_checking(client, alice):
+    files = {"file": ("notes.txt", b"not a picture", "text/plain")}
+    assert client.post("/api/syllabus/typed/read", headers=alice.headers, files=files).status_code == 415
+
+
+def test_a_section_can_be_corrected_and_restored(client, worker, alice, bob):
+    semester(client, alice)
+    course = ok(client.get("/api/syllabus", headers=alice.headers))["courses"][0]
+    data = ok(client.post(
+        f"/api/syllabus/courses/{course['id']}/typed", headers=alice.headers, json={"text": PASTED}
+    ))
+    section = next(c for c in data["courses"] if c["id"] == course["id"])["section_ids"][0]
+    path = f"/api/syllabus/sections/{section}/text"
+    blocks = [{"kind": "text", "heading": "Fixed", "lines": ["My own words."], "rows": []}]
+    assert client.put(path, headers=bob.headers, json={"blocks": blocks}).status_code == 404
+    assert client.delete(path, headers=bob.headers).status_code == 404
+    detail = ok(client.put(path, headers=alice.headers, json={"blocks": blocks}))
+    assert detail["edited"] and detail["blocks"] == blocks
+    assert detail["body"] == "Fixed\nMy own words."
+    restored = ok(client.delete(path, headers=alice.headers))
+    assert not restored["edited"] and "Widgets" in restored["body"]

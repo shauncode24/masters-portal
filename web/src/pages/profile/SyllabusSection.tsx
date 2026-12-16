@@ -1,7 +1,7 @@
 // The syllabus: the files, a check of which section belongs to which subject, and each
 // subject's syllabus text. Nothing is linked silently:
 // a code match is shown for review and anything weaker waits for you.
-import { ChevronDown, ScanText } from 'lucide-react'
+import { ChevronDown, Pencil, ScanText } from 'lucide-react'
 import { useState } from 'react'
 import { Documents } from '../../components/profile/Documents'
 import { RemoveButton } from '../../components/form'
@@ -16,11 +16,13 @@ import {
   useRemoveSection,
   useSection,
   useSyllabus,
-  type Block,
   type CourseRow,
   type Overview,
   type Section,
 } from '../../lib/syllabus'
+import { AddSyllabus } from './AddSyllabus'
+import { SectionEditor } from './SectionEditor'
+import { Printed } from './SyllabusText'
 
 const pages = (s: Pick<Section, 'page_start' | 'page_end'>) =>
   s.page_start === s.page_end ? `page ${s.page_start}` : `pages ${s.page_start}–${s.page_end}`
@@ -28,50 +30,39 @@ const pages = (s: Pick<Section, 'page_start' | 'page_end'>) =>
 const sectionName = (s: Pick<Section, 'code' | 'title'>) =>
   [s.code, s.title].filter(Boolean).join(' · ') || 'Untitled section'
 
-/** A table or some paragraphs of the syllabus, laid out as printed. */
-function Printed({ block }: { block: Block }) {
-  if (block.kind === 'table') {
-    return (
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse bg-surface text-left text-[13px]">
-          <tbody>
-            {(block.rows ?? []).map((row, r) => (
-              <tr key={r} className={r === 0 ? 'bg-accent/10 font-medium' : ''}>
-                {row.map((cell, c) => (
-                  <td key={c} colSpan={cell.span} className="border border-border px-2 py-1 align-top">
-                    {cell.text}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    )
-  }
-  return (
-    <div className="space-y-1 text-sm leading-relaxed">
-      {block.heading && <h4 className="font-serif text-base font-medium">{block.heading}</h4>}
-      {(block.lines ?? []).map((line, i) => (
-        <p key={i}>{line}</p>
-      ))}
-    </div>
-  )
-}
-
 /** The original wording of one section, loaded when opened. */
 export function SectionText({ id, open }: { id: string; open: boolean }) {
   const section = useSection(id, open)
+  const [editing, setEditing] = useState(false)
   if (!open) return null
   if (section.isPending) return <Loading label="Loading the syllabus text" />
   if (section.error) return <ErrorState error={section.error} onRetry={() => void section.refetch()} />
   return (
     <div className="space-y-1 rounded-lg bg-surface-muted px-3 py-2.5">
-      <p className="text-xs text-text-muted">
-        {sectionName(section.data)} — {pages(section.data)} of {section.data.document_title}
-      </p>
+      <div className="flex items-center gap-2">
+        <p className="min-w-0 flex-1 text-xs text-text-muted">
+          {sectionName(section.data)} —{' '}
+          {section.data.document_id
+            ? `${pages(section.data)} of ${section.data.document_title}`
+            : section.data.document_title}
+          {section.data.edited && ', edited by you'}
+        </p>
+        {!editing && (
+          <button
+            type="button"
+            aria-label={`Edit ${sectionName(section.data)}`}
+            title="Edit"
+            onClick={() => setEditing(true)}
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-text-muted hover:text-accent"
+          >
+            <Pencil aria-hidden className="size-4" />
+          </button>
+        )}
+      </div>
       {/* An API started before this view existed sends no blocks. */}
-      {section.data.blocks?.length ? (
+      {editing ? (
+        <SectionEditor section={section.data} onClose={() => setEditing(false)} />
+      ) : section.data.blocks?.length ? (
         <div className="max-h-[32rem] space-y-3 overflow-auto">
           {section.data.blocks.map((block, index) => (
             <Printed key={index} block={block} />
@@ -147,17 +138,10 @@ function Row({ section, overview }: { section: Section; overview: Overview }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <p className="min-w-0 flex-1 basis-56 text-sm font-medium">{sectionName(section)}</p>
         <span className="text-xs text-text-muted">{pages(section)}</span>
-        {section.status === 'suggested' && <Pill tone="warning">Needs your confirmation</Pill>}
-        {section.status === 'auto' && <Pill tone="accent">Same course code</Pill>}
-        {section.status === 'confirmed' && <Pill tone="success">Confirmed</Pill>}
+        <Pill tone="warning">Needs your confirmation</Pill>
         {section.status === 'suggested' && (
           <Button className={small} busy={confirm.isPending} onClick={() => confirm.mutate(section.id)}>
             Yes, that subject
-          </Button>
-        )}
-        {section.status === 'auto' && (
-          <Button variant="secondary" className={small} busy={confirm.isPending} onClick={() => confirm.mutate(section.id)}>
-            Looks right
           </Button>
         )}
         <div className="w-56">
@@ -203,50 +187,32 @@ function Row({ section, overview }: { section: Section; overview: Overview }) {
 }
 
 function Matches({ overview }: { overview: Overview }) {
-  const { counts, sections } = overview
-  const open = sections.filter((s) => s.status === 'suggested' || s.status === 'unmatched')
-  const done = sections.filter((s) => s.status === 'auto' || s.status === 'confirmed')
-  if (counts.sections === 0) return null
+  const waiting = overview.sections.filter((s) => s.status === 'suggested')
+  if (waiting.length === 0) return null
   return (
-    <Panel
-      title="Check the matches"
-      note={[
-        `${counts.linked} of ${counts.sections} sections linked`,
-        counts.to_confirm && `${counts.to_confirm} to confirm`,
-      ]
-        .filter(Boolean)
-        .join(', ')}
-    >
-      <div>
-        {open.length === 0 ? (
-          <p className="text-sm text-text-muted">Nothing is waiting for you.</p>
-        ) : (
-          <ul>
-            {open.map((s) => (
-              <Row key={s.id} section={s} overview={overview} />
-            ))}
-          </ul>
-        )}
-        {done.length > 0 && (
-          <details className="pt-2">
-            <summary className="min-h-11 cursor-pointer py-2 text-sm text-text-muted">
-              Linked sections ({done.length})
-            </summary>
-            <ul>
-              {done.map((s) => (
-                <Row key={s.id} section={s} overview={overview} />
-              ))}
-            </ul>
-          </details>
-        )}
-      </div>
+    <Panel title="Check the matches" note={`${waiting.length} to confirm`}>
+      <ul>
+        {waiting.map((s) => (
+          <Row key={s.id} section={s} overview={overview} />
+        ))}
+      </ul>
     </Panel>
   )
 }
 
 /** One subject on one line. Its name opens the syllabus text linked to it. */
-function SubjectRow({ course, sections }: { course: CourseRow; sections: Section[] }) {
+function SubjectRow({
+  course,
+  sections,
+  spare,
+}: {
+  course: CourseRow
+  sections: Section[]
+  /** Sections of the file that no subject has, offered when this one has none. */
+  spare: Section[]
+}) {
   const [open, setOpen] = useState(false)
+  const remove = useRemoveSection()
   const name = courseLabel(course)
   return (
     <li className="space-y-1.5 border-b border-border py-1.5">
@@ -274,17 +240,44 @@ function SubjectRow({ course, sections }: { course: CourseRow; sections: Section
         {course.status === 'covered' && <Pill tone="success">Syllabus linked</Pill>}
         {course.status === 'to_confirm' && <Pill tone="warning">To confirm</Pill>}
         {course.status === 'missing' && <Pill tone="danger">No syllabus</Pill>}
+        {course.status === 'missing' && (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="min-h-8 text-[13px] font-medium text-accent"
+          >
+            {open ? 'Close' : 'Add syllabus'}
+          </button>
+        )}
       </div>
+      {course.status === 'missing' && open && <AddSyllabus course={course} spare={spare} />}
       {sections.map((s) => (
-        <SectionText key={s.id} id={s.id} open={open} />
+        <div key={s.id} className="space-y-1">
+          <SectionText id={s.id} open={open} />
+          {open && (
+            <button
+              type="button"
+              disabled={remove.isPending}
+              onClick={() =>
+                window.confirm(`Remove "${sectionName(s)}" from your syllabus?`) && remove.mutate(s.id)
+              }
+              className="min-h-8 text-[13px] text-text-muted hover:text-danger"
+            >
+              Remove this syllabus
+            </button>
+          )}
+        </div>
       ))}
+      {remove.error && <Notice tone="danger">{remove.error.message}</Notice>}
     </li>
   )
 }
 
 function Subjects({ overview }: { overview: Overview }) {
   const { courses, sections, counts } = overview
-  if (counts.sections === 0) return null
+  if (counts.sections === 0 && courses.length === 0) return null
+  const spare = sections.filter((s) => s.status === 'unmatched')
   const semesters = [...new Set(courses.map((c) => c.semester))]
   return (
     <Panel
@@ -312,6 +305,7 @@ function Subjects({ overview }: { overview: Overview }) {
                     key={c.id}
                     course={c}
                     sections={sections.filter((s) => c.section_ids.includes(s.id))}
+                    spare={spare}
                   />
                 ))}
             </ul>

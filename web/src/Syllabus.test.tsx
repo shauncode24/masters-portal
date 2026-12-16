@@ -137,6 +137,10 @@ describe('syllabus', () => {
     expect(screen.getAllByText(/Advanced Calculus/).length).toBeGreaterThan(0)
     expect(sent.some((r) => r.method === 'POST')).toBe(false)
     expect(screen.getByText('No syllabus')).toBeTruthy()
+    // A section already linked is not listed for checking.
+    expect(screen.queryByRole('button', { name: 'Delete CS101 · Data Structures' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Add syllabus' }))
+    expect(screen.getByRole('textbox', { name: 'Syllabus text' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Yes, that subject' }))
     await waitFor(() =>

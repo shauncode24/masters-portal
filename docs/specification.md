@@ -92,6 +92,8 @@ One guided flow: personal, 10th, 12th, B.Tech semesters, syllabus, tests, APS, S
 6. It opens in an expandable view on the subject row and is evidence for prerequisite checks.
 7. Flag subjects without syllabus and unmatched sections.
 
+**Display and manual entry (owner's decisions, 16 December 2026).** Section text is shown without book lists and without the running header lines starting "SVU", and a table that runs over a page break is shown as one. "Check the matches" lists only sections waiting for approval. A subject with no syllabus can be given one: a section left over from the file, pasted text, or text read from a picture or short PDF. It is laid out by fixed rules (no AI), previewed before saving, and words that arrive out of order are not reordered. Any section can be corrected by hand (paragraphs and table cells); the original is kept and can be restored.
+
 **Prerequisite areas** (for example, mathematics) are only suggestions showing source course and rationale: keyword rules first, the Research agent later. They are not listed on the Syllabus tab (owner's decision, 16 December 2026); they appear as evidence on a programme's subject-area requirement.
 
 ## 8. Universities and applications

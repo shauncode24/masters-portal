@@ -55,6 +55,7 @@ The free database keeps no backups of its own, so these matter.
 - [ ] Run `npx supabase migration up` (or rebuild) so the syllabus migration `20261217000000_syllabus.sql` is applied, and rebuild the Docker api image so the worker knows the new `syllabus` job. Until then an old worker fails syllabus jobs
 - [ ] Upload your IELTS, dMAT and GRE reports in the app and check the filled values (rebuild the images first). If a scan is too blurry the fields stay empty; upload a clearer copy or type them
 - [ ] Grade cards: run `.\run` again, then press "Read again" on the semester marksheets and check the rows against the paper, especially any named in a warning. For new semesters upload the original PDF or a sharp scan; blurred copies do not read
+- [ ] Syllabus: run `.\run` (new migration), then check the third-year syllabus sections for leftover header lines, books or split tables, and try "Add syllabus" on a subject that has none
 - [ ] Phase 6: check the visa checklists against current official pages
 - [ ] Before opening sign-up to others: approve the privacy policy
 - [ ] Phase 7: choose a free AI option (no spending)
