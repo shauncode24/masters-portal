@@ -62,6 +62,15 @@ The free database keeps no backups of its own, so these matter.
 
 ## Decisions waiting for you
 
+- [ ] Credit matching: run `.\run` again (new migration and API), switch to Germany, open Profile > ECTS and topics, enter the credits needed to graduate, then check and confirm each course's topics
+- [ ] Credit matching: on a German programme's "Credit match" tab, type its areas and rules from its regulations, and tell Claude about any rule there is no field for
+- [x] German credit matching plan approved and built
+- [ ] Credit matching: tell Claude the total credits required to graduate from your B.Tech, whether you take honours or a minor, and your current semester
+- [ ] Credit matching: add the year 2 to 4 syllabus files to `samples/`
+- [x] Credit matching: pick German programmes (TUM and TU Berlin; rules read, see section 3a of the plan)
+- [ ] Credit matching: confirm your B.Tech branch and that computer science is the Master's you want at both
+- [ ] TU Berlin: check your degree has 12 ECTS of automata, computability, complexity or logic courses (discrete maths and algorithms do not count; there is no conditional admission)
+- [ ] TUM: plan the GRE or GATE, and check you will have 187 credits on your transcript by the deadline
 - [x] Approve the connectivity plan (you asked for all of it to be built in one go)
 - [ ] Connectivity: apply the new migration to your local database with `npx supabase migration up` (file `20261220000000_connectivity.sql`), then rebuild the Docker images (`docker compose build`, or `.\run`)
 - [ ] Connectivity check, US on: no DMAT in the test list, no APS tab or setup step, the country on the programme and expense forms is a fixed label, search and calendar show only US things

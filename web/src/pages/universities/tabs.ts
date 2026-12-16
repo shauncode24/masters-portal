@@ -1,6 +1,8 @@
 export const TABS = [
   { key: 'overview', label: 'Overview' },
   { key: 'admission', label: 'Admission' },
+  // German programmes only.
+  { key: 'credits', label: 'Credit match' },
   { key: 'apply', label: 'Application' },
   { key: 'money', label: 'Money' },
   { key: 'fit', label: 'Fit' },

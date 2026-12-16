@@ -15,6 +15,7 @@ import {
 import { AcceptSheet, MoveSheet } from './detail/Readiness'
 import { AdmissionTab } from './detail/Admission'
 import { ApplyTab } from './detail/Apply'
+import { CreditMatchTab } from './detail/CreditMatch'
 import { FitTab } from './detail/Fit'
 import { MoneyTab } from './detail/Money'
 import { OverviewTab } from './detail/Overview'
@@ -90,7 +91,8 @@ function Summary({ p }: { p: Programme }) {
 function Content({ p }: { p: Programme }) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const tab: TabKey = isTab(params.get('tab')) ? (params.get('tab') as TabKey) : 'overview'
+  const tabs = TABS.filter((t) => t.key !== 'credits' || p.university.country === 'de')
+  const tab: TabKey = isTab(params.get('tab')) && tabs.some((t) => t.key === params.get('tab')) ? (params.get('tab') as TabKey) : 'overview'
   const go = (next: TabKey) => {
     setParams(next === 'overview' ? {} : { tab: next }, { replace: true })
     window.scrollTo({ top: 0 })
@@ -161,7 +163,7 @@ function Content({ p }: { p: Programme }) {
       <Summary p={p} />
 
       <div role="tablist" aria-label="Programme sections" className="-mx-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-4 lg:mx-0 lg:px-0">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.key}
             id={`tab-${t.key}`}
@@ -185,6 +187,7 @@ function Content({ p }: { p: Programme }) {
       <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === 'overview' && <OverviewTab p={p} go={go} />}
         {tab === 'admission' && <AdmissionTab p={p} />}
+        {tab === 'credits' && <CreditMatchTab p={p} />}
         {tab === 'apply' && <ApplyTab p={p} />}
         {tab === 'money' && <MoneyTab p={p} />}
         {tab === 'fit' && <FitTab p={p} />}

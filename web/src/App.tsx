@@ -17,6 +17,7 @@ import { EditProgramme, NewProgramme } from './pages/universities/ProgrammeForm'
 import { Universities } from './pages/universities/Universities'
 import { Privacy } from './pages/Privacy'
 import { Onboarding } from './pages/onboarding/Wizard'
+import { CreditsPage } from './pages/profile/Credits'
 import { SectionPage, UploadsPage } from './pages/profile/ProfilePages'
 import { Profile } from './pages/profile/Profile'
 import { SearchPage } from './pages/Search'
@@ -38,6 +39,7 @@ export function App() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/profile/uploads" element={<UploadsPage />} />
+            <Route path="/profile/credits" element={<CreditsPage />} />
             <Route path="/profile/:section" element={<SectionPage />} />
             <Route path="/universities" element={<Universities />} />
             <Route path="/universities/new" element={<NewProgramme />} />

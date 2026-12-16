@@ -46,7 +46,9 @@ def seed_profile(admin_db, user_id):
     education = add("education_record (user_id, level) values (%s, 'school10')", user_id)
     add("subject_row (user_id, education_id) values (%s, %s)", user_id, education["id"])
     semester = add("semester (user_id, number) values (%s, 1)", user_id)
-    add("academic_course (user_id, semester_id) values (%s, %s)", user_id, semester["id"])
+    course = add("academic_course (user_id, semester_id) values (%s, %s)", user_id, semester["id"])
+    add("course_fact (user_id, course_id) values (%s, %s)", user_id, course["id"])
+    add("credit_setting (user_id) values (%s)", user_id)
     add("grading_scale (user_id) values (%s)", user_id)
     add("test_record (user_id, name) values (%s, 'IELTS')", user_id)
     add("aps_record (user_id) values (%s)", user_id)
@@ -87,6 +89,7 @@ def seed_planner(admin_db, user_id):
     programme = add(
         "programme (user_id, university_id, name) values (%s, %s, 'P')", user_id, university["id"]
     )
+    add("credit_rule (user_id, programme_id, rules) values (%s, %s, '{}')", user_id, programme["id"])
     add(
         "programme_requirement (user_id, programme_id, kind, label) values (%s, %s, 'other', 'R')",
         user_id,

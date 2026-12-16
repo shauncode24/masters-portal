@@ -159,6 +159,11 @@ function ProfileHeader({
                 Guided setup
               </Link>
             )}
+            {preferences.country === 'de' && (
+              <Link to="/profile/credits" onClick={guard} className={headButton('outline')}>
+                ECTS and topics
+              </Link>
+            )}
             <Link to="/profile/uploads" onClick={guard} className={headButton('outline')}>
               <Upload aria-hidden className="size-4" />
               Upload document

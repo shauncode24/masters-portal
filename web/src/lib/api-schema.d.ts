@@ -1383,6 +1383,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Credits */
+        get: operations["read_credits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/credits/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Credit Settings */
+        put: operations["save_credit_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/credits/courses/{course_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Save Course Facts */
+        patch: operations["save_course_facts"];
+        trace?: never;
+    };
+    "/api/credits/confirm-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Suggestions */
+        post: operations["confirm_suggestions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/programmes/{programme_id}/credit-match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Match */
+        get: operations["read_match"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/programmes/{programme_id}/credit-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Credit Rules */
+        put: operations["save_credit_rules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/export": {
         parameters: {
             query?: never;
@@ -1569,6 +1671,15 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** AreaCourse */
+        AreaCourse: {
+            /** Label */
+            label: string;
+            /** Ects */
+            ects: string;
+            /** In Progress */
+            in_progress: boolean;
+        };
         /** AreaOut */
         AreaOut: {
             /** Key */
@@ -1581,6 +1692,73 @@ export interface components {
             credits_missing: number;
             /** Evidence */
             evidence: components["schemas"]["EvidenceOut"][];
+        };
+        /** AreaResult */
+        AreaResult: {
+            /** Name */
+            name: string;
+            /** Min Ects */
+            min_ects: string;
+            /** Completed */
+            completed: string;
+            /** In Progress */
+            in_progress: string;
+            /** Missing */
+            missing: string;
+            /** Courses */
+            courses: components["schemas"]["AreaCourse"][];
+        };
+        /** AreaRule */
+        "AreaRule-Input": {
+            /** Name */
+            name: string;
+            /** Min Ects */
+            min_ects: number | string;
+            /** Topics */
+            topics?: string[];
+            /**
+             * Core
+             * @default false
+             */
+            core: boolean;
+            /**
+             * Conditions Allowed
+             * @default true
+             */
+            conditions_allowed: boolean;
+            /**
+             * Takes Surplus
+             * @default false
+             */
+            takes_surplus: boolean;
+            /** Points */
+            points?: number | string | null;
+        };
+        /** AreaRule */
+        "AreaRule-Output": {
+            /** Name */
+            name: string;
+            /** Min Ects */
+            min_ects: string;
+            /** Topics */
+            topics?: string[];
+            /**
+             * Core
+             * @default false
+             */
+            core: boolean;
+            /**
+             * Conditions Allowed
+             * @default true
+             */
+            conditions_allowed: boolean;
+            /**
+             * Takes Surplus
+             * @default false
+             */
+            takes_surplus: boolean;
+            /** Points */
+            points?: string | null;
         };
         /** Attention */
         Attention: {
@@ -1873,6 +2051,62 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** CourseCredit */
+        CourseCredit: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Semester */
+            semester: number;
+            /** Code */
+            code: string | null;
+            /** Name */
+            name: string | null;
+            /** Credits */
+            credits: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "theory" | "lab" | "project" | "thesis" | "non_academic";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "completed" | "in_progress" | "failed";
+            /** Weekly Hours */
+            weekly_hours: string | null;
+            /** Ects Override */
+            ects_override: string | null;
+            /** Ects */
+            ects: string | null;
+            /** Topics */
+            topics: components["schemas"]["TopicShare-Output"][] | null;
+            /** Suggested */
+            suggested: components["schemas"]["TopicShare-Output"][];
+            /** Suggested From */
+            suggested_from: string;
+            /** Has Syllabus */
+            has_syllabus: boolean;
+        };
+        /**
+         * CourseFactIn
+         * @description Only the fields sent are changed. A null goes back to what the app works out.
+         */
+        CourseFactIn: {
+            /** Kind */
+            kind?: ("theory" | "lab" | "project" | "thesis" | "non_academic") | null;
+            /** Status */
+            status?: ("completed" | "in_progress" | "failed") | null;
+            /** Weekly Hours */
+            weekly_hours?: number | string | null;
+            /** Ects Override */
+            ects_override?: number | string | null;
+            /** Topics */
+            topics?: components["schemas"]["TopicShare-Input"][] | null;
+        };
         /** CourseIn */
         CourseIn: {
             /** Id */
@@ -1936,6 +2170,212 @@ export interface components {
             status: "covered" | "to_confirm" | "missing";
             /** Section Ids */
             section_ids: string[];
+        };
+        /** CreditMatch */
+        CreditMatch: {
+            rules: components["schemas"]["CreditRules-Output"];
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "no_rules" | "cannot_tell" | "sufficient" | "sufficient_if_passed" | "may_be_conditional" | "short" | "short_beyond_limit";
+            /** Message */
+            message: string;
+            /** Degree Ects */
+            degree_ects: number;
+            /** Total Missing */
+            total_missing: string;
+            /** German Grade */
+            german_grade: string | null;
+            /** Areas */
+            areas: components["schemas"]["AreaResult"][];
+            points: components["schemas"]["PointsResult"] | null;
+            /** Unreviewed */
+            unreviewed: string[];
+            /** Notes */
+            notes: string[];
+            /** Topics */
+            topics: components["schemas"]["TopicChoice"][];
+            /** Sources */
+            sources: components["schemas"]["TopicChoice"][];
+        };
+        /** CreditOverview */
+        CreditOverview: {
+            settings: components["schemas"]["CreditSettings-Output"];
+            /** Topics */
+            topics: components["schemas"]["TopicChoice"][];
+            /** Courses */
+            courses: components["schemas"]["CourseCredit"][];
+            /** Completed Ects */
+            completed_ects: string;
+            /** In Progress Ects */
+            in_progress_ects: string;
+            /** Notes */
+            notes: string[];
+        };
+        /** CreditRules */
+        "CreditRules-Input": {
+            /** Degree Ects */
+            degree_ects?: number | null;
+            /** Min Degree Ects */
+            min_degree_ects?: number | null;
+            /** Method */
+            method?: ("proportional" | "contact_hours" | "course_count") | null;
+            /** Hours Per Ects */
+            hours_per_ects?: number | string | null;
+            /**
+             * Split Courses
+             * @default true
+             */
+            split_courses: boolean;
+            /** Areas */
+            areas?: components["schemas"]["AreaRule-Input"][];
+            /** Max Core Missing */
+            max_core_missing?: number | string | null;
+            /**
+             * Conditional
+             * @default unknown
+             * @enum {string}
+             */
+            conditional: "unknown" | "allowed" | "none";
+            /** Conditional Max */
+            conditional_max?: number | string | null;
+            /** Pass Grade */
+            pass_grade?: number | string | null;
+            /**
+             * Grade Decimals
+             * @default 2
+             * @enum {integer}
+             */
+            grade_decimals: 1 | 2;
+            points?: components["schemas"]["PointsRule-Input"] | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** Checked On */
+            checked_on?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** CreditRules */
+        "CreditRules-Output": {
+            /** Degree Ects */
+            degree_ects?: number | null;
+            /** Min Degree Ects */
+            min_degree_ects?: number | null;
+            /** Method */
+            method?: ("proportional" | "contact_hours" | "course_count") | null;
+            /** Hours Per Ects */
+            hours_per_ects?: string | null;
+            /**
+             * Split Courses
+             * @default true
+             */
+            split_courses: boolean;
+            /** Areas */
+            areas?: components["schemas"]["AreaRule-Output"][];
+            /** Max Core Missing */
+            max_core_missing?: string | null;
+            /**
+             * Conditional
+             * @default unknown
+             * @enum {string}
+             */
+            conditional: "unknown" | "allowed" | "none";
+            /** Conditional Max */
+            conditional_max?: string | null;
+            /** Pass Grade */
+            pass_grade?: string | null;
+            /**
+             * Grade Decimals
+             * @default 2
+             * @enum {integer}
+             */
+            grade_decimals: 1 | 2;
+            points?: components["schemas"]["PointsRule-Output"] | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** Checked On */
+            checked_on?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** CreditSettings */
+        "CreditSettings-Input": {
+            /** Total Credits */
+            total_credits?: number | string | null;
+            /**
+             * Target Ects
+             * @default 240
+             */
+            target_ects: number;
+            /**
+             * Method
+             * @default proportional
+             * @enum {string}
+             */
+            method: "proportional" | "contact_hours" | "course_count";
+            /**
+             * Weeks
+             * @default 15
+             */
+            weeks: number;
+            /**
+             * Multiplier
+             * @default 2.5
+             */
+            multiplier: number | string;
+            /**
+             * Hours Per Ects
+             * @default 30
+             */
+            hours_per_ects: number | string;
+            /**
+             * Honours
+             * @default base
+             * @enum {string}
+             */
+            honours: "base" | "earned";
+            /** Total Courses */
+            total_courses?: number | null;
+        };
+        /** CreditSettings */
+        "CreditSettings-Output": {
+            /** Total Credits */
+            total_credits?: string | null;
+            /**
+             * Target Ects
+             * @default 240
+             */
+            target_ects: number;
+            /**
+             * Method
+             * @default proportional
+             * @enum {string}
+             */
+            method: "proportional" | "contact_hours" | "course_count";
+            /**
+             * Weeks
+             * @default 15
+             */
+            weeks: number;
+            /**
+             * Multiplier
+             * @default 2.5
+             */
+            multiplier: string;
+            /**
+             * Hours Per Ects
+             * @default 30
+             */
+            hours_per_ects: string;
+            /**
+             * Honours
+             * @default base
+             * @enum {string}
+             */
+            honours: "base" | "earned";
+            /** Total Courses */
+            total_courses?: number | null;
         };
         /** Document */
         Document: {
@@ -2905,6 +3345,88 @@ export interface components {
             default: boolean;
             /** Blocked */
             blocked?: string | null;
+        };
+        /** PointsResult */
+        PointsResult: {
+            /** Curriculum */
+            curriculum: string;
+            /** Grade */
+            grade: string | null;
+            /** Total */
+            total: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "pass" | "second_stage" | "fail" | "unknown";
+            /** Message */
+            message: string;
+        };
+        /** PointsRule */
+        "PointsRule-Input": {
+            /**
+             * Area Mode
+             * @default all_or_nothing
+             * @enum {string}
+             */
+            area_mode: "all_or_nothing" | "proportional";
+            /** Grade Max */
+            grade_max?: number | string | null;
+            /** Grade Better Than */
+            grade_better_than?: number | string | null;
+            /** Grade Step */
+            grade_step?: number | string | null;
+            /**
+             * Grade Per Step
+             * @default 1
+             */
+            grade_per_step: number | string;
+            /**
+             * Part Step Counts
+             * @default false
+             */
+            part_step_counts: boolean;
+            /** Pass At */
+            pass_at?: number | string | null;
+            /** Fail Below */
+            fail_below?: number | string | null;
+            /** Other Max */
+            other_max?: number | string | null;
+            /** Final Pass At */
+            final_pass_at?: number | string | null;
+        };
+        /** PointsRule */
+        "PointsRule-Output": {
+            /**
+             * Area Mode
+             * @default all_or_nothing
+             * @enum {string}
+             */
+            area_mode: "all_or_nothing" | "proportional";
+            /** Grade Max */
+            grade_max?: string | null;
+            /** Grade Better Than */
+            grade_better_than?: string | null;
+            /** Grade Step */
+            grade_step?: string | null;
+            /**
+             * Grade Per Step
+             * @default 1
+             */
+            grade_per_step: string;
+            /**
+             * Part Step Counts
+             * @default false
+             */
+            part_step_counts: boolean;
+            /** Pass At */
+            pass_at?: string | null;
+            /** Fail Below */
+            fail_below?: string | null;
+            /** Other Max */
+            other_max?: string | null;
+            /** Final Pass At */
+            final_pass_at?: string | null;
         };
         /** Preferences */
         Preferences: {
@@ -4270,6 +4792,27 @@ export interface components {
             skipped: number;
             /** Tasks */
             tasks: components["schemas"]["TaskOut"][];
+        };
+        /** TopicChoice */
+        TopicChoice: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** TopicShare */
+        "TopicShare-Input": {
+            /** Topic */
+            topic: string;
+            /** Share */
+            share: number | string;
+        };
+        /** TopicShare */
+        "TopicShare-Output": {
+            /** Topic */
+            topic: string;
+            /** Share */
+            share: string;
         };
         /**
          * TypedIn
@@ -7659,6 +8202,180 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchGroup"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_credits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditOverview"];
+                };
+            };
+        };
+    };
+    save_credit_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditSettings-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_course_facts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourseFactIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_suggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditOverview"];
+                };
+            };
+        };
+    };
+    read_match: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditMatch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_credit_rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditRules-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditMatch"];
                 };
             };
             /** @description Validation Error */

@@ -5207,6 +5207,268 @@
         }
       }
     },
+    "/api/credits": {
+      "get": {
+        "tags": [
+          "credits"
+        ],
+        "summary": "Read Credits",
+        "operationId": "read_credits",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditOverview"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/credits/settings": {
+      "put": {
+        "tags": [
+          "credits"
+        ],
+        "summary": "Save Credit Settings",
+        "operationId": "save_credit_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditSettings-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/credits/courses/{course_id}": {
+      "patch": {
+        "tags": [
+          "credits"
+        ],
+        "summary": "Save Course Facts",
+        "operationId": "save_course_facts",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Course Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourseFactIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/credits/confirm-suggestions": {
+      "post": {
+        "tags": [
+          "credits"
+        ],
+        "summary": "Confirm Suggestions",
+        "operationId": "confirm_suggestions",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditOverview"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/programmes/{programme_id}/credit-match": {
+      "get": {
+        "tags": [
+          "credits"
+        ],
+        "summary": "Read Match",
+        "operationId": "read_match",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "programme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Programme Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditMatch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/programmes/{programme_id}/credit-rules": {
+      "put": {
+        "tags": [
+          "credits"
+        ],
+        "summary": "Save Credit Rules",
+        "operationId": "save_credit_rules",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "programme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Programme Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditRules-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreditMatch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings/export": {
       "get": {
         "tags": [
@@ -5807,6 +6069,29 @@
         ],
         "title": "AreaChoice"
       },
+      "AreaCourse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "ects": {
+            "type": "string",
+            "title": "Ects"
+          },
+          "in_progress": {
+            "type": "boolean",
+            "title": "In Progress"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "ects",
+          "in_progress"
+        ],
+        "title": "AreaCourse"
+      },
       "AreaOut": {
         "properties": {
           "key": {
@@ -5849,6 +6134,171 @@
           "evidence"
         ],
         "title": "AreaOut"
+      },
+      "AreaResult": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "min_ects": {
+            "type": "string",
+            "title": "Min Ects"
+          },
+          "completed": {
+            "type": "string",
+            "title": "Completed"
+          },
+          "in_progress": {
+            "type": "string",
+            "title": "In Progress"
+          },
+          "missing": {
+            "type": "string",
+            "title": "Missing"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/AreaCourse"
+            },
+            "type": "array",
+            "title": "Courses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "min_ects",
+          "completed",
+          "in_progress",
+          "missing",
+          "courses"
+        ],
+        "title": "AreaResult"
+      },
+      "AreaRule-Input": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "min_ects": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 300.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Min Ects"
+          },
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Topics"
+          },
+          "core": {
+            "type": "boolean",
+            "title": "Core",
+            "default": false
+          },
+          "conditions_allowed": {
+            "type": "boolean",
+            "title": "Conditions Allowed",
+            "default": true
+          },
+          "takes_surplus": {
+            "type": "boolean",
+            "title": "Takes Surplus",
+            "default": false
+          },
+          "points": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "min_ects"
+        ],
+        "title": "AreaRule"
+      },
+      "AreaRule-Output": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "min_ects": {
+            "type": "string",
+            "title": "Min Ects"
+          },
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Topics"
+          },
+          "core": {
+            "type": "boolean",
+            "title": "Core",
+            "default": false
+          },
+          "conditions_allowed": {
+            "type": "boolean",
+            "title": "Conditions Allowed",
+            "default": true
+          },
+          "takes_surplus": {
+            "type": "boolean",
+            "title": "Takes Surplus",
+            "default": false
+          },
+          "points": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "min_ects"
+        ],
+        "title": "AreaRule"
       },
       "Attention": {
         "properties": {
@@ -6701,6 +7151,241 @@
         ],
         "title": "CostLine"
       },
+      "CourseCredit": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "semester": {
+            "type": "integer",
+            "title": "Semester"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "credits": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credits"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "theory",
+              "lab",
+              "project",
+              "thesis",
+              "non_academic"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "in_progress",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "weekly_hours": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Hours"
+          },
+          "ects_override": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ects Override"
+          },
+          "ects": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ects"
+          },
+          "topics": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TopicShare-Output"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topics"
+          },
+          "suggested": {
+            "items": {
+              "$ref": "#/components/schemas/TopicShare-Output"
+            },
+            "type": "array",
+            "title": "Suggested"
+          },
+          "suggested_from": {
+            "type": "string",
+            "title": "Suggested From"
+          },
+          "has_syllabus": {
+            "type": "boolean",
+            "title": "Has Syllabus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "course_id",
+          "semester",
+          "code",
+          "name",
+          "credits",
+          "kind",
+          "status",
+          "weekly_hours",
+          "ects_override",
+          "ects",
+          "topics",
+          "suggested",
+          "suggested_from",
+          "has_syllabus"
+        ],
+        "title": "CourseCredit"
+      },
+      "CourseFactIn": {
+        "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "theory",
+                  "lab",
+                  "project",
+                  "thesis",
+                  "non_academic"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "completed",
+                  "in_progress",
+                  "failed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "weekly_hours": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 60.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Hours"
+          },
+          "ects_override": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 60.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ects Override"
+          },
+          "topics": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TopicShare-Input"
+                },
+                "type": "array",
+                "maxItems": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topics"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CourseFactIn",
+        "description": "Only the fields sent are changed. A null goes back to what the app works out."
+      },
       "CourseIn": {
         "properties": {
           "id": {
@@ -6987,6 +7672,689 @@
           "section_ids"
         ],
         "title": "CourseRow"
+      },
+      "CreditMatch": {
+        "properties": {
+          "rules": {
+            "$ref": "#/components/schemas/CreditRules-Output"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "no_rules",
+              "cannot_tell",
+              "sufficient",
+              "sufficient_if_passed",
+              "may_be_conditional",
+              "short",
+              "short_beyond_limit"
+            ],
+            "title": "Outcome"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "degree_ects": {
+            "type": "integer",
+            "title": "Degree Ects"
+          },
+          "total_missing": {
+            "type": "string",
+            "title": "Total Missing"
+          },
+          "german_grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "German Grade"
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/AreaResult"
+            },
+            "type": "array",
+            "title": "Areas"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointsResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unreviewed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unreviewed"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/TopicChoice"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/TopicChoice"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rules",
+          "outcome",
+          "message",
+          "degree_ects",
+          "total_missing",
+          "german_grade",
+          "areas",
+          "points",
+          "unreviewed",
+          "notes",
+          "topics",
+          "sources"
+        ],
+        "title": "CreditMatch"
+      },
+      "CreditOverview": {
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/CreditSettings-Output"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/TopicChoice"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/CourseCredit"
+            },
+            "type": "array",
+            "title": "Courses"
+          },
+          "completed_ects": {
+            "type": "string",
+            "title": "Completed Ects"
+          },
+          "in_progress_ects": {
+            "type": "string",
+            "title": "In Progress Ects"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "settings",
+          "topics",
+          "courses",
+          "completed_ects",
+          "in_progress_ects",
+          "notes"
+        ],
+        "title": "CreditOverview"
+      },
+      "CreditRules-Input": {
+        "properties": {
+          "degree_ects": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 360.0,
+                "minimum": 60.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree Ects"
+          },
+          "min_degree_ects": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 360.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Degree Ects"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "proportional",
+                  "contact_hours",
+                  "course_count"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "hours_per_ects": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 40.0,
+                "minimum": 20.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours Per Ects"
+          },
+          "split_courses": {
+            "type": "boolean",
+            "title": "Split Courses",
+            "default": true
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/AreaRule-Input"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Areas"
+          },
+          "max_core_missing": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 300.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Core Missing"
+          },
+          "conditional": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "allowed",
+              "none"
+            ],
+            "title": "Conditional",
+            "default": "unknown"
+          },
+          "conditional_max": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 300.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conditional Max"
+          },
+          "pass_grade": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass Grade"
+          },
+          "grade_decimals": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Grade Decimals",
+            "default": 2
+          },
+          "points": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointsRule-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "checked_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked On"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CreditRules"
+      },
+      "CreditRules-Output": {
+        "properties": {
+          "degree_ects": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 360.0,
+                "minimum": 60.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree Ects"
+          },
+          "min_degree_ects": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 360.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Degree Ects"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "proportional",
+                  "contact_hours",
+                  "course_count"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "hours_per_ects": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours Per Ects"
+          },
+          "split_courses": {
+            "type": "boolean",
+            "title": "Split Courses",
+            "default": true
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/AreaRule-Output"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Areas"
+          },
+          "max_core_missing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Core Missing"
+          },
+          "conditional": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "allowed",
+              "none"
+            ],
+            "title": "Conditional",
+            "default": "unknown"
+          },
+          "conditional_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conditional Max"
+          },
+          "pass_grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass Grade"
+          },
+          "grade_decimals": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Grade Decimals",
+            "default": 2
+          },
+          "points": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointsRule-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "checked_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked On"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CreditRules"
+      },
+      "CreditSettings-Input": {
+        "properties": {
+          "total_credits": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Credits"
+          },
+          "target_ects": {
+            "type": "integer",
+            "maximum": 360.0,
+            "minimum": 60.0,
+            "title": "Target Ects",
+            "default": 240
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "proportional",
+              "contact_hours",
+              "course_count"
+            ],
+            "title": "Method",
+            "default": "proportional"
+          },
+          "weeks": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Weeks",
+            "default": 15
+          },
+          "multiplier": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 5.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Multiplier",
+            "default": "2.5"
+          },
+          "hours_per_ects": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 40.0,
+                "minimum": 20.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Hours Per Ects",
+            "default": "30"
+          },
+          "honours": {
+            "type": "string",
+            "enum": [
+              "base",
+              "earned"
+            ],
+            "title": "Honours",
+            "default": "base"
+          },
+          "total_courses": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Courses"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CreditSettings"
+      },
+      "CreditSettings-Output": {
+        "properties": {
+          "total_credits": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Credits"
+          },
+          "target_ects": {
+            "type": "integer",
+            "maximum": 360.0,
+            "minimum": 60.0,
+            "title": "Target Ects",
+            "default": 240
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "proportional",
+              "contact_hours",
+              "course_count"
+            ],
+            "title": "Method",
+            "default": "proportional"
+          },
+          "weeks": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Weeks",
+            "default": 15
+          },
+          "multiplier": {
+            "type": "string",
+            "title": "Multiplier",
+            "default": "2.5"
+          },
+          "hours_per_ects": {
+            "type": "string",
+            "title": "Hours Per Ects",
+            "default": "30"
+          },
+          "honours": {
+            "type": "string",
+            "enum": [
+              "base",
+              "earned"
+            ],
+            "title": "Honours",
+            "default": "base"
+          },
+          "total_courses": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Courses"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CreditSettings"
       },
       "Document": {
         "properties": {
@@ -10586,6 +11954,302 @@
           "label"
         ],
         "title": "PlanLine"
+      },
+      "PointsResult": {
+        "properties": {
+          "curriculum": {
+            "type": "string",
+            "title": "Curriculum"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "second_stage",
+              "fail",
+              "unknown"
+            ],
+            "title": "Verdict"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "curriculum",
+          "grade",
+          "total",
+          "verdict",
+          "message"
+        ],
+        "title": "PointsResult"
+      },
+      "PointsRule-Input": {
+        "properties": {
+          "area_mode": {
+            "type": "string",
+            "enum": [
+              "all_or_nothing",
+              "proportional"
+            ],
+            "title": "Area Mode",
+            "default": "all_or_nothing"
+          },
+          "grade_max": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade Max"
+          },
+          "grade_better_than": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 5.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade Better Than"
+          },
+          "grade_step": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 3.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade Step"
+          },
+          "grade_per_step": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Grade Per Step",
+            "default": "1"
+          },
+          "part_step_counts": {
+            "type": "boolean",
+            "title": "Part Step Counts",
+            "default": false
+          },
+          "pass_at": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 500.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass At"
+          },
+          "fail_below": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 500.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fail Below"
+          },
+          "other_max": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 500.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Max"
+          },
+          "final_pass_at": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 500.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Pass At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PointsRule"
+      },
+      "PointsRule-Output": {
+        "properties": {
+          "area_mode": {
+            "type": "string",
+            "enum": [
+              "all_or_nothing",
+              "proportional"
+            ],
+            "title": "Area Mode",
+            "default": "all_or_nothing"
+          },
+          "grade_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade Max"
+          },
+          "grade_better_than": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade Better Than"
+          },
+          "grade_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade Step"
+          },
+          "grade_per_step": {
+            "type": "string",
+            "title": "Grade Per Step",
+            "default": "1"
+          },
+          "part_step_counts": {
+            "type": "boolean",
+            "title": "Part Step Counts",
+            "default": false
+          },
+          "pass_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass At"
+          },
+          "fail_below": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fail Below"
+          },
+          "other_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Max"
+          },
+          "final_pass_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Pass At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PointsRule"
       },
       "Preferences": {
         "properties": {
@@ -15681,6 +17345,71 @@
           "tasks"
         ],
         "title": "TimelineOut"
+      },
+      "TopicChoice": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "TopicChoice"
+      },
+      "TopicShare-Input": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Share"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "topic",
+          "share"
+        ],
+        "title": "TopicShare"
+      },
+      "TopicShare-Output": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "share": {
+            "type": "string",
+            "title": "Share"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "topic",
+          "share"
+        ],
+        "title": "TopicShare"
       },
       "TypedIn": {
         "properties": {

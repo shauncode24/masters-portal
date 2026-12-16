@@ -75,6 +75,10 @@ An upload to the `syllabus` slot queues a `syllabus` job. The worker reads the p
 
 Prerequisite areas (`pipeline/areas.py`) are keyword rules over subject names and linked syllabus text. They are shown with the subject and words they came from. A programme requirement of kind `subject_area` lists them as evidence but is always "needs verification": keywords never decide eligibility.
 
+## Credit matching
+
+`services/curricular.py` holds the rules as pure functions on exact decimals; `services/credits.py` reads and stores. Tables: `credit_setting` (one per user), `course_fact` (per course, including confirmed topics) and `credit_rule` (one JSON document per programme, validated by `schemas_credits.CreditRules`). The topic list is `pipeline/topics.py`; unit hours are read from section text by `pipeline/units.py` when asked, not stored.
+
 ## Security
 
 - Row Level Security on every table and bucket, with automated tests for other-user and anonymous access.

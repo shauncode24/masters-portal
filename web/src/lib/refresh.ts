@@ -7,6 +7,8 @@ export const SHARED_KEYS = [
   ['me'],
   ['profile'],
   ['syllabus'],
+  ['credits'],
+  ['credit-match'],
   ['programmes'],
   ['programme'],
   ['compare'],

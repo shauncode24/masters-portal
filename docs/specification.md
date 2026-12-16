@@ -126,6 +126,15 @@ One guided flow: personal, 10th, 12th, B.Tech semesters, syllabus, tests, APS, S
 ### 8.5 Missing-document check
 Compares attached documents with a programme's requirements and flags missing, expired, unreadable and incomplete items. Programme-specific exceptions can be recorded.
 
+## 8a. German credit matching (owner's request, 16 December 2026)
+
+German mode only. An estimate, never an admission decision.
+
+- **Rules are typed by the user on each programme** (Credit match tab): subject areas with minimum ECTS and accepted topics, core and surplus flags, degree ECTS, conversion method, whether courses may be split, conditional admission and its limit, a core shortfall limit, grade rounding, an optional points system, and the source with the date checked. Nothing is specific to a university. Rules can be copied from another programme.
+- **The user's side is entered once** (Profile, ECTS and topics): conversion method and graduation credits; per course its kind, status, weekly hours or official ECTS, and confirmed topics with their shares.
+- Topics are suggested by fixed rules from syllabus unit hours or the course name. **Only confirmed topics count.** No AI.
+- Results: completed and running ECTS per area, shortfalls with no compensation between areas, the courses behind each figure, an outcome, points where the programme uses them, and a spreadsheet download. A points figure is shown only where the user entered a points system.
+
 ## 9. Calendar and tasks
 
 - Internal calendar.

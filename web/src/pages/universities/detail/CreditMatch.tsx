@@ -1,0 +1,323 @@
+// The programme's side of German credit matching: its rules, typed by the user, and how the
+// user's courses measure up. The server does all the matching.
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Download, Plus } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+import { Checkbox, RemoveButton, Select, TextArea } from '../../../components/form'
+import { Pill } from '../../../components/layout'
+import { Button, ErrorState, Field, Loading, Notice, UrlField } from '../../../components/ui'
+import { api, call } from '../../../lib/api'
+import { useMatch, type Match, type Rules } from '../../../lib/credits'
+import { asInput } from '../../../lib/profile'
+import { useRefreshAll } from '../../../lib/refresh'
+import { Block, empty, type Detail } from './shared'
+
+const OUTCOMES: Record<Match['outcome'], [string, 'success' | 'warning' | 'danger' | 'neutral']> = {
+  no_rules: ['No rules yet', 'neutral'],
+  cannot_tell: ['Cannot tell yet', 'warning'],
+  sufficient: ['Looks sufficient', 'success'],
+  sufficient_if_passed: ['Sufficient if you pass', 'success'],
+  may_be_conditional: ['Short, may be conditional', 'warning'],
+  short: ['Short', 'danger'],
+  short_beyond_limit: ['Short beyond the limit', 'danger'],
+}
+const VERDICTS = { pass: 'Passes outright', second_stage: 'Second stage', fail: 'Below the line', unknown: 'Cannot tell' }
+
+const blank = (v: unknown) => (v === null || v === undefined ? '' : String(v))
+const orNull = (v: string) => (v.trim() === '' ? null : v.trim())
+
+function csv(match: Match, name: string) {
+  const cell = (v: unknown) => `"${String(v).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`
+  const rows = [['Area', 'Minimum ECTS', 'Course', 'ECTS', 'Status']]
+  for (const a of match.areas) {
+    for (const c of a.courses) rows.push([a.name, String(Number(a.min_ects)), c.label, String(Number(c.ects)), c.in_progress ? 'Running' : 'Completed'])
+    rows.push([a.name, String(Number(a.min_ects)), 'Missing', String(Number(a.missing)), ''])
+  }
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }))
+  link.download = `credit-match-${name.replace(/[^A-Za-z0-9]+/g, '-')}.csv`
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
+
+function Result({ match, name }: { match: Match; name: string }) {
+  const [label, tone] = OUTCOMES[match.outcome]
+  return (
+    <Block
+      title="Your match"
+      aside={match.areas.length > 0 && (
+        <button type="button" className="inline-flex min-h-8 items-center gap-1 text-accent" onClick={() => csv(match, name)}>
+          <Download aria-hidden className="size-3.5" /> Spreadsheet
+        </button>
+      )}
+      intro="An estimate to prepare your application. The admissions committee makes its own assessment."
+    >
+      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+        <Pill tone={tone}>{label}</Pill>
+        <span>{match.message}</span>
+      </div>
+      <p className="text-xs text-text-muted">
+        Degree counted as {match.degree_ects} ECTS
+        {match.german_grade !== null && ` · German grade ${Number(match.german_grade)}`}
+      </p>
+      {match.notes.map((n) => <p key={n} className="text-xs text-warning">{n}</p>)}
+      {match.unreviewed.length > 0 && (
+        <p className="rounded-lg bg-surface-muted p-3 text-[13px]">
+          {match.unreviewed.length} {match.unreviewed.length === 1 ? 'course needs' : 'courses need'} topics or ECTS.{' '}
+          <Link to="/profile/credits" className="font-medium text-accent underline">Check your courses</Link>
+        </p>
+      )}
+      <ul className="divide-y divide-border">
+        {match.areas.map((a, i) => {
+          const min = Number(a.min_ects)
+          const done = Number(a.completed)
+          const running = Number(a.in_progress)
+          const part = (v: number) => `${min ? Math.min(100, (v / min) * 100) : 100}%`
+          return (
+            <li key={i} className="space-y-1.5 py-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
+                <span className="font-medium">{a.name}</span>
+                <span className="tabular-nums">
+                  {done}{running ? ` + ${running} running` : ''} of {min} ECTS
+                  {Number(a.missing) > 0 ? <span className="text-danger"> · {Number(a.missing)} short</span> : <span className="text-success"> · met</span>}
+                </span>
+              </div>
+              <div aria-hidden className="flex h-1.5 overflow-hidden rounded-full bg-border">
+                <div className="bg-success" style={{ width: part(done) }} />
+                <div className="bg-warning" style={{ width: part(Math.min(running, Math.max(0, min - done))) }} />
+              </div>
+              {a.courses.length > 0 && (
+                <details className="text-xs text-text-muted">
+                  <summary className="cursor-pointer">{a.courses.length} {a.courses.length === 1 ? 'course' : 'courses'}</summary>
+                  <ul className="pt-1">
+                    {a.courses.map((c, j) => (
+                      <li key={j} className="flex justify-between gap-3">
+                        <span>{c.label}{c.in_progress ? ' (running)' : ''}</span>
+                        <span className="tabular-nums">{Number(c.ects)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {match.points && (
+        <div className="space-y-1 rounded-lg bg-surface-muted p-3 text-[13px]">
+          <p className="font-medium">
+            Points: {VERDICTS[match.points.verdict]} · curriculum {Number(match.points.curriculum)}
+            {match.points.grade !== null && `, grade ${Number(match.points.grade)}`}
+          </p>
+          <p>{match.points.message}</p>
+        </div>
+      )}
+    </Block>
+  )
+}
+
+const areaDraft = (a?: NonNullable<Rules['areas']>[number]) => ({
+  name: a?.name ?? '', min_ects: blank(a?.min_ects), topics: a?.topics ?? [], core: a?.core ?? false,
+  conditions_allowed: a?.conditions_allowed ?? true, takes_surplus: a?.takes_surplus ?? false, points: blank(a?.points),
+})
+
+const POINT_FIELDS = [
+  ['pass_at', 'Score that passes outright'],
+  ['fail_below', 'Rejected below'],
+  ['grade_max', 'Most points for the grade'],
+  ['grade_better_than', 'Grade points start better than'],
+  ['grade_step', 'For every step of (grade)'],
+  ['grade_per_step', 'Points per step'],
+  ['other_max', 'Most points in the next stage'],
+  ['final_pass_at', 'Score needed after the next stage'],
+] as const
+
+function draftOf(r: Rules) {
+  const p = r.points
+  return {
+    degree_ects: blank(r.degree_ects), min_degree_ects: blank(r.min_degree_ects), method: blank(r.method),
+    hours_per_ects: blank(r.hours_per_ects), split_courses: r.split_courses ?? true, areas: (r.areas ?? []).map(areaDraft),
+    max_core_missing: blank(r.max_core_missing), conditional: r.conditional ?? 'unknown', conditional_max: blank(r.conditional_max),
+    pass_grade: blank(r.pass_grade), grade_decimals: String(r.grade_decimals ?? 2), uses_points: Boolean(p),
+    area_mode: p?.area_mode ?? 'all_or_nothing', part_step_counts: p?.part_step_counts ?? false,
+    points: Object.fromEntries(POINT_FIELDS.map(([k]) => [k, blank(p?.[k] ?? (k === 'grade_per_step' ? 1 : null))])) as Record<string, string>,
+    source_url: blank(r.source_url), checked_on: blank(r.checked_on), notes: blank(r.notes),
+  }
+}
+type Draft = ReturnType<typeof draftOf>
+
+function bodyOf(d: Draft) {
+  const { uses_points, area_mode, part_step_counts, points, areas, ...rest } = d
+  return {
+    ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, typeof v === 'string' ? orNull(v) : v])),
+    conditional: d.conditional,
+    grade_decimals: Number(d.grade_decimals),
+    areas: areas.map((a) => ({ ...a, name: a.name.trim(), min_ects: a.min_ects || '0', points: orNull(a.points) })),
+    points: uses_points
+      ? { area_mode, part_step_counts, ...Object.fromEntries(Object.entries(points).map(([k, v]) => [k, orNull(v)])), grade_per_step: points.grade_per_step || '1' }
+      : null,
+  }
+}
+
+function RulesForm({ p, match }: { p: Detail; match: Match }) {
+  const [draft, setDraft] = useState<Draft>(() => draftOf(match.rules))
+  const queries = useQueryClient()
+  const refresh = useRefreshAll()
+  const save = useMutation({
+    mutationFn: () => call(api.PUT('/api/programmes/{programme_id}/credit-rules', { params: { path: { programme_id: p.id } }, body: asInput(bodyOf(draft)) })),
+    onSuccess: (next) => {
+      refresh()
+      queries.setQueryData(['credit-match', p.id], next)
+    },
+  })
+  const copy = useMutation({
+    mutationFn: (id: string) => call(api.GET('/api/programmes/{programme_id}/credit-match', { params: { path: { programme_id: id } } })),
+    // Only fills the form; nothing is saved until you press Save.
+    onSuccess: (other) => setDraft({ ...draftOf(other.rules), source_url: '', checked_on: '' }),
+  })
+  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
+  const setArea = (i: number, patch: Partial<Draft['areas'][number]>) =>
+    setDraft((d) => ({ ...d, areas: d.areas.map((a, j) => (j === i ? { ...a, ...patch } : a)) }))
+  const field = (key: 'degree_ects' | 'min_degree_ects' | 'hours_per_ects' | 'max_core_missing' | 'conditional_max' | 'pass_grade' | 'source_url' | 'checked_on' | 'notes' | 'method' | 'grade_decimals') => ({
+    value: draft[key],
+    onChange: (e: { target: { value: string } }) => set({ [key]: e.target.value }),
+  })
+  const grid = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'
+  return (
+    <Block
+      title="This programme's rules"
+      intro="Copy them from the examination or admission regulations. Leave empty what the programme does not say."
+    >
+      {match.sources.length > 0 && (
+        <Select label="Start from another programme's rules" value="" onChange={(e) => e.target.value && copy.mutate(e.target.value)}>
+          <option value="">Choose…</option>
+          {match.sources.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+        </Select>
+      )}
+      <form className="space-y-5" onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate() }}>
+        <div className="space-y-3">
+          <h3 className="text-sm font-medium">Subject areas</h3>
+          <p className="text-xs text-text-muted">A topic listed in several areas goes to the first one, unless a later one takes what the first does not need.</p>
+          {draft.areas.length === 0 && empty('No areas yet. Add one for each subject area or required module group.')}
+          {draft.areas.map((a, i) => (
+            <fieldset key={i} className="space-y-3 rounded-xl border border-border p-3">
+              <legend className="px-1 text-xs text-text-muted">Area {i + 1}</legend>
+              <div className="flex items-end gap-2">
+                <div className="min-w-0 flex-1"><Field label="Name" required maxLength={120} value={a.name} onChange={(e) => setArea(i, { name: e.target.value })} /></div>
+                <div className="w-28"><Field label="Minimum ECTS" required type="number" step="any" min="0" max="300" value={a.min_ects} onChange={(e) => setArea(i, { min_ects: e.target.value })} /></div>
+                <RemoveButton label={`Remove area ${i + 1}`} onClick={() => set({ areas: draft.areas.filter((_, j) => j !== i) })} />
+              </div>
+              <details open={a.topics.length === 0}>
+                <summary className="cursor-pointer text-[13px]">
+                  Topics that count: {a.topics.map((t) => match.topics.find((x) => x.key === t)?.label ?? t).join(', ') || 'none chosen'}
+                </summary>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3">
+                  {match.topics.map((t) => (
+                    <Checkbox
+                      key={t.key}
+                      label={t.label}
+                      checked={a.topics.includes(t.key)}
+                      onChange={(on) => setArea(i, { topics: on ? [...a.topics, t.key] : a.topics.filter((x) => x !== t.key) })}
+                    />
+                  ))}
+                </div>
+              </details>
+              <div className="flex flex-wrap gap-x-5">
+                <Checkbox label="Core (see limit below)" checked={a.core} onChange={(core) => setArea(i, { core })} />
+                <Checkbox label="Conditions allowed" checked={a.conditions_allowed} onChange={(v) => setArea(i, { conditions_allowed: v })} />
+                <Checkbox label="Also takes surplus from areas above" checked={a.takes_surplus} onChange={(v) => setArea(i, { takes_surplus: v })} />
+              </div>
+              {draft.uses_points && (
+                <div className="max-w-48"><Field label="Points for this area" type="number" step="any" min="0" value={a.points} onChange={(e) => setArea(i, { points: e.target.value })} /></div>
+              )}
+            </fieldset>
+          ))}
+          <button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-border-strong px-3 text-[13px] font-medium text-accent" onClick={() => set({ areas: [...draft.areas, areaDraft()] })}>
+            <Plus aria-hidden className="size-4" /> Add an area
+          </button>
+        </div>
+
+        <div className="space-y-3">
+          <h3 className="text-sm font-medium">Counting</h3>
+          <div className={grid}>
+            <Field label="Your degree counts as (ECTS)" type="number" min="60" max="360" placeholder="Your own setting" {...field('degree_ects')} />
+            <Field label="Minimum degree ECTS" type="number" min="0" max="360" {...field('min_degree_ects')} />
+            <Select label="Conversion method" {...field('method')}>
+              <option value="">Your own setting</option>
+              <option value="proportional">Proportional</option>
+              <option value="contact_hours">Contact hours</option>
+              <option value="course_count">Equal share per course</option>
+            </Select>
+            <Field label="Hours in 1 ECTS" type="number" step="0.5" min="20" max="40" placeholder="Your own setting" {...field('hours_per_ects')} />
+            <Select label="German grade" {...field('grade_decimals')}>
+              <option value="2">Two decimals, rounded</option>
+              <option value="1">One decimal, cut off</option>
+            </Select>
+            <Field label="Lowest pass grade on your scale" type="number" step="any" min="0" placeholder="From the Admission tab" {...field('pass_grade')} />
+          </div>
+          <Checkbox label="A course may be split between areas" checked={draft.split_courses} onChange={(split_courses) => set({ split_courses })} />
+        </div>
+
+        <div className="space-y-3">
+          <h3 className="text-sm font-medium">Shortfalls</h3>
+          <div className={grid}>
+            <Select label="Conditional admission" value={draft.conditional} onChange={(e) => set({ conditional: e.target.value as Draft['conditional'] })}>
+              <option value="unknown">Not checked yet</option>
+              <option value="allowed">Possible</option>
+              <option value="none">None</option>
+            </Select>
+            {draft.conditional === 'allowed' && <Field label="Up to how many ECTS" type="number" step="any" min="0" {...field('conditional_max')} />}
+            <Field label="Rejected when core areas lack (ECTS)" type="number" step="any" min="0" {...field('max_core_missing')} />
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <Checkbox label="This programme scores applicants with points" checked={draft.uses_points} onChange={(uses_points) => set({ uses_points })} />
+          {draft.uses_points && (
+            <>
+              <div className={grid}>
+                <Select label="A short area earns" value={draft.area_mode} onChange={(e) => set({ area_mode: e.target.value as Draft['area_mode'] })}>
+                  <option value="all_or_nothing">No points</option>
+                  <option value="proportional">Points in proportion</option>
+                </Select>
+                {POINT_FIELDS.map(([key, label]) => (
+                  <Field key={key} label={label} type="number" step="any" min="0" value={draft.points[key]} onChange={(e) => set({ points: { ...draft.points, [key]: e.target.value } })} />
+                ))}
+              </div>
+              <Checkbox label="A part step of the grade already earns its points" checked={draft.part_step_counts} onChange={(part_step_counts) => set({ part_step_counts })} />
+            </>
+          )}
+        </div>
+
+        <div className="space-y-3">
+          <h3 className="text-sm font-medium">Source</h3>
+          <div className={grid}>
+            <UrlField label="Link to the regulations" {...field('source_url')} />
+            <Field label="Checked on" type="date" {...field('checked_on')} />
+          </div>
+          <TextArea label="Notes" maxLength={4000} {...field('notes')} />
+        </div>
+
+        {(save.error || copy.error) && <Notice tone="danger">{(save.error ?? copy.error)!.message}</Notice>}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" busy={save.isPending}>Save rules</Button>
+          {save.isSuccess && <Notice tone="success">Saved.</Notice>}
+        </div>
+      </form>
+    </Block>
+  )
+}
+
+export function CreditMatchTab({ p }: { p: Detail }) {
+  const query = useMatch(p.id)
+  if (query.error) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+  if (!query.data) return <Loading />
+  return (
+    <div className="space-y-6">
+      {query.data.areas.length > 0 && <Result match={query.data} name={p.university.name} />}
+      {/* Keyed by programme, so what you are typing is not replaced by a background refresh. */}
+      <RulesForm key={p.id} p={p} match={query.data} />
+    </div>
+  )
+}
