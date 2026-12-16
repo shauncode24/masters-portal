@@ -229,3 +229,18 @@ def test_no_semesters_is_not_an_error():
     result = cgpa([], SCALE)
     assert result.value is None
     assert result.flags == []
+
+
+def test_a_credit_only_course_stays_out_of_the_average():
+    result = semester_gpa(
+        semester(1, course("A", "O", "3"), course("Online", "Credit", "3")), SCALE
+    )
+    assert result.value == D("10.00")
+    assert result.flags == []
+
+
+def test_a_subject_and_its_tutorial_are_not_a_repeat():
+    result = cgpa(
+        [semester(1, course("A", "O", code="X1"), course("A", "O", "1", code="X1"))], SCALE
+    )
+    assert "course_repeated" not in codes(result)

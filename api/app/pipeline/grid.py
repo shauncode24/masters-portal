@@ -10,7 +10,7 @@ from collections.abc import Callable
 import numpy as np
 from PIL import Image
 
-from .prepare import _black_and_white, _even_paper, _long_runs, _stretch
+from .prepare import _black_and_white, _even_paper, _long_runs, _sharpness, _stretch
 
 # Sizes are for a page about 2800 pixels tall, and scale with the image.
 _REFERENCE_SIDE = 2800
@@ -27,6 +27,10 @@ _SOLID = (90, 130)
 _MARGIN = 24
 # Where two column edges count as the same one.
 _SAME_EDGE = 12
+# A tilt too small for the page straightening still breaks a thin rule across the table.
+_MAX_LEAN, _LEAN_STEP = 0.6, 0.05
+# Ink in runs this long is ruled lines and large print, which show the lean best.
+_LEAN_RUN = 80
 
 # Words as read from an image in a page segmentation mode.
 Reader = Callable[[Image.Image, int], list]
@@ -49,6 +53,22 @@ def _centres(mask: np.ndarray) -> list[int]:
     return [sum(g) // len(g) for g in groups]
 
 
+def _level(gray: np.ndarray) -> np.ndarray:
+    """The page turned by the small angle that makes its ruled lines level."""
+    scale = max(gray.shape) / _REFERENCE_SIDE
+    ink = _black_and_white(_even(gray), scale) == 0
+    runs = Image.fromarray((_long_runs(ink, int(_LEAN_RUN * scale)) * 255).astype(np.uint8))
+    steps = int(_MAX_LEAN / _LEAN_STEP)
+    angle = max(
+        (step * _LEAN_STEP for step in range(-steps, steps + 1)),
+        key=lambda a: (_sharpness(runs, a), -abs(a)),
+    )
+    if not angle:
+        return gray
+    turned = Image.fromarray(gray).rotate(angle, resample=Image.Resampling.BICUBIC, fillcolor=255)
+    return np.asarray(turned)
+
+
 def find_table(gray: np.ndarray) -> tuple[list[int], list[tuple[int, int]]]:
     """The column edges, and the top and bottom of each row, of the largest ruled table."""
     scale = max(gray.shape) / _REFERENCE_SIDE
@@ -59,6 +79,7 @@ def find_table(gray: np.ndarray) -> tuple[list[int], list[tuple[int, int]]]:
     # Rows with the same column edges belong together, even when a faint rule or a heading
     # comes between them.
     tables: list[tuple[list[int], list[tuple[int, int]]]] = []
+    seen: list[tuple[int, int, list[int]]] = []
     for top, bottom in zip(rules, rules[1:]):
         if not _ROW_HEIGHT[0] * scale <= bottom - top <= _ROW_HEIGHT[1] * scale:
             continue
@@ -69,6 +90,7 @@ def find_table(gray: np.ndarray) -> tuple[list[int], list[tuple[int, int]]]:
         )
         upright = _centres(ink[top + 4 : bottom - 3].mean(axis=0) > _DOWN)
         near = _SAME_EDGE * scale
+        seen.append((top, bottom, upright))
         for columns, rows in tables:
             # A row of a table already found, even when both its rules have partly faded.
             inside = [x for x in upright if columns[0] - near <= x <= columns[-1] + near]
@@ -81,8 +103,23 @@ def find_table(gray: np.ndarray) -> tuple[list[int], list[tuple[int, int]]]:
             edges = [x for x in upright if ruled[0] - 10 <= x <= ruled[-1] + 10]
             if len(edges) > _MIN_COLUMNS:
                 tables.append((edges, [(top, bottom)]))
-    largest = max(tables, key=lambda table: len(table[1]), default=([], []))
-    return largest if len(largest[1]) >= _MIN_ROWS else ([], [])
+    columns, rows = max(tables, key=lambda table: len(table[1]), default=([], []))
+    if len(rows) < _MIN_ROWS:
+        return [], []
+    # Rows right under the table with some columns merged: its total.
+    near = _SAME_EDGE * scale
+    for top, bottom, upright in seen:
+        if top != rows[-1][1]:
+            continue
+        inside = [x for x in upright if columns[0] - near <= x <= columns[-1] + near]
+        if (
+            len(inside) > _MIN_COLUMNS
+            and abs(inside[0] - columns[0]) <= near
+            and abs(inside[-1] - columns[-1]) <= near
+            and all(any(abs(x - c) <= near for c in columns) for x in inside)
+        ):
+            rows.append((top, bottom))
+    return columns, rows
 
 
 def _framed(cell: np.ndarray, dark: np.ndarray) -> Image.Image | None:
@@ -117,7 +154,7 @@ def _read_together(cells: list[Image.Image], read: Reader) -> list[str]:
 def read_table(image: Image.Image, read: Reader) -> tuple[list[list[str]], list[str]]:
     """The text of each cell of the page's largest ruled table, and a second reading of its
     first column to compare with. Both empty when the page has no such table."""
-    gray = np.asarray(image.convert("RGB")).max(axis=2)
+    gray = _level(np.asarray(image.convert("RGB")).max(axis=2))
     columns, rows = find_table(gray)
     if not rows:
         return [], []

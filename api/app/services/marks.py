@@ -134,8 +134,14 @@ def _points(course: Course, scale: dict[str, Decimal]) -> Decimal | None:
     return scale.get(grade_key(course.grade))
 
 
+def _credit_only(course: Course) -> bool:
+    """Passed for credit alone, as printed: it has no points and stays out of the average."""
+    return course.grade_points is None and grade_key(course.grade or "") == "CREDIT"
+
+
 def _weigh(courses: Sequence[Course], scale: dict[str, Decimal]):
     """Total points and credits, and the courses that stop them being complete."""
+    courses = [c for c in courses if not _credit_only(c)]
     no_credits = [c for c in courses if c.credits is None]
     no_points = [
         c for c in courses if c.credits is not None and c.credits > 0 and _points(c, scale) is None
@@ -189,7 +195,8 @@ def cgpa(
     for sem in sorted(semesters, key=lambda s: s.number):
         for course in sem.courses:
             key = (course.code or "").strip().upper()
-            if key and key in seen:
+            # A subject and its tutorial share a code within one semester.
+            if key and seen.get(key, sem.number) != sem.number:
                 result.flag(
                     "course_repeated",
                     f"{key} is in semesters {seen[key]} and {sem.number}. Both are counted.",

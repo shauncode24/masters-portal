@@ -58,6 +58,21 @@ def test_a_stray_mark_in_one_reading_of_a_code_is_not_a_doubt():
     assert "Check these rows" not in " ".join(result.problems)
 
 
+def test_a_credit_only_course_and_the_table_total():
+    cells = [
+        ["999U06C101", "Widgets", "3", "@", "-", "3", "10", "30"],
+        ["999U06H5XX", "Online Courses", "3!", "--", "--", "3!", "--", "--"],
+        ["", "TOTAL", "6", "", "", "6", "", "30"],
+    ]
+    result = read(cells)
+    assert [(r["grade"].text, r["credits"].text) for r in result.rows] == [("O", "3"), ("Credit", "3")]
+    assert "grade_points" not in result.rows[1]
+    assert not result.problems
+    short = read([cells[0], cells[2]])
+    assert "add up to 3, but the document prints 6" in " ".join(short.problems)
+    assert "could not be read" in " ".join(read(cells[:2]).problems)
+
+
 def test_every_doubtful_row_is_named():
     result = read(
         [
@@ -99,5 +114,7 @@ def test_a_ruled_table_is_found_and_read():
     for r, row in enumerate(table):
         for c, text in enumerate(row):
             draw.text((columns[c] + 30, 420 + r * 90), text, font=font, fill="black")
+    # A lean too small for page straightening must not break the rules.
+    page = page.rotate(0.2, resample=Image.Resampling.BICUBIC, fillcolor="white")
     cells, again = grid.read_table(page, lambda image, mode: _read(image, TESSERACT, mode))
     assert cells == table and again == [row[0] for row in table]

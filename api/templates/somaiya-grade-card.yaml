@@ -20,11 +20,14 @@ rows:
   grid: {code: 0, name: 1, credits: 2, grade: [3, 4], grade_points: 6}
   grid_columns: 8
   product_column: 7
+  # "3!" is a course taken elsewhere: its credits count, but it has no grade and is not in SGPI.
+  credit_only: "!"
   grades: ["O", "A+", "A", "B+", "B", "C", "D", "P", "F"]
   # Course names wrap onto a second line.
   continued: true
   repair:
-    code: "\\d{3}U\\d{2}[A-HJ-NP-Z]\\d{3}"
+    # Online courses are printed with "XX" for the number.
+    code: "\\d{3}U\\d{2}[A-HJ-NP-Z](?:\\d{3}|\\dXX)"
 
 totals:
   credits: "^\\W*total\\W+(\\d+)"

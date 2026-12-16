@@ -70,6 +70,8 @@ class RowRule(_Model):
     grid_columns: int = 0
     # The column that prints credits times grade points, to check each row against.
     product_column: int | None = None
+    # A mark beside the credits of a course that counts for credit only, not for the average.
+    credit_only: str | None = None
     # The grades that can be printed; anything else read in a grade column is dropped.
     grades: list[str] = []
     # Field name to a regular expression its value must fully match. OCR mistakes a 0 for a U
@@ -318,7 +320,7 @@ def _table_rows(rule: RowRule, kind: str, pages: list[Page]) -> list[dict[str, F
 
 
 # What OCR makes of the letter O.
-_ROUND = {"0", "o", "oO", "Oo", "OQ", "Q"}
+_ROUND = {"0", "o", "oO", "Oo", "OQ", "Q", "@"}
 
 
 def _fit(text: str, shape: str) -> str:
@@ -351,7 +353,7 @@ def _cell(rule: RowRule, name: str, text: str) -> str | None:
         text = re.sub(r"\bI I\b", "II", text.strip(" |.,;:"))
     elif shape := rule.repair.get(name):
         text = text.strip(" |.,;:")
-        text = _fit(_join_split_l(text) if name == "code" else text, shape)
+        text = _fit(_join_split_l(text.upper()) if name == "code" else text, shape)
     elif not re.fullmatch(r"\d{1,3}(?:\.\d+)?", text):
         return None
     return text or None
@@ -375,25 +377,40 @@ def _within(short: str, long: str) -> bool:
 
 def _grid_rows(
     rule: RowRule, kind: str, pages: list[Page]
-) -> tuple[list[dict[str, Found]], list[str]]:
+) -> tuple[list[dict[str, Found]], list[str], list[Decimal]]:
     """Course rows from the cells, and what a person should check about them.
 
     A row whose numbers agree with each other is kept even when its code looks wrong: a row
     that is shown and flagged can be corrected, one that is dropped goes unnoticed.
     """
     rows, doubts = [], []
+    totals: list[Decimal] = []
     shape = rule.repair["code"] if "code" in rule.repair else ""
     for page in pages:
         for number, cells in enumerate(page.grid):
             if len(cells) != rule.grid_columns:
                 continue
             source = Line(page.number, " ".join(cells), 100.0)
+            columns_of = rule.grid.get("credits")
+            credit_only = False
+            if rule.credit_only and isinstance(columns_of, int):
+                credit_only = rule.credit_only in cells[columns_of]
+                if credit_only:
+                    cells = list(cells)
+                    cells[columns_of] = cells[columns_of].replace(rule.credit_only, "").strip()
+            if isinstance(columns_of, int) and re.search(r"\btotal\b", " ".join(cells[:2]), re.I):
+                if (total := _number(cells[columns_of])) is not None:
+                    totals.append(total)
+                continue
             row = {}
             for name, columns in rule.grid.items():
                 for column in [columns] if isinstance(columns, int) else columns:
                     if text := _cell(rule, name, cells[column]):
                         row[name] = _found(text, ROW_FIELDS[kind][name], source)
                         break
+            if credit_only:
+                row.pop("grade_points", None)
+                row["grade"] = _found("Credit", ROW_FIELDS[kind]["grade"], source)
             product = (
                 _number(cells[rule.product_column]) if rule.product_column is not None else None
             )
@@ -419,6 +436,7 @@ def _grid_rows(
                     ("grade_points", "grade points"),
                 )
                 if field_name in rule.grid and field_name not in row
+                and not (credit_only and field_name == "grade_points")
             ]
             if code and not fits:
                 wrong.append("code looks wrong")
@@ -429,7 +447,7 @@ def _grid_rows(
             if wrong:
                 doubts.append(f"{row['name'].text} ({', '.join(wrong)})")
             rows.append(row)
-    return rows, doubts
+    return rows, doubts, totals
 
 
 def _check_rows(template: Template, result: Extraction, lines: list[Line]) -> None:
@@ -466,6 +484,25 @@ def _check_rows(template: Template, result: Extraction, lines: list[Line]) -> No
             )
 
 
+def _check_total(
+    template: Template, result: Extraction, lines: list[Line], totals: list[Decimal]
+) -> None:
+    """Against the total in the table; without any total, a missing row would go unnoticed."""
+    if not template.totals.credits or _first(template.totals.credits, lines):
+        return
+    if not totals:
+        result.problems.append(
+            "The printed total of credits could not be read. Count the rows against the paper."
+        )
+        return
+    total = sum((r["credits"].value for r in result.rows if "credits" in r), Decimal(0))
+    if total != totals[0]:
+        result.problems.append(
+            f"The credits in the rows add up to {total}, but the document prints {totals[0]}. "
+            "Check for a missing or misread row."
+        )
+
+
 def _check_sections(template: Template, result: Extraction, lines: list[Line]) -> None:
     pattern = template.totals.sections
     if not pattern or not result.sections or not (hit := _first(pattern, lines)):
@@ -497,12 +534,13 @@ def extract(template: Template, lines: list[Line], pages: list[Page]) -> Extract
         if not result.rows and template.rows.pattern:
             result.rows = _line_rows(template.rows, template.kind, lines)
         if template.rows.grid:
-            cells, doubts = _grid_rows(template.rows, template.kind, pages)
+            cells, doubts, totals = _grid_rows(template.rows, template.kind, pages)
             # The cell by cell reading, unless it found fewer rows.
             if cells and len(cells) >= len(result.rows):
                 result.rows = cells
                 if doubts:
                     result.problems.append(f"Check these rows: {'; '.join(doubts)}.")
+                _check_total(template, result, lines, totals)
             elif result.rows and any(page.grid for page in pages):
                 result.problems.append(
                     "The table could not be read cell by cell. Check every row."
