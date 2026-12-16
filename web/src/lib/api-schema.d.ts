@@ -1527,6 +1527,39 @@ export interface components {
              */
             rank: number;
         };
+        /**
+         * Block
+         * @description A table or some paragraphs, as printed.
+         */
+        Block: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "table" | "text";
+            /**
+             * Heading
+             * @default
+             */
+            heading: string;
+            /**
+             * Lines
+             * @default []
+             */
+            lines: string[];
+            /**
+             * Rows
+             * @default []
+             */
+            rows: components["schemas"]["BlockCell"][][];
+        };
+        /** BlockCell */
+        BlockCell: {
+            /** Text */
+            text: string;
+            /** Span */
+            span: number;
+        };
         /** Body_upload_document */
         Body_upload_document: {
             /**
@@ -3986,6 +4019,11 @@ export interface components {
             length: number;
             /** Body */
             body: string;
+            /**
+             * Blocks
+             * @default []
+             */
+            blocks: components["schemas"]["Block"][];
         };
         /** TaskIn */
         TaskIn: {

@@ -36,8 +36,24 @@ class SyllabusSection(BaseModel):
     length: int
 
 
+class BlockCell(BaseModel):
+    text: str
+    span: int
+
+
+class Block(BaseModel):
+    """A table or some paragraphs, as printed."""
+
+    kind: Literal["table", "text"]
+    heading: str = ""
+    lines: list[str] = []
+    rows: list[list[BlockCell]] = []
+
+
 class SyllabusSectionDetail(SyllabusSection):
     body: str
+    # Empty when the file's layout cannot be read; `body` is shown then.
+    blocks: list[Block] = []
 
 
 class CourseRow(BaseModel):

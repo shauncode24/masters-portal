@@ -5638,6 +5638,66 @@
         ],
         "title": "Attention"
       },
+      "Block": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "table",
+              "text"
+            ],
+            "title": "Kind"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading",
+            "default": ""
+          },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Lines",
+            "default": []
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/BlockCell"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Rows",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "Block",
+        "description": "A table or some paragraphs, as printed."
+      },
+      "BlockCell": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "span": {
+            "type": "integer",
+            "title": "Span"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "span"
+        ],
+        "title": "BlockCell"
+      },
       "Body_upload_document": {
         "properties": {
           "file": {
@@ -14706,6 +14766,14 @@
           "body": {
             "type": "string",
             "title": "Body"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            },
+            "type": "array",
+            "title": "Blocks",
+            "default": []
           }
         },
         "type": "object",

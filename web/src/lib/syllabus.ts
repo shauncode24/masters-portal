@@ -7,6 +7,7 @@ type Schemas = components['schemas']
 export type Overview = Schemas['SyllabusOverview']
 export type Section = Schemas['SyllabusSection']
 export type SectionDetail = Schemas['SyllabusSectionDetail']
+export type Block = SectionDetail['blocks'][number]
 export type CourseRow = Schemas['CourseRow']
 export type Area = Schemas['AreaOut']
 

@@ -1,17 +1,21 @@
 """Syllabus sections, their links to subjects, and prerequisite suggestions."""
 
+import logging
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from ..deps import User, UserDb
 from ..errors import api_error
+from ..pipeline import layout
+from ..pipeline.files import PDF
 from ..schemas import Job
 from ..pipeline.areas import AREAS
 from ..schemas_syllabus import AreaChoice, LinkIn, SyllabusSectionDetail, SyllabusOverview
 from ..services import documents, jobs, syllabus
 from ..services.activity import log
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/syllabus", tags=["syllabus"])
 
 
@@ -27,8 +31,20 @@ def list_areas(user: User) -> list[AreaChoice]:
 
 
 @router.get("/sections/{section_id}")
-def read_section(section_id: UUID, user: User, db: UserDb) -> SyllabusSectionDetail:
-    return syllabus.section_detail(db, user.id, section_id)
+def read_section(
+    section_id: UUID, request: Request, user: User, db: UserDb
+) -> SyllabusSectionDetail:
+    detail = syllabus.section_detail(db, user.id, section_id)
+    document = documents.get_row(db, user.id, detail.document_id)
+    path, mime = documents.viewable(document)
+    if mime == PDF and detail.code:
+        try:
+            data = request.app.state.storage.download(path)
+            detail.blocks = layout.blocks(data, detail.page_start, detail.page_end, detail.code)
+        except Exception:
+            # The stored text is still worth showing.
+            logger.exception("Could not lay out section %s", section_id)
+    return detail
 
 
 @router.put("/sections/{section_id}/link")
