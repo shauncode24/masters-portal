@@ -201,7 +201,7 @@ Dashboard, My Profile, Universities, Calendar, Finance, AI Copilot, Settings. Si
 **Profile and documents**
 - Onboarding works with or without documents; supported documents fill fields that can be reviewed and corrected.
 - Percentages, semester GPAs, credits and CGPA are correct and mismatches are flagged.
-- Syllabus sections are matched with confirmation and viewable on the subject.
+- Syllabus sections are matched with confirmation and viewable on the subject, on the Syllabus tab. The B.Tech tab does not mention the syllabus (owner's decision, 16 December 2026).
 - A document photographed on a phone goes through the pipeline.
 
 **Universities, calendar, finance**

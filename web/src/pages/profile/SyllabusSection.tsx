@@ -86,52 +86,6 @@ export function SectionText({ id, open }: { id: string; open: boolean }) {
   )
 }
 
-/** A toggle with the section's text under it, for one linked section. */
-function Expand({ section, label }: { section: Section; label?: string }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <div className="space-y-1.5">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        className="inline-flex min-h-8 items-center gap-1.5 text-[13px] font-medium text-accent"
-      >
-        <ChevronDown aria-hidden className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`} />
-        {label ?? sectionName(section)}
-      </button>
-      <SectionText id={section.id} open={open} />
-    </div>
-  )
-}
-
-/** The syllabus of one saved subject, or a flag that it has none. For the subject rows. */
-export function CourseSyllabus({ courseId }: { courseId: string }) {
-  const syllabus = useSyllabus()
-  const data = syllabus.data
-  // Nothing to say until a syllabus has been split, so a plain profile stays uncluttered.
-  if (!data || data.counts.sections === 0) return null
-  const course = data.courses.find((c) => c.id === courseId)
-  if (!course) return null
-  const linked = data.sections.filter((s) => course.section_ids.includes(s.id))
-  if (linked.length === 0) {
-    return (
-      <p className="text-xs text-text-muted">
-        <Pill tone={course.status === 'to_confirm' ? 'warning' : 'neutral'}>
-          {course.status === 'to_confirm' ? 'Syllabus to confirm' : 'No syllabus'}
-        </Pill>
-      </p>
-    )
-  }
-  return (
-    <div>
-      {linked.map((s) => (
-        <Expand key={s.id} section={s} label={`Syllabus: ${sectionName(s)}`} />
-      ))}
-    </div>
-  )
-}
-
 function SubjectSelect({
   value,
   courses,
@@ -290,6 +244,44 @@ function Matches({ overview }: { overview: Overview }) {
   )
 }
 
+/** One subject on one line. Its name opens the syllabus text linked to it. */
+function SubjectRow({ course, sections }: { course: CourseRow; sections: Section[] }) {
+  const [open, setOpen] = useState(false)
+  const name = courseLabel(course)
+  return (
+    <li className="space-y-1.5 border-b border-border py-1.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {sections.length ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="flex min-h-8 min-w-0 flex-1 items-center gap-1.5 text-left text-sm"
+          >
+            <ChevronDown
+              aria-hidden
+              className={`size-4 shrink-0 text-accent transition-transform ${open ? 'rotate-180' : ''}`}
+            />
+            {name}
+          </button>
+        ) : (
+          // Lines up with the names that have a chevron.
+          <span className="flex min-h-8 min-w-0 flex-1 items-center pl-5.5 text-sm">{name}</span>
+        )}
+        {course.credits && (
+          <span className="text-xs text-text-muted">{course.credits} credits</span>
+        )}
+        {course.status === 'covered' && <Pill tone="success">Syllabus linked</Pill>}
+        {course.status === 'to_confirm' && <Pill tone="warning">To confirm</Pill>}
+        {course.status === 'missing' && <Pill tone="danger">No syllabus</Pill>}
+      </div>
+      {sections.map((s) => (
+        <SectionText key={s.id} id={s.id} open={open} />
+      ))}
+    </li>
+  )
+}
+
 function Subjects({ overview }: { overview: Overview }) {
   const { courses, sections, counts } = overview
   if (counts.sections === 0) return null
@@ -316,20 +308,11 @@ function Subjects({ overview }: { overview: Overview }) {
               {courses
                 .filter((c) => c.semester === n)
                 .map((c) => (
-                  <li key={c.id} className="space-y-1 border-b border-border py-2">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="min-w-0 flex-1 text-sm">{courseLabel(c)}</span>
-                      {c.credits && <span className="text-xs text-text-muted">{c.credits} credits</span>}
-                      {c.status === 'covered' && <Pill tone="success">Syllabus linked</Pill>}
-                      {c.status === 'to_confirm' && <Pill tone="warning">To confirm</Pill>}
-                      {c.status === 'missing' && <Pill tone="danger">No syllabus</Pill>}
-                    </div>
-                    {sections
-                      .filter((s) => c.section_ids.includes(s.id))
-                      .map((s) => (
-                        <Expand key={s.id} section={s} />
-                      ))}
-                  </li>
+                  <SubjectRow
+                    key={c.id}
+                    course={c}
+                    sections={sections.filter((s) => c.section_ids.includes(s.id))}
+                  />
                 ))}
             </ul>
           </div>

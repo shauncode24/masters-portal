@@ -2,7 +2,6 @@
 // marksheet and courses), then the degree details.
 import { ChevronDown, TriangleAlert } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
 import { FillPanel } from '../../components/profile/Documents'
 import { Flags, Source } from '../../components/profile/Source'
 import { Form, RemoveButton, useDraft } from '../../components/form'
@@ -27,7 +26,6 @@ import {
   type Semester,
 } from '../../lib/profile'
 import { number, year } from './SchoolSection'
-import { CourseSyllabus } from './SyllabusSection'
 
 function Degree({ profile }: { profile: Profile }) {
   const record = profile.educations.find((e) => e.level === 'bachelor')
@@ -289,7 +287,7 @@ function SemesterEditor({
           <h3 className="pb-1 font-serif text-base font-medium">Courses</h3>
           <div
             aria-hidden
-            className={`hidden gap-2 border-y border-border px-1 py-2 text-xs text-text-muted @3xl:grid ${grid}`}
+            className={`hidden gap-2 border-y border-border px-1 py-1 text-xs text-text-muted @3xl:grid ${grid}`}
           >
             {[
               'Course',
@@ -317,7 +315,7 @@ function SemesterEditor({
               return (
                 <li
                   key={row.id ?? index}
-                  className={`grid grid-cols-3 gap-2 py-2 @3xl:px-1 @3xl:py-0.5 ${grid} border-b border-border`}
+                  className={`grid grid-cols-3 gap-1 py-1.5 @3xl:gap-2 @3xl:px-1 @3xl:py-1 @3xl:[&_button]:min-h-8! @3xl:[&_input]:min-h-8! @3xl:[&>div:last-child>button]:size-8 ${grid} border-b border-border`}
                 >
                   <div className="col-span-3 min-w-0 @3xl:col-span-1">
                     {cell(index, 'name', 'Course', { required: true })}
@@ -354,11 +352,6 @@ function SemesterEditor({
                       }
                     />
                   </div>
-                  {row.id && (
-                    <div className="col-span-3 min-w-0 empty:hidden @3xl:col-span-full">
-                      <CourseSyllabus courseId={row.id} />
-                    </div>
-                  )}
                 </li>
               )
             })}
@@ -441,7 +434,6 @@ export function BachelorSection({ profile }: { profile: Profile }) {
   const numbers = Array.from({ length: count }, (_, i) => i + 1)
   const cgpa = twoPlaces(profile.cgpa.value)
   const printed = twoPlaces(record?.printed_cgpa)
-  const syllabus = profile.documents.filter((d) => d.slot === 'syllabus' && !d.superseded).length
 
   return (
     <div className="space-y-5">
@@ -602,23 +594,6 @@ export function BachelorSection({ profile }: { profile: Profile }) {
               Add semester {count + 1}
             </AddButton>
           )}
-          <p className="text-xs text-text-muted">
-            {syllabus ? (
-              <>
-                Syllabus: {syllabus} {syllabus === 1 ? 'file' : 'files'} stored.{' '}
-                <Link to="/profile/syllabus" className="font-medium text-accent">
-                  Open syllabus
-                </Link>
-              </>
-            ) : (
-              <>
-                No syllabus yet.{' '}
-                <Link to="/profile/syllabus" className="font-medium text-accent">
-                  Add it
-                </Link>
-              </>
-            )}
-          </p>
         </div>
       </Panel>
     </div>
