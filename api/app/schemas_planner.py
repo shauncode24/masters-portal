@@ -86,6 +86,7 @@ class ProgrammeIn(Input):
     status: Status | None = None
     # Identity
     logo_url: Url | None = None
+    ranking: Annotated[int, Field(ge=1, le=10000)] | None = None
     department: Text | None = None
     credits: Annotated[Num, Field(ge=0, le=1000)] | None = None
     credit_unit: CreditUnit | None = None
@@ -254,6 +255,7 @@ class UniversityOut(BaseModel):
     city: str | None
     website: str | None
     logo_url: str | None = None
+    ranking: int | None = None
 
 
 class Eligibility(BaseModel):

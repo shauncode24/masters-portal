@@ -257,7 +257,7 @@ def move_plan(conn: Conn, user_id: UUID, programme_id: UUID) -> MovePlan:
 
 def move_programme(conn: Conn, user_id: UUID, programme_id: UUID) -> str:
     p = conn.execute(
-        "select p.*, u.country, u.name as university, u.city, u.website, u.logo_url, u.id as old_university, "
+        "select p.*, u.country, u.name as university, u.city, u.website, u.logo_url, u.ranking, u.id as old_university, "
         "a.id as application_id from app.programme p join app.university u on u.id = p.university_id "
         "join app.application a on a.programme_id = p.id where p.id = %s and p.user_id = %s", [programme_id, user_id],
     ).fetchone()
@@ -271,7 +271,7 @@ def move_programme(conn: Conn, user_id: UUID, programme_id: UUID) -> str:
     ).fetchone()
     university_id = found["id"] if found else insert_row(conn, "university", {
         "user_id": user_id, "name": p["university"], "country": to, "city": p["city"],
-        "website": p["website"], "logo_url": p["logo_url"],
+        "website": p["website"], "logo_url": p["logo_url"], "ranking": p["ranking"],
     })["id"]
     update_row(conn, "programme", programme_id, user_id, {"university_id": university_id, **values})
     conn.execute(

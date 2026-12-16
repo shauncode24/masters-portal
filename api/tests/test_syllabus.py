@@ -63,6 +63,41 @@ def test_text_without_headings_gives_nothing():
     assert rules.split(text("Welcome to the department.\nThis booklet describes the courses.")) == []
 
 
+# Each course under a header row, after scheme tables that also start lines with codes.
+BOOKLET = """
+PO1 Engineering Knowledge: apply mathematics to complex problems
+Course Code Name of the Course Teaching Total Credit
+999U01C101 Applied Widgets - I 3 0 1
+Course Code Name of the Course
+999U01C101 Applied Widgets - I
+Matrices, rank and differential equations, taught over forty five hours.
+Booklet v2 Page 4 of 9
+Course Code Name of the Course
+999U01C201
+Applied Widgets - II
+Laplace transforms and Fourier series, taught over forty five hours.
+"""
+
+
+def test_header_rows_mark_the_courses_when_a_booklet_has_them():
+    sections = rules.split(text(BOOKLET))
+    assert [(s.code, s.title) for s in sections] == [
+        ("999U01C101", "Applied Widgets - I"),
+        ("999U01C201", "Applied Widgets - II"),
+    ]
+    assert "Page 4" not in sections[0].body and "Course Code" not in sections[0].body
+
+
+def test_a_subject_and_its_tutorial_share_one_code():
+    courses = [
+        rules.Course("tutorial", "999U01C101", "Applied Widgets - I Tutorial"),
+        rules.Course("theory", "999U01C101", "Applied Widgets - I"),
+    ]
+    links = rules.match(rules.split(text(BOOKLET)), courses)
+    # The theory row is linked, and the second year's section does not take the tutorial.
+    assert {i: link.course_id for i, link in links.items()} == {0: "theory"}
+
+
 # Matching -----------------------------------------------------------------------------------
 
 
@@ -184,6 +219,20 @@ def test_upload_splits_matches_and_flags(client, worker, alice):
     assert (got["status"], got["course_id"], got["decided"]) == ("confirmed", ids["MA102"], True)
     maths = next(a for a in confirmed["areas"] if a["key"] == "mathematics")
     assert maths["evidence"][0]["source"] == "syllabus"
+    assert maths["credits"] == "4"
+
+
+def test_a_tutorial_row_takes_the_syllabus_of_its_code(client, worker, alice):
+    put(client, alice, "semesters/1", {"courses": [
+        {"code": "999U01C101", "name": "Applied Widgets - I", "credits": "3"},
+        {"code": "999U01C101", "name": "Applied Widgets - I Tutorial", "credits": "1"},
+    ]})
+    ok(upload(client, alice, "syllabus", pdf(BOOKLET.strip().splitlines())), 201)
+    worker.run_once()
+    overview = syllabus(client, alice)
+    assert [c["status"] for c in overview["courses"]] == ["covered", "covered"]
+    assert overview["courses"][0]["section_ids"] == overview["courses"][1]["section_ids"]
+    maths = next(a for a in overview["areas"] if a["key"] == "mathematics")
     assert maths["credits"] == "4"
 
 

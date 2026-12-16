@@ -124,6 +124,7 @@ def split_syllabus(context: JobContext) -> None:
             pages = read_pages(
                 data, mime, min(_CHUNK, total - first + 1),
                 context.services.settings.tesseract_cmd, first,
+                pictures=False,
             )
             text.extend(lines(pages))
             context.progress(5 + 80 * min(first + _CHUNK - 1, total) // total)

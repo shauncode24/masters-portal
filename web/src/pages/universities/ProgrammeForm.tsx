@@ -14,7 +14,7 @@ import {
 
 // Every field of the form, as the text typed into it.
 const KEYS = [
-  'university_name', 'country', 'city', 'website', 'logo_url',
+  'university_name', 'country', 'city', 'website', 'logo_url', 'ranking',
   'name', 'degree', 'department', 'discipline', 'specialization', 'duration_months', 'language',
   'intake_term', 'intake_year', 'credits', 'credit_unit', 'status', 'official_url',
   'min_gpa', 'gpa_scale', 'pass_grade', 'grade_note', 'background_note', 'gre_policy', 'gmat_policy',
@@ -51,7 +51,7 @@ function toDraft(p: ProgrammeDetail | undefined, country: string, intake?: { ter
     }
   }
   const { university: u, ...rest } = p
-  const flat: Record<string, unknown> = { ...rest, university_name: u.name, country: u.country, city: u.city, website: u.website, logo_url: u.logo_url }
+  const flat: Record<string, unknown> = { ...rest, university_name: u.name, country: u.country, city: u.city, website: u.website, logo_url: u.logo_url, ranking: u.ranking }
   return Object.fromEntries(KEYS.map((k) => [k, s(flat[k] as string | null)])) as Draft
 }
 
@@ -63,7 +63,7 @@ interface SectionDef {
 }
 
 const SECTIONS: SectionDef[] = [
-  { id: 'university', title: 'University', blurb: 'Where it is and how to recognise it.', keys: ['university_name', 'country', 'city', 'website', 'logo_url'] },
+  { id: 'university', title: 'University', blurb: 'Where it is and how to recognise it.', keys: ['university_name', 'country', 'city', 'website', 'logo_url', 'ranking'] },
   {
     id: 'programme', title: 'Programme', blurb: 'Degree, length, language, credits and when it starts.',
     keys: ['name', 'degree', 'department', 'discipline', 'specialization', 'duration_months', 'language', 'intake_term', 'intake_year', 'credits', 'official_url'],
@@ -233,6 +233,7 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
             {wide(<Field label="University" required placeholder="Technical University of Munich" {...field('university_name')} />)}
             <FixedField label="Country" value={countryName(country)} />
             <Field label="City" {...field('city')} />
+            <Field label="Ranking (#)" type="number" min={1} max={10000} inputMode="numeric" hint="From the ranking you follow, for example QS." {...field('ranking')} />
             <UrlField label="Website" {...field('website')} />
             <UrlField label="Logo address" hint="Optional. Right-click the logo on their site and copy the image address." {...field('logo_url')} />
           </Section>

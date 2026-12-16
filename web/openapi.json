@@ -11795,6 +11795,19 @@
             ],
             "title": "Logo Url"
           },
+          "ranking": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ranking"
+          },
           "department": {
             "anyOf": [
               {
@@ -15279,6 +15292,17 @@
               }
             ],
             "title": "Logo Url"
+          },
+          "ranking": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ranking"
           }
         },
         "type": "object",

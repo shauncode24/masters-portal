@@ -68,19 +68,41 @@ def _linked(section: dict) -> bool:
     return section["status"] in ("auto", "confirmed")
 
 
+def _by_course(courses: list[dict], sections: list[dict], key: str) -> dict[UUID, list[dict]]:
+    """Course to the sections that name it in `key`.
+
+    A marksheet can list one code twice (a subject and its tutorial) while the syllabus
+    describes it once, so a course without a section of its own takes that of its code.
+    """
+    own: dict[UUID, list[dict]] = {}
+    for s in sections:
+        if s[key]:
+            own.setdefault(s[key], []).append(s)
+    by_code: dict[str, list[dict]] = {}
+    for c in courses:
+        if code := rules.normal_code(c["code"]):
+            by_code.setdefault(code, []).extend(own.get(c["id"], []))
+    return {
+        c["id"]: found for c in courses
+        if (found := own.get(c["id"]) or by_code.get(rules.normal_code(c["code"])))
+    }
+
+
 def course_texts(conn: Conn, user_id: UUID) -> list[area_rules.CourseText]:
     """Each course with the text of the sections linked to it."""
-    text: dict[UUID, list[str]] = {}
-    for s in _sections(conn, user_id, body=True):
-        if _linked(s):
-            text.setdefault(s["course_id"], []).append(f"{s['title']}\n{s['body']}")
+    courses = _courses(conn, user_id)
+    linked = [s for s in _sections(conn, user_id, body=True) if _linked(s)]
+    text = {
+        course: [f"{s['title']}\n{s['body']}" for s in found]
+        for course, found in _by_course(courses, linked, "course_id").items()
+    }
     return [
         area_rules.CourseText(
             str(c["id"]), c["code"], c["name"], c["semester"],
             float(c["credits"]) if c["credits"] is not None else None,
             "\n".join(text.get(c["id"], [])),
         )
-        for c in _courses(conn, user_id)
+        for c in courses
     ]
 
 
@@ -123,17 +145,15 @@ def areas(conn: Conn, user_id: UUID) -> list[AreaOut]:
 
 def overview(conn: Conn, user_id: UUID) -> SyllabusOverview:
     sections = _sections(conn, user_id)
-    by_course: dict[UUID, list[UUID]] = {}
-    pending: set[UUID] = set()
-    for s in sections:
-        if _linked(s):
-            by_course.setdefault(s["course_id"], []).append(s["id"])
-        elif s["status"] == "suggested":
-            pending.add(s["suggested_course_id"])
+    courses = _courses(conn, user_id)
+    by_course = _by_course(courses, [s for s in sections if _linked(s)], "course_id")
+    pending = _by_course(
+        courses, [s for s in sections if s["status"] == "suggested"], "suggested_course_id"
+    )
 
     rows = []
-    for c in _courses(conn, user_id):
-        ids = by_course.get(c["id"], [])
+    for c in courses:
+        ids = [s["id"] for s in by_course.get(c["id"], [])]
         status = "covered" if ids else "to_confirm" if c["id"] in pending else "missing"
         rows.append(CourseRow(**c, status=status, section_ids=ids))
 

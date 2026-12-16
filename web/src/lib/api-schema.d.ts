@@ -3192,6 +3192,8 @@ export interface components {
             status?: ("interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "enrolled" | "archived") | null;
             /** Logo Url */
             logo_url?: string | null;
+            /** Ranking */
+            ranking?: number | null;
             /** Department */
             department?: string | null;
             /** Credits */
@@ -4152,6 +4154,8 @@ export interface components {
             website: string | null;
             /** Logo Url */
             logo_url?: string | null;
+            /** Ranking */
+            ranking?: number | null;
         };
         /** Unknown */
         Unknown: {

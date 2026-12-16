@@ -13,14 +13,16 @@ import {
   type ProgrammeRow, type Status,
 } from '../../lib/planner'
 import { useWide } from '../../lib/useWide'
+import { Timeline } from './Timeline'
 
 const MAX_COMPARE = 4
 // Shown even when empty; later stages appear once something is in them.
 const CORE: Status[] = ['interested', 'shortlisted', 'researching', 'preparing', 'submitted']
 
-type Sort = 'deadline' | 'name' | 'tuition' | 'eligibility'
+type Sort = 'deadline' | 'ranking' | 'name' | 'tuition' | 'eligibility'
 const SORTS: { value: Sort; label: string }[] = [
   { value: 'deadline', label: 'Nearest deadline' },
+  { value: 'ranking', label: 'Best ranked' },
   { value: 'name', label: 'Name' },
   { value: 'tuition', label: 'Lowest tuition' },
   { value: 'eligibility', label: 'Most requirements met' },
@@ -30,6 +32,7 @@ function sorted(list: ProgrammeRow[], by: Sort) {
   const rank = (p: ProgrammeRow) => (p.eligibility.total ? p.eligibility.met / p.eligibility.total : -1)
   const order: Record<Sort, (a: ProgrammeRow, b: ProgrammeRow) => number> = {
     deadline: (a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999') || a.name.localeCompare(b.name),
+    ranking: (a, b) => (a.university.ranking ?? Infinity) - (b.university.ranking ?? Infinity) || a.university.name.localeCompare(b.university.name),
     name: (a, b) => a.university.name.localeCompare(b.university.name) || a.name.localeCompare(b.name),
     tuition: (a, b) => (yearly(a) ?? Infinity) - (yearly(b) ?? Infinity),
     eligibility: (a, b) => rank(b) - rank(a),
@@ -189,6 +192,7 @@ function Card({
           </Link>
           <p className="text-[13px] text-text-muted">
             {p.university.name}{p.university.city && ` · ${p.university.city}`}
+            {p.university.ranking && <span className="font-medium text-text tabular-nums"> · #{p.university.ranking}</span>}
             {p.recheck && <span className="text-warning"> · recheck</span>}
           </p>
           {facts.length > 0 && <p className="mt-1 text-xs text-text-muted">{facts.join(' · ')}</p>}
@@ -364,6 +368,7 @@ function List({ country }: { country: 'us' | 'de' }) {
       ) : (
         <div className="space-y-4">
           {!pendingView && <Overview rows={shown} />}
+          {!pendingView && <Timeline programmes={shown} />}
           <nav aria-label="Status" className="flex gap-6 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {[{ value: 'all' as const, label: 'All' }, ...STAGES.filter((s) => CORE.includes(s.value) || count(s.value))].map((s) => (
               <button

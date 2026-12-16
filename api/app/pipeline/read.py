@@ -352,9 +352,14 @@ def _picture_words(
 
 
 def read_pages(
-    data: bytes, mime: str, page_total: int, tesseract: str, first: int = 1
+    data: bytes, mime: str, page_total: int, tesseract: str, first: int = 1,
+    pictures: bool = True,
 ) -> list[Page]:
-    """`page_total` pages from page `first` on."""
+    """`page_total` pages from page `first` on.
+
+    `pictures` also reads words drawn inside the pictures of a text page. It is slow, so long
+    documents that are wanted only for their text turn it off.
+    """
     def scan(number: int) -> Page:
         return Page(number, ocr_words(render_page(data, mime, number, _OCR_SIDE), tesseract))
 
@@ -367,7 +372,8 @@ def read_pages(
             if len(read.words) < _MIN_TEXT_WORDS:
                 pages.append(scan(number))
                 continue
-            read.words.extend(_picture_words(page, data, number, tesseract, read.words))
+            if pictures:
+                read.words.extend(_picture_words(page, data, number, tesseract, read.words))
             pages.append(read)
     return pages
 

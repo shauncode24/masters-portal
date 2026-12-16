@@ -101,7 +101,7 @@ function Content({ p }: { p: Programme }) {
   const [sheet, setSheet] = useState<'move' | 'accept' | null>(null)
   const answered = p.offers.some((o) => o.response !== 'pending')
   const remove = useAction(() => call(api.DELETE('/api/programmes/{programme_id}', { params: { path: { programme_id: p.id } } })))
-  const place = [p.university.name, p.university.city, p.intake_term && p.intake_year ? `${termLabel(p.intake_term, p.university.country)} ${p.intake_year}` : null]
+  const place = [p.university.name, p.university.city, p.university.ranking ? `Ranked #${p.university.ranking}` : null, p.intake_term && p.intake_year ? `${termLabel(p.intake_term, p.university.country)} ${p.intake_year}` : null]
 
   const badge: Partial<Record<TabKey, string>> = {
     admission: p.eligibility.total ? `${p.eligibility.met}/${p.eligibility.total}` : '',

@@ -65,7 +65,7 @@ _missing_programme = api_error(404, "programme_not_found", "That programme no lo
 # Reading ------------------------------------------------------------------------------
 
 _SELECT = """
-select p.*, u.name as university_name, u.country, u.city, u.website, u.logo_url,
+select p.*, u.name as university_name, u.country, u.city, u.website, u.logo_url, u.ranking,
        a.id as application_id, a.status, a.portal_name, a.portal_url, a.portal_username,
        a.fee_amount, a.fee_currency, a.fee_status, a.fee_paid_on,
        a.submitted_on, a.reference, a.notes as application_notes
@@ -140,7 +140,7 @@ def _row(
         **progress,
         fit=readiness.profile_fit(lines), warnings=warned, intake_match=intake_match,
         field_match=readiness.field_match(r, facts),
-        university=UniversityOut(id=r["university_id"], name=r["university_name"], country=r["country"], city=r["city"], website=r["website"], logo_url=r["logo_url"]),
+        university=UniversityOut(id=r["university_id"], name=r["university_name"], country=r["country"], city=r["city"], website=r["website"], logo_url=r["logo_url"], ranking=r["ranking"]),
         days_left=(r["deadline"] - today).days if r["deadline"] else None,
         eligibility=eligibility.tally([verdict for _, verdict in lines]),
     )
@@ -298,13 +298,13 @@ def _university(conn: Conn, user_id: UUID, data: ProgrammeIn) -> UUID:
         [user_id, data.country, data.university_name],
     ).fetchone()
     if found:
-        values = {k: v for k, v in (("city", data.city), ("website", data.website), ("logo_url", data.logo_url)) if v}
+        values = {k: v for k, v in (("city", data.city), ("website", data.website), ("logo_url", data.logo_url), ("ranking", data.ranking)) if v}
         update_row(conn, "university", found["id"], user_id, values)
         return found["id"]
     row = insert_row(
         conn, "university",
         {"user_id": user_id, "name": data.university_name, "country": data.country, "city": data.city,
-         "website": data.website, "logo_url": data.logo_url},
+         "website": data.website, "logo_url": data.logo_url, "ranking": data.ranking},
     )
     return row["id"]
 
@@ -375,6 +375,11 @@ def update_programme(conn: Conn, user_id: UUID, programme_id: UUID, data: Progra
     if data.university_name:
         data = data.model_copy(update={"country": current_country})
         values["university_id"] = _university(conn, user_id, data)
+    # An emptied box removes the ranking; a new programme leaving it blank does not.
+    if "ranking" in changed and data.ranking is None:
+        update_row(
+            conn, "university", values.get("university_id", found["university_id"]), user_id, {"ranking": None}
+        )
     update_row(conn, "programme", programme_id, user_id, values)
     application_values = {
         f: getattr(data, f) for f in FORM_APPLICATION_FIELDS

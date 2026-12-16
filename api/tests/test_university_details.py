@@ -182,3 +182,14 @@ def test_extra_deadlines_reach_the_calendar(client, alice):
     items = ok(client.get("/api/calendar", headers=alice.headers,
                           params={"start": str(day), "end": str(day)}))
     assert [(i["title"], i["category"]) for i in items] == [("Recommendation letters due: MS Computer Science", "lor")]
+
+
+def test_a_ranking_is_kept_on_the_university_and_can_be_cleared(client, alice):
+    first = add_programme(client, alice, ranking=42)
+    assert first["university"]["ranking"] == 42
+    url = f"/api/programmes/{first['id']}"
+    # Saving without the field leaves it; sending it empty removes it.
+    kept = ok(client.patch(url, headers=alice.headers, json={"city": "Elsewhere"}))
+    assert kept["university"]["ranking"] == 42
+    cleared = ok(client.patch(url, headers=alice.headers, json={"ranking": None}))
+    assert cleared["university"]["ranking"] is None
