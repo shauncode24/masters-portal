@@ -4,12 +4,13 @@ import io
 from datetime import date, timedelta
 from decimal import Decimal
 
+import httpx
 import pytest
 from PIL import Image
 
 from app.schemas import Preferences
 from app.services import finance
-from app.services.rates import RateTable, RateUnavailable
+from app.services.rates import Frankfurter, RateTable, RateUnavailable
 
 D = Decimal
 
@@ -54,6 +55,20 @@ def expense(client, account, **extra):
 
 
 # Pure rules -------------------------------------------------------------------------------
+
+
+def test_the_rate_service_answer_is_read_with_its_date(monkeypatch):
+    asked = []
+
+    def get(url, params, timeout):
+        asked.append((url, params))
+        rows = [{"date": "2026-12-16", "base": "USD", "quote": "INR", "rate": 92.03}]
+        return httpx.Response(200, json=rows, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(httpx, "get", get)
+    fx = Frankfurter("https://rates.test/v2")
+    assert fx.fetch("USD", date(2026, 12, 16)) == (date(2026, 12, 16), {"INR": D("92.03")})
+    assert asked[0][0] == "https://rates.test/v2/rates" and asked[0][1]["date"] == "2026-12-16"
 
 
 def test_recurring_costs_repeat_inside_the_window():

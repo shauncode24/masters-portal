@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { NavLink, Route, Routes } from 'react-router'
 import { CountryToggle } from '../../components/CountryToggle'
 import { COMPACT, headButton, PageHead } from '../../components/layout'
-import { CURRENCIES, useAutoRates, useCurrency, useExpenses, type Horizon } from '../../lib/finance'
+import { CURRENCIES, useCurrency, useExpenses, useRates, type Horizon } from '../../lib/finance'
 import { useAccount } from '../../lib/me'
 import { useWide } from '../../lib/useWide'
 import { Budgets } from './Budgets'
@@ -20,7 +20,7 @@ export function FinancePage() {
   const [target, setTarget] = useState<string | Defaults | null>(null)
   const country = useAccount().preferences.country
   const wide = useWide()
-  const { rates } = useAutoRates()
+  const rates = useRates()
   const expenses = useExpenses(currency)
   const context = useMemo<FinanceContext>(() => ({ currency, open: (t) => setTarget(t ?? {}) }), [currency])
   const tab = ({ isActive }: { isActive: boolean }) =>
@@ -59,7 +59,9 @@ export function FinancePage() {
         <nav aria-label="Finance" className="-mt-2 flex gap-5 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <NavLink to="/finance" end className={tab}>Overview</NavLink>
           <NavLink to="/finance/expenses" className={tab}>
-            Expenses{count ? <span className="text-xs text-text-muted">{count}</span> : null}
+            <span className="inline-flex items-baseline gap-1.5">
+              Expenses{count ? <span className="text-xs tabular-nums text-text-muted">{count}</span> : null}
+            </span>
           </NavLink>
           <NavLink to="/finance/budgets" className={tab}>Budgets</NavLink>
           <NavLink to="/finance/programmes" className={tab}>Programmes</NavLink>

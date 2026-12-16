@@ -104,6 +104,6 @@ The Supabase Free plan has no backups and pauses when unused, so the protection 
 | Item | Recommendation |
 | --- | --- |
 | Backend host | Render free web service, with the job worker inside the API process (to be built before deploying). The owner uses free services only |
-| Exchange rates | Frankfurter (European Central Bank reference rates) |
+| Exchange rates | Frankfurter v2 (central bank reference rates, same day) |
 | Upload limit | 20 MB per file, adjustable |
 | AI provider | Decide at phase 7; must have a free option |

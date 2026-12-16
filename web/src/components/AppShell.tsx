@@ -5,24 +5,29 @@ import {
   House,
   IdCard,
   MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   SlidersHorizontal,
   User,
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { reviewCount } from '../lib/attention'
 import { APP_NAME } from '../lib/config'
 import { termName } from '../lib/countries'
 import { useAccount } from '../lib/me'
+import { useAutoRates } from '../lib/finance'
 import { useProfile } from '../lib/profile'
 import { supabase } from '../lib/supabase'
+import { useSidebar } from '../lib/useSidebar'
 import { useWide } from '../lib/useWide'
 import { CountryToggle } from './CountryToggle'
 import { InstallHint } from './InstallHint'
 import { Reminders } from './Reminders'
+import { SidebarHandle } from './SidebarHandle'
 import { ThemeToggle } from './ThemeToggle'
 
 interface Destination {
@@ -62,14 +67,17 @@ const MORE: Destination[] = [
 
 const ALL = [...MAIN, ...MORE]
 
-function SideLink({ to, label, icon: Icon, exclude, badge }: Destination & { badge?: number }) {
+function SideLink({
+  to, label, icon: Icon, exclude, badge, collapsed,
+}: Destination & { badge?: number; collapsed?: boolean }) {
   const { pathname } = useLocation()
   return (
     <NavLink
       to={to}
       end={to === '/'}
+      title={collapsed ? label : undefined}
       className={({ isActive }) =>
-        `flex min-h-11 items-center gap-2.5 rounded-md px-2.5 text-[13px] lg:min-h-9 ${
+        `relative flex min-h-11 shrink-0 items-center gap-2.5 rounded-md ${collapsed ? 'justify-center' : 'px-2.5'} text-[13px] lg:min-h-9 ${
           isActive && !(exclude && pathname.startsWith(exclude))
             ? 'bg-surface-muted font-semibold text-text'
             : 'font-medium text-sidebar-text hover:bg-surface-muted'
@@ -77,11 +85,11 @@ function SideLink({ to, label, icon: Icon, exclude, badge }: Destination & { bad
       }
     >
       <Icon aria-hidden className="size-4 shrink-0" />
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span className={collapsed ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{label}</span>
       {!!badge && (
         <span
           aria-label={`${badge} waiting`}
-          className="rounded-md bg-warning/15 px-1.5 text-[11px] font-semibold tabular-nums text-warning"
+          className={`rounded-md bg-warning/15 px-1.5 text-[11px] font-semibold tabular-nums text-warning ${collapsed ? 'absolute -top-1 right-0 px-1' : ''}`}
         >
           {badge}
         </span>
@@ -90,29 +98,45 @@ function SideLink({ to, label, icon: Icon, exclude, badge }: Destination & { bad
   )
 }
 
-function Brand() {
+function Brand({ collapsed, toggle }: { collapsed: boolean; toggle: () => void }) {
   const { preferences } = useAccount()
   const intake = preferences.intake?.[preferences.country]
+  const Icon = collapsed ? PanelLeftOpen : PanelLeftClose
+  const label = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
+  const button = (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-expanded={!collapsed}
+      onClick={toggle}
+      className="flex size-8 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-surface-muted hover:text-text"
+    >
+      <Icon aria-hidden className="size-4" />
+    </button>
+  )
+  if (collapsed) return <div className="flex justify-center pt-1">{button}</div>
   return (
-    <div className="flex items-center gap-2.5 px-2.5 pt-1">
+    <div className="flex items-center gap-2.5 pt-1 pl-2.5">
       <span
         aria-hidden
         className="flex size-8 shrink-0 items-center justify-center rounded-md bg-text font-serif text-lg font-semibold text-surface"
       >
         {APP_NAME.charAt(0)}
       </span>
-      <div className="min-w-0 leading-tight">
-        <p className="font-serif text-base font-semibold">{APP_NAME}</p>
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="truncate font-serif text-base font-semibold">{APP_NAME}</p>
         <p className="truncate text-[11px] text-text-muted">
           {intake ? `${termName(intake.term)} ${intake.year}` : 'Intake not set'}
         </p>
       </div>
+      {button}
     </div>
   )
 }
 
 /** The account: an avatar in the top bar on phones, a card at the foot of the sidebar on desktop. */
-function AccountMenu({ card = false }: { card?: boolean }) {
+function AccountMenu({ card = false, collapsed = false }: { card?: boolean; collapsed?: boolean }) {
   const [open, setOpen] = useState(false)
   const container = useRef<HTMLDivElement>(null)
   const { pathname } = useLocation()
@@ -143,7 +167,7 @@ function AccountMenu({ card = false }: { card?: boolean }) {
         onClick={() => setOpen(!open)}
         className={
           card
-            ? 'flex w-full items-center gap-2.5 rounded-md p-2 text-left hover:bg-surface-muted'
+            ? `flex w-full items-center gap-2.5 rounded-md text-left hover:bg-surface-muted ${collapsed ? 'justify-center py-2' : 'p-2'}`
             : 'flex size-11 items-center justify-center rounded-full bg-accent font-semibold text-on-accent'
         }
       >
@@ -155,7 +179,7 @@ function AccountMenu({ card = false }: { card?: boolean }) {
             >
               {initials}
             </span>
-            <span className="min-w-0 leading-tight">
+            <span className={collapsed ? 'sr-only' : 'min-w-0 leading-tight'}>
               <span className="block truncate text-[13px] font-medium">{name}</span>
               <span className="block truncate text-[11px] text-text-muted">{me.email}</span>
             </span>
@@ -237,6 +261,10 @@ export function AppShell() {
   const { pathname } = useLocation()
   const wide = useWide()
   const profile = useProfile()
+  const sidebar = useSidebar()
+  const { collapsed } = sidebar
+  // Keeps the stored exchange rates current for every page that converts money.
+  useAutoRates()
   const first = `/${pathname.split('/')[1]}`
   const title =
     ALL.find((destination) => destination.to === first)?.label ??
@@ -248,22 +276,26 @@ export function AppShell() {
   }, [title])
 
   return (
-    <div className="min-h-dvh lg:pl-52">
-      <aside className="fixed inset-y-0 left-0 hidden w-52 flex-col gap-4 overflow-y-auto border-r border-sidebar-border bg-sidebar p-3 lg:flex">
-        <Brand />
-        <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5">
+    <div
+      className="min-h-dvh lg:pl-[var(--sidebar)]"
+      style={{ '--sidebar': `${sidebar.width}px` } as CSSProperties}
+    >
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-[var(--sidebar)] flex-col gap-4 border-r border-sidebar-border bg-sidebar p-3 lg:flex">
+        <Brand collapsed={collapsed} toggle={sidebar.toggle} />
+        <nav aria-label="Main" className="-m-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1">
           {MAIN.map((destination) => (
-            <SideLink key={destination.to} {...destination} />
+            <SideLink key={destination.to} {...destination} collapsed={collapsed} />
           ))}
           <hr className="my-2 border-sidebar-border" />
-          <SideLink {...REVIEW} badge={reviewCount(profile.data)} />
+          <SideLink {...REVIEW} badge={reviewCount(profile.data)} collapsed={collapsed} />
           {MORE.map((destination) => (
-            <SideLink key={destination.to} {...destination} />
+            <SideLink key={destination.to} {...destination} collapsed={collapsed} />
           ))}
         </nav>
         <div className="border-t border-sidebar-border pt-3">
-          <AccountMenu card />
+          <AccountMenu card collapsed={collapsed} />
         </div>
+        <SidebarHandle width={sidebar.width} resize={sidebar.resize} reset={sidebar.reset} />
       </aside>
 
       <header className="sticky top-0 z-10 border-b border-border bg-surface pt-[env(safe-area-inset-top)]">

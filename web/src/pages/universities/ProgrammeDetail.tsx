@@ -160,7 +160,7 @@ function Content({ p }: { p: Programme }) {
 
       <Summary p={p} />
 
-      <div role="tablist" aria-label="Programme sections" className="-mx-4 flex gap-1 overflow-x-auto border-b border-border px-4 lg:mx-0 lg:px-0">
+      <div role="tablist" aria-label="Programme sections" className="-mx-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-4 lg:mx-0 lg:px-0">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -170,12 +170,14 @@ function Content({ p }: { p: Programme }) {
             aria-selected={tab === t.key}
             aria-controls="tab-panel"
             onClick={() => go(t.key)}
-            className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm ${
+            className={`-mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 text-sm ${
               tab === t.key ? 'border-text font-semibold text-text' : 'border-transparent text-text-muted hover:text-text'
             }`}
           >
-            {t.label}
-            {badge[t.key] && <span className="text-xs tabular-nums text-text-muted">{badge[t.key]}</span>}
+            <span className="inline-flex items-baseline gap-1.5">
+              {t.label}
+              {badge[t.key] && <span className="text-xs tabular-nums text-text-muted">{badge[t.key]}</span>}
+            </span>
           </button>
         ))}
       </div>

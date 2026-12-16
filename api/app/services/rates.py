@@ -1,5 +1,5 @@
-"""Exchange rates: fetched from Frankfurter (European Central Bank reference rates), stored with
-their date, and looked up by date. A conversion is never presented as fixed.
+"""Exchange rates: fetched from Frankfurter (reference rates published by central banks), stored
+with their date, and looked up by date. A conversion is never presented as fixed.
 
 Only currency codes and dates leave the server; no personal data.
 """
@@ -15,8 +15,8 @@ import httpx
 from ..db import Conn
 
 CURRENCIES = ("INR", "USD", "EUR")
-# After this long the stored rates are fetched again, when someone opens finance.
-REFRESH_AFTER = timedelta(hours=12)
+# After this long the stored rates are fetched again, when someone opens the app.
+REFRESH_AFTER = timedelta(hours=1)
 # A rate from further away than this is not used for a dated conversion.
 MAX_GAP = timedelta(days=5)
 
@@ -31,19 +31,17 @@ class Frankfurter:
         self.timeout = timeout
 
     def fetch(self, base: str, day: date | None = None) -> tuple[date, dict[str, Decimal]]:
-        """Rates from `base` to the other currencies, on `day` or the latest working day."""
-        quotes = ",".join(c for c in CURRENCIES if c != base)
-        path = day.isoformat() if day else "latest"
+        """Rates from `base` to the other currencies, on `day` or the latest available."""
+        params = {"base": base, "quotes": ",".join(c for c in CURRENCIES if c != base)}
+        if day:
+            params["date"] = day.isoformat()
         try:
-            response = httpx.get(
-                f"{self.base_url}/{path}", params={"base": base, "symbols": quotes}, timeout=self.timeout
-            )
+            response = httpx.get(f"{self.base_url}/rates", params=params, timeout=self.timeout)
             response.raise_for_status()
-            body = response.json()
-            return date.fromisoformat(body["date"]), {
-                code: Decimal(str(value)) for code, value in body["rates"].items()
-            }
-        except (httpx.HTTPError, KeyError, ValueError) as error:
+            rows = response.json()
+            found = max(date.fromisoformat(row["date"]) for row in rows)
+            return found, {row["quote"]: Decimal(str(row["rate"])) for row in rows}
+        except (httpx.HTTPError, KeyError, TypeError, ValueError) as error:
             raise RateUnavailable(str(error)) from error
 
 

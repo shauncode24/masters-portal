@@ -6,7 +6,7 @@ import { CURRENCIES, refreshRates, symbol, useFinanceAction, useRates, type Curr
 import { formatDay } from '../../lib/planner'
 
 const SOURCE: Record<string, string> = {
-  frankfurter: 'Frankfurter (ECB reference rate)',
+  frankfurter: 'Frankfurter',
   manual: 'Typed by you',
   derived: 'Derived',
 }
@@ -28,24 +28,30 @@ export function Rates() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-[13px] text-text-muted">
-          Rates come from Frankfurter, which publishes European Central Bank reference rates on working days. They are fetched automatically and kept with their date. A paid expense keeps the rate of the day it was paid. A rate you type is never replaced by a fetched one.
-        </p>
+        <div className="max-w-xl text-[13px] text-text-muted">
+          <p className="font-medium text-text">Central bank reference rates, updated automatically.</p>
+          <p>A paid expense keeps the rate of its payment day. Rates you type are never overwritten.</p>
+        </div>
         <Button type="button" variant="secondary" disabled={refresh.isPending} onClick={() => refresh.mutate(undefined)}>
           <RefreshCw aria-hidden className="mr-2 size-4" />{refresh.isPending ? 'Fetching' : 'Refresh from Frankfurter'}
         </Button>
       </div>
       {message && <Notice tone="danger">{message}</Notice>}
+      {refresh.isSuccess && !message && (
+        <p role="status" className="text-xs text-success">
+          Rates checked just now. The latest published are from {formatDay(refresh.data.latest)}.
+        </p>
+      )}
       {rates.data.rates.length === 0 ? (
         <p className="text-[13px] text-text-muted">No rates stored yet. Refresh, or type one below.</p>
       ) : (
         <ul className="border-t border-border">
           {rates.data.rates.map((r) => (
-            <li key={`${r.base}${r.quote}`} className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border py-3">
-              <span className="text-[15px]">
-                1 {r.base} <span className="font-serif text-lg tabular-nums">{symbol(r.quote)}{Number(r.rate).toFixed(4).replace(/0+$/, '').replace(/\.$/, '')}</span>
+            <li key={`${r.base}${r.quote}`} className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border py-2.5">
+              <span className="text-[13px]">
+                1 {r.base} = <span className="text-sm font-medium tabular-nums">{symbol(r.quote)}{Number(r.rate).toFixed(4).replace(/0+$/, '').replace(/\.$/, '')}</span>
               </span>
-              <span className="text-[13px] text-text-muted">
+              <span className="text-xs text-text-muted">
                 {formatDay(r.rate_date)} · {SOURCE[r.source] ?? r.source}
               </span>
             </li>

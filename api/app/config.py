@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     storage_quota_mb: int = 500
     tesseract_cmd: str = "tesseract"
     # Free, no key. Only currency codes and dates are ever sent to it.
-    frankfurter_url: str = "https://api.frankfurter.dev/v1"
+    frankfurter_url: str = "https://api.frankfurter.dev/v2"
     templates_dir: Path = Path(__file__).parents[1] / "templates"
 
     @cached_property

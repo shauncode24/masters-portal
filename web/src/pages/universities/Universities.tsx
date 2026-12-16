@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { CountryToggle } from '../../components/CountryToggle'
 import { headButton, PageHead } from '../../components/layout'
-import { DaysLeft, EligibilityBar, Meter, StatusPill, UniLogo } from '../../components/planner'
+import { DaysLeft, EligibilityBar, StatusPill, UniLogo } from '../../components/planner'
 import { Button, controlClass, EmptyState, ErrorState, Loading } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import { countryName, termLabel } from '../../lib/countries'
@@ -150,6 +150,20 @@ function Stat({ label, children }: { label: string; children: React.ReactNode })
   )
 }
 
+function ApplicationBar({ p }: { p: ProgrammeRow }) {
+  const { documents_done: done, documents_total: total, recommenders_total: letters } = p
+  const parts = [total ? `${done}/${total} ready` : 'None added']
+  if (letters) parts.push(`${p.recommenders_done}/${letters} letters`)
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-border">
+        <span className={`block h-full ${done === total ? 'bg-success' : 'bg-accent'}`} style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+      </div>
+      <p className="text-xs text-text-muted">{parts.join(' · ')}</p>
+    </div>
+  )
+}
+
 function Card({
   p, selected, toggle, canSelect, onAccept,
 }: { p: ProgrammeRow; selected: boolean; toggle: () => void; canSelect: boolean; onAccept?: () => void }) {
@@ -221,12 +235,7 @@ function Card({
         </Stat>
         <Stat label="Tuition"><Tuition p={p} /></Stat>
         <Stat label="Requirements"><EligibilityBar eligibility={p.eligibility} /></Stat>
-        <Stat label="Application">
-          <div className="space-y-1.5">
-            <Meter label="Documents" done={p.documents_done} total={p.documents_total} />
-            {p.recommenders_total > 0 && <Meter label="Letters" done={p.recommenders_done} total={p.recommenders_total} />}
-          </div>
-        </Stat>
+        <Stat label="Application documents"><ApplicationBar p={p} /></Stat>
       </div>
     </li>
   )
@@ -355,19 +364,21 @@ function List({ country }: { country: 'us' | 'de' }) {
       ) : (
         <div className="space-y-4">
           {!pendingView && <Overview rows={shown} />}
-          <nav aria-label="Status" className="flex gap-6 overflow-x-auto border-b border-border">
+          <nav aria-label="Status" className="flex gap-6 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {[{ value: 'all' as const, label: 'All' }, ...STAGES.filter((s) => CORE.includes(s.value) || count(s.value))].map((s) => (
               <button
                 key={s.value}
                 type="button"
                 aria-pressed={status === s.value}
                 onClick={() => setStatus(s.value)}
-                className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 text-sm ${
+                className={`-mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 text-sm ${
                   status === s.value ? 'border-text font-semibold text-text' : 'border-transparent text-text-muted'
                 }`}
               >
-                {s.label}
-                <span className="text-xs tabular-nums text-text-muted">{count(s.value)}</span>
+                <span className="inline-flex items-baseline gap-1.5">
+                  {s.label}
+                  <span className="text-xs tabular-nums text-text-muted">{count(s.value)}</span>
+                </span>
               </button>
             ))}
           </nav>

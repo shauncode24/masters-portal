@@ -1,6 +1,6 @@
 import { ExternalLink } from 'lucide-react'
 import { Link } from 'react-router'
-import { type FormEvent } from 'react'
+import { type FormEvent, type ReactNode } from 'react'
 import { ChoiceField, Select, TextArea } from '../../../components/form'
 import { Meter } from '../../../components/planner'
 import { Button, Field, Notice, UrlField } from '../../../components/ui'
@@ -87,50 +87,55 @@ function Checklist({ p }: { p: Detail }) {
   return (
     <Block
       title="Documents"
-      intro="What this application needs. Files you upload in your profile tick the matching item for you; a file you attach to an item stays yours to change."
+      intro="Files you upload in your profile tick the matching item. To undo a tick, change its status."
       aside={<Meter label="Ready" done={p.documents_done} total={p.documents_total} />}
     >
       {p.documents.length ? (
         <ul className="divide-y divide-border border-y border-border">
           {p.documents.map((d) => (
-            <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-              <div className="min-w-0 flex-1">
+            <li key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+              <div className="min-w-0 basis-full space-y-1 sm:basis-0 sm:grow">
                 <p className={`text-[13px] font-medium ${d.status === 'submitted' ? 'text-text-muted' : ''}`}>{d.label}</p>
-                <p className="text-xs text-text-muted">
-                  {d.document_title ? `File: ${d.document_title}` : d.have === true ? 'In your profile' : d.have === false ? 'Not in your profile yet' : null}
-                  {d.status_source === 'auto' && ' · ticked by the app (change the status to undo)'}
-                </p>
-                {d.have === false && d.profile_slot && (
-                  <Link to="/profile/uploads" className="text-xs text-accent">Upload it once, every programme sees it</Link>
-                )}
-                {d.have === null && (
+                {d.have === null ? (
                   <select
                     aria-label={`File for ${d.label}`}
                     value={d.document_id ?? ''}
                     onChange={(event) => change.mutate({ id: d.id, body: { document_id: event.target.value || null } as never })}
-                    className="mt-1 min-h-8 max-w-56 rounded-lg border border-border-strong bg-surface px-2 text-xs"
+                    className="min-h-8 w-full max-w-56 rounded-lg border border-border-strong bg-surface px-2 text-xs"
                   >
                     <option value="">No file attached</option>
                     {(profile.data?.documents ?? []).filter((x) => !x.superseded).map((x) => <option key={x.id} value={x.id}>{x.title || x.filename}</option>)}
                   </select>
+                ) : (
+                  <p className="text-xs text-text-muted">
+                    {d.document_title ? `File: ${d.document_title}` : d.have ? 'In your profile' : 'Not in your profile yet'}
+                    {d.status_source === 'auto' && ' · ticked by the app'}
+                  </p>
                 )}
-                <label className="inline-flex items-center gap-1.5 text-xs text-text-muted">
+                {d.have === false && d.profile_slot && (
+                  <Link to="/profile/uploads" className="text-xs text-accent">Upload it once, every programme sees it</Link>
+                )}
+              </div>
+              <div className="flex w-full items-center gap-3 sm:w-auto">
+                <label className="flex w-24 shrink-0 items-center gap-2 text-xs text-text-muted">
                   <input
                     type="checkbox"
                     checked={d.required}
                     onChange={(event) => change.mutate({ id: d.id, body: { required: event.target.checked } })}
-                    className="size-3.5 accent-accent"
+                    className="size-4 shrink-0 accent-accent"
                   />
                   Required
                 </label>
+                <div className="min-w-0 grow sm:w-36 sm:grow-0 [&_select]:w-full">
+                  <InlineSelect
+                    label={`Status of ${d.label}`}
+                    value={d.status}
+                    options={DOC_STATUS}
+                    onChange={(status) => change.mutate({ id: d.id, body: { status } })}
+                  />
+                </div>
+                <Remove label={`Remove ${d.label}`} onConfirm={() => remove.mutate(d.id)} />
               </div>
-              <InlineSelect
-                label={`Status of ${d.label}`}
-                value={d.status}
-                options={DOC_STATUS}
-                onChange={(status) => change.mutate({ id: d.id, body: { status } })}
-              />
-              <Remove label={`Remove ${d.label}`} onConfirm={() => remove.mutate(d.id)} />
             </li>
           ))}
         </ul>
@@ -165,6 +170,15 @@ function Checklist({ p }: { p: Detail }) {
   )
 }
 
+function Entry({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 space-y-1">
+      <dt className="text-xs text-text-muted">{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  )
+}
+
 // Recommenders -----------------------------------------------------------------------------------
 
 function Recommenders({ p }: { p: Detail }) {
@@ -187,43 +201,47 @@ function Recommenders({ p }: { p: Detail }) {
   return (
     <Block
       title="Recommendation letters"
-      intro="Who you asked, when, and whether the letter has arrived."
       aside={<Meter label="Received" done={p.recommenders_done} total={p.recommenders_total} />}
     >
       {p.recommenders.length ? (
         <ul className="divide-y divide-border border-y border-border">
           {p.recommenders.map((r) => (
-            <li key={r.id} className="space-y-1 py-3">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-medium">{r.name}{r.role && <span className="font-normal text-text-muted"> · {r.role}</span>}</p>
-                  {r.email && <a href={`mailto:${r.email}`} className="text-xs text-accent">{r.email}</a>}
+            <li key={r.id} className="space-y-3 py-4">
+              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">{r.name}</p>
+                  {r.role && <p className="text-xs text-text-muted">{r.role}</p>}
+                  {r.email && <a href={`mailto:${r.email}`} className="text-xs break-all text-accent">{r.email}</a>}
                 </div>
-                <InlineSelect
-                  label={`Status of the letter from ${r.name}`}
-                  value={r.status}
-                  options={LOR_STATUS}
-                  onChange={(status) => change.mutate({ id: r.id, body: { status } })}
-                />
-                <Remove label={`Remove ${r.name}`} ask={`Remove ${r.name}?`} onConfirm={() => remove.mutate(r.id)} />
+                <div className="flex items-center gap-2">
+                  <InlineSelect
+                    label={`Status of the letter from ${r.name}`}
+                    value={r.status}
+                    options={LOR_STATUS}
+                    onChange={(status) => change.mutate({ id: r.id, body: { status } })}
+                  />
+                  <Remove label={`Remove ${r.name}`} ask={`Remove ${r.name}?`} onConfirm={() => remove.mutate(r.id)} />
+                </div>
               </div>
-              <select
-                aria-label={`Letter file from ${r.name}`}
-                value={r.document_id ?? ''}
-                onChange={(event) => change.mutate({ id: r.id, body: { document_id: event.target.value || null } as never })}
-                className="min-h-8 max-w-56 rounded-lg border border-border-strong bg-surface px-2 text-xs"
-              >
-                <option value="">No letter file attached</option>
-                {(profile.data?.documents ?? []).filter((x) => !x.superseded && x.slot.startsWith('lor')).map((x) => <option key={x.id} value={x.id}>{x.title || x.filename}</option>)}
-              </select>
-              {r.follow_up_on && r.status === 'requested' && (
-                <p className="text-xs text-warning">No reply yet. Follow up on {formatDay(r.follow_up_on)}.</p>
-              )}
-              <p className="text-xs text-text-muted">
-                {r.requested_on ? `Asked ${formatDay(r.requested_on)}` : 'Not asked yet'}
-                {r.due_on && ` · due ${formatDay(r.due_on)}`}
-                {r.submitted_on && ` · received ${formatDay(r.submitted_on)}`}
-              </p>
+              <dl className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-x-4 gap-y-3 text-[13px]">
+                <Entry label="Asked">{r.requested_on ? formatDay(r.requested_on) : 'Not yet'}</Entry>
+                <Entry label="Due">{r.due_on ? formatDay(r.due_on) : '—'}</Entry>
+                {r.submitted_on && <Entry label="Received">{formatDay(r.submitted_on)}</Entry>}
+                {r.follow_up_on && r.status === 'requested' && (
+                  <Entry label="Follow up"><span className="text-warning">{formatDay(r.follow_up_on)}</span></Entry>
+                )}
+                <Entry label="Letter file">
+                  <select
+                    aria-label={`Letter file from ${r.name}`}
+                    value={r.document_id ?? ''}
+                    onChange={(event) => change.mutate({ id: r.id, body: { document_id: event.target.value || null } as never })}
+                    className="min-h-8 w-full rounded-lg border border-border-strong bg-surface px-2 text-xs"
+                  >
+                    <option value="">None attached</option>
+                    {(profile.data?.documents ?? []).filter((x) => !x.superseded && x.slot.startsWith('lor')).map((x) => <option key={x.id} value={x.id}>{x.title || x.filename}</option>)}
+                  </select>
+                </Entry>
+              </dl>
             </li>
           ))}
         </ul>

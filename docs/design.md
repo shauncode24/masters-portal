@@ -9,7 +9,7 @@ A calm personal command center. The user checks it often, mostly to answer: what
 The layout follows the owner's screenshots in `designs/` (layout only; the colours are ours). The app is shown as **Departure**.
 
 - **Phone:** bottom tabs Home, Profile, Unis, Calendar, Money. Visa, Copilot and Settings are in the account menu.
-- **Desktop sidebar** (from the owner's second design): brand block with the chosen intake; Dashboard, My Profile, Universities, Calendar, Finance; a divider; Review queue (count of records to confirm), Visa, AI Copilot, Settings; the account card at the foot (sign out). Smaller type; headings use a serif (Newsreader).
+- **Desktop sidebar** (from the owner's second design): brand block with the chosen intake; Dashboard, My Profile, Universities, Calendar, Finance; a divider; Review queue (count of records to confirm), Visa, AI Copilot, Settings; the account card at the foot (sign out). The sidebar collapses to icons, and its edge drags between 176 and 320 px (arrow keys work; double-click restores 208 px). The choice is kept per device. Smaller type; headings use a serif (Newsreader).
 - **Desktop top bar:** search (Ctrl+K focuses it), the **US / Germany** switch, light/dark button.
 - **Phone:** the switch sits in the page header and the account is an avatar in the top bar.
 - The country choice persists. Profile and documents are not affected by it.
