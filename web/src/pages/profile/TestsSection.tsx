@@ -290,7 +290,6 @@ export function TestsSection({ profile }: { profile: Profile }) {
             key={name}
             title={name}
             note={`${attempts.length} ${attempts.length === 1 ? 'attempt' : 'attempts'}`}
-            collapsible
           >
             <div className="@container">
               <div

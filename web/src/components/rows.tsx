@@ -31,13 +31,12 @@ export function SubHead({ title, children }: { title: string; children?: ReactNo
 
 /**
  * A separate card for one part of a tab: a serif title, an optional note and action, and the
- * content. `collapsible` lets the title fold it away; the content stays mounted when folded.
+ * content. The title folds it away; the content stays mounted when folded.
  */
 export function Panel({
   title,
   note,
   action,
-  collapsible,
   defaultOpen = true,
   tone,
   icon,
@@ -46,7 +45,6 @@ export function Panel({
   title: string
   note?: ReactNode
   action?: ReactNode
-  collapsible?: boolean
   defaultOpen?: boolean
   /** `accent` tints the header, for the part that fills the rest from a document. */
   tone?: 'accent'
@@ -71,24 +69,21 @@ export function Panel({
           tone === 'accent' ? 'bg-accent/10' : 'bg-surface-muted'
         } ${open ? 'border-b border-border' : ''}`}
       >
-        {collapsible ? (
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={body}
-            onClick={() => setOpen(!open)}
-            className="flex min-h-9 min-w-0 flex-1 items-center justify-between gap-3"
-          >
-            {heading}
-            <ChevronDown
-              aria-hidden
-              className={`size-4 shrink-0 text-text-muted transition-transform ${open ? 'rotate-180' : ''}`}
-            />
-          </button>
-        ) : (
-          heading
-        )}
-        {action}
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={body}
+          onClick={() => setOpen(!open)}
+          className="flex min-h-9 min-w-0 flex-1 items-center justify-between gap-3"
+        >
+          {heading}
+          <ChevronDown
+            aria-hidden
+            className={`size-4 shrink-0 text-text-muted transition-transform ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
+        {/* Using a control in the header shows what it changes. */}
+        {action && <div onClick={() => setOpen(true)}>{action}</div>}
       </div>
       <div id={body} hidden={!open} className="px-4 py-2">
         {children}

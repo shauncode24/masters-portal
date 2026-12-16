@@ -70,7 +70,6 @@ function Degree({ profile }: { profile: Profile }) {
       <Panel
         title="Degree details"
         note="Used to check your marksheets against each other."
-        collapsible
       >
         {field('institution', 'College')}
         {field('board', 'University')}
@@ -485,7 +484,6 @@ export function BachelorSection({ profile }: { profile: Profile }) {
       <Panel
         title="Grade scale"
         note="The points your university gives each grade."
-        collapsible
         action={
           <button
             type="button"
@@ -515,7 +513,6 @@ export function BachelorSection({ profile }: { profile: Profile }) {
       <Panel
         title="Semesters"
         note="Open a semester to upload its marksheet and check its courses."
-        collapsible
       >
         <div className="@container space-y-2 py-1">
           <div

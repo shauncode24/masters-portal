@@ -277,7 +277,6 @@ function Subjects({ overview }: { overview: Overview }) {
           ? `${counts.courses_missing} of ${counts.courses} subjects have no syllabus.`
           : 'Every subject has a syllabus or one waiting to be confirmed.'
       }
-      collapsible
     >
       <div className="space-y-3 py-2">
         {courses.length === 0 && (
@@ -321,7 +320,6 @@ function Areas({ overview }: { overview: Overview }) {
     <Panel
       title="Prerequisite areas"
       note="Suggested by keywords in your subject names and linked syllabus text. Each shows the subject it came from; check it against what a programme asks."
-      collapsible
     >
       <div className="space-y-4 py-2">
         {overview.areas.length === 0 && (

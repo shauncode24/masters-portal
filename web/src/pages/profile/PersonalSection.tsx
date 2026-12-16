@@ -40,7 +40,7 @@ export function PersonalSection({ profile }: { profile: Profile }) {
           {field('nationality', 'Nationality')}
         </Panel>
 
-        <Panel title="Contact" collapsible>
+        <Panel title="Contact">
           {field('contact_email', 'Email', 'email')}
           {field('phone', 'Phone', 'tel')}
           {field('residence_country', 'Country of residence')}
@@ -54,7 +54,6 @@ export function PersonalSection({ profile }: { profile: Profile }) {
         <Panel
           title="Passport"
           note="Only when an application or visa step asks for it."
-          collapsible
         >
           {field('passport_number', 'Number', 'text', 'Stored encrypted')}
           {field('passport_country', 'Issuing country')}

@@ -184,14 +184,14 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
           <Flags calc={record?.percentage} />
         </Panel>
 
-        <Panel title="Details" collapsible>
+        <Panel title="Details">
           {field('board', 'Board')}
           {field('institution', 'School or college')}
           {level === 'school12' && field('stream', 'Stream')}
           {field('end_year', 'Year of passing', year)}
         </Panel>
 
-        <Panel title="Subjects" note="Pick which marks count towards the percentage." collapsible>
+        <Panel title="Subjects" note="Pick which marks count towards the percentage.">
           <div className="space-y-2 py-1">
             <Segmented
               label="Percentage rule"
