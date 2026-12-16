@@ -223,7 +223,7 @@ export function ExpenseSheet({
             <TextArea label="Notes" {...field('notes')} />
             {slot && profile.data ? (
               <ViewerContext.Provider value={({ documentId }) => void download(documentId)}>
-                <Documents profile={profile.data} slot={slot} title="Receipts" prominent />
+                <Documents profile={profile.data} slot={slot} title="Receipts" />
               </ViewerContext.Provider>
             ) : (
               <p className="text-xs text-text-muted">Save the expense first, then open it to attach a receipt or take a photo.</p>

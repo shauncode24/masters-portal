@@ -1,6 +1,6 @@
 // The pieces of the setup wizard: the frame with its footer, the upload box and the fields.
 // Colours come only from theme.css classes.
-import { Camera, Check, ChevronDown, FileText, LoaderCircle, Upload, X } from 'lucide-react'
+import { Camera, Check, ChevronDown, FileText, LoaderCircle, ScanText, X } from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -215,28 +215,34 @@ export function DropZone({
         }}
         onDragLeave={() => setOver(false)}
         onDrop={drop}
-        className={`flex min-h-[108px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed px-4 py-3 text-center ${
-          over ? 'border-accent bg-accent/10' : 'border-border-strong bg-surface'
+        className={`cursor-pointer rounded-xl border border-dashed px-4 py-3 ${
+          over ? 'border-accent bg-accent/20' : 'border-accent/30 bg-accent/10'
         }`}
       >
-        {add.isPending ? (
-          <LoaderCircle aria-hidden className="size-4 animate-spin text-text-muted" />
-        ) : (
-          <Upload aria-hidden className="size-4 text-text-muted" />
-        )}
-        <p className="text-xs font-medium">{add.isPending ? 'Uploading…' : label}</p>
-        <p className="text-[10px] text-text-muted">PDF, JPG, PNG or HEIC · up to 20 MB</p>
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation()
-            camera.current?.click()
-          }}
-          className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-accent"
-        >
-          <Camera aria-hidden className="size-3" />
-          Use phone camera
-        </button>
+        <div className="flex items-start gap-3">
+          {add.isPending ? (
+            <LoaderCircle aria-hidden className="mt-1 size-5 shrink-0 animate-spin text-accent" />
+          ) : (
+            <ScanText aria-hidden className="mt-1 size-5 shrink-0 text-accent" />
+          )}
+          <div className="min-w-0 space-y-0.5">
+            <p className="font-serif text-lg font-medium leading-snug">
+              {add.isPending ? 'Uploading…' : label}
+            </p>
+            <p className="text-[13px] text-text-muted">PDF, JPG, PNG or HEIC · up to 20 MB</p>
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation()
+                camera.current?.click()
+              }}
+              className="inline-flex min-h-7 items-center gap-1 text-xs font-medium text-accent"
+            >
+              <Camera aria-hidden className="size-3.5" />
+              Use phone camera
+            </button>
+          </div>
+        </div>
       </div>
       {(problem || add.error) && (
         <div className="mt-2">

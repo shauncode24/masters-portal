@@ -236,6 +236,38 @@ def test_a_tutorial_row_takes_the_syllabus_of_its_code(client, worker, alice):
     assert maths["credits"] == "4"
 
 
+def test_a_marksheet_added_later_finds_its_syllabus(client, worker, alice):
+    ok(upload(client, alice, "syllabus", pdf(BOOKLET.strip().splitlines())), 201)
+    worker.run_once()
+    assert {s["status"] for s in syllabus(client, alice)["sections"]} == {"unmatched"}
+
+    put(client, alice, "semesters/2", {"courses": [
+        {"code": "999U01C201", "name": "Applied Widgets - II", "credits": "3"},
+    ]})
+    by_code = {s["code"]: s for s in syllabus(client, alice)["sections"]}
+    assert by_code["999U01C201"]["status"] == "auto"
+    assert by_code["999U01C101"]["status"] == "unmatched"
+
+
+def test_a_deleted_section_stays_deleted(client, worker, alice, bob):
+    profile = ok(upload(client, alice, "syllabus", pdf(BOOKLET.strip().splitlines())), 201)
+    worker.run_once()
+    gone = syllabus(client, alice)["sections"][0]
+    url = f"/api/syllabus/sections/{gone['id']}"
+    assert client.delete(url, headers=bob.headers).status_code == 404
+    after = ok(client.delete(url, headers=alice.headers))
+    assert [s["code"] for s in after["sections"]] == ["999U01C201"]
+    assert after["files"][0]["sections"] == 1
+
+    client.post(f"/api/syllabus/documents/{profile['documents'][0]['id']}/split", headers=alice.headers)
+    worker.run_once()
+    put(client, alice, "semesters/1", {"courses": [
+        {"code": "999U01C101", "name": "Applied Widgets - I", "credits": "3"},
+    ]})
+    assert [s["code"] for s in syllabus(client, alice)["sections"]] == ["999U01C201"]
+    assert client.get(url, headers=alice.headers).status_code == 404
+
+
 def test_a_decision_survives_splitting_again(client, worker, alice):
     ids = semester(client, alice)
     lines = [row for row in SYLLABUS.strip().splitlines() if "....." not in row][1:]

@@ -5,6 +5,7 @@ import {
   Eye,
   FileText,
   LoaderCircle,
+  Pencil,
   RefreshCw,
   ScanText,
   Upload,
@@ -19,7 +20,6 @@ import {
   type Profile,
 } from '../../lib/profile'
 import { RemoveButton } from '../form'
-import { Pill } from '../layout'
 import { Panel } from '../rows'
 import { Button, controlClass, Notice } from '../ui'
 import { useViewer } from './viewerContext'
@@ -27,6 +27,19 @@ import { useViewer } from './viewerContext'
 const ACCEPT = 'application/pdf,image/*,.heic,.heif'
 const action = 'inline-flex min-h-9 items-center gap-1 px-2 text-[13px] font-medium text-accent'
 const path = (id: string) => ({ params: { path: { document_id: id } } })
+
+/** The heading of every place that takes a file, on a tinted background set by the caller. */
+function UploadHeading({ title, note }: { title: string; note: string }) {
+  return (
+    <div className="flex items-start gap-3">
+      <ScanText aria-hidden className="mt-1 size-5 shrink-0 text-accent" />
+      <div className="min-w-0 space-y-0.5">
+        <p className="font-serif text-lg font-medium leading-snug">{title}</p>
+        <p className="text-[13px] text-text-muted">{note}</p>
+      </div>
+    </div>
+  )
+}
 
 export async function download(id: string) {
   const { url } = await call(api.GET('/api/documents/{document_id}/link', path(id)))
@@ -91,7 +104,10 @@ function Pick({
   )
 }
 
-function Reading({ doc, compact }: { doc: Doc; compact?: boolean }) {
+/** What is worth saying under a file: progress and problems, not success counts. */
+const ALL_WELL = /^(Filled (\d+) of \2 values\. Check them against the document\.$|\d+ sections found)/
+
+function Reading({ doc }: { doc: Doc }) {
   if (doc.extraction === 'queued') {
     return (
       <p role="status" className="flex items-center gap-2 text-sm text-text-muted">
@@ -103,8 +119,7 @@ function Reading({ doc, compact }: { doc: Doc; compact?: boolean }) {
     )
   }
   if (doc.extraction_note) {
-    // "Filled 41 of 41 values" is noise once the row is slim; problems still show.
-    if (compact && doc.extraction_note.startsWith('Filled')) return null
+    if (ALL_WELL.test(doc.extraction_note)) return null
     return <p className="text-sm text-text-muted">{doc.extraction_note}</p>
   }
   if (doc.extraction === 'no_template') {
@@ -118,19 +133,11 @@ function Reading({ doc, compact }: { doc: Doc; compact?: boolean }) {
   return null
 }
 
-function Entry({
-  doc,
-  older,
-  rename,
-  compact,
-}: {
-  doc: Doc
-  older: Doc[]
-  rename?: boolean
-  compact?: boolean
-}) {
+/** One file, the same everywhere: its name, what can be done with it, and any problem. */
+function Entry({ doc, older }: { doc: Doc; older: Doc[] }) {
   const open = useViewer()
   const [title, setTitle] = useState(doc.title)
+  const [renaming, setRenaming] = useState(false)
   const replace = useProfileChange((file: File) => uploadDocument(file, doc.slot, doc.id))
   const remove = useProfileChange((id: string) =>
     call(api.DELETE('/api/documents/{document_id}', path(id))),
@@ -157,22 +164,44 @@ function Entry({
     window.confirm(`Delete the file "${target.filename}"? This cannot be undone.`) &&
     remove.mutate(target.id)
 
+  function finishRename() {
+    setRenaming(false)
+    if (title.trim() && title !== doc.title) retitle.mutate()
+    else setTitle(doc.title)
+  }
+
   return (
-    <li className={compact ? 'space-y-1' : 'space-y-1 border-b border-border pb-1.5'}>
+    <li className="space-y-1">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
         <FileText aria-hidden className="size-4 shrink-0 text-text-muted" />
-        {rename ? (
+        {renaming ? (
           <input
             aria-label={`Title of ${doc.filename}`}
             value={title}
+            autoFocus
             onChange={(event) => setTitle(event.target.value)}
-            onBlur={() => title.trim() && title !== doc.title && retitle.mutate()}
-            className={`${controlClass} min-h-9! min-w-0 flex-1`}
+            onBlur={finishRename}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return
+              // Otherwise Enter would also save the form around the file.
+              event.preventDefault()
+              event.currentTarget.blur()
+            }}
+            className={`${controlClass} min-h-9! min-w-0 flex-1 text-[13px]`}
           />
         ) : (
-          <span className="min-w-0 flex-1 truncate text-sm font-medium">{doc.filename}</span>
+          <span className="flex min-w-0 flex-1 items-center gap-1">
+            <span className="min-w-0 truncate text-[13px] font-medium">{doc.title}</span>
+            <button
+              type="button"
+              aria-label={`Rename ${doc.filename}`}
+              onClick={() => setRenaming(true)}
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-text-muted hover:text-text"
+            >
+              <Pencil aria-hidden className="size-3.5" />
+            </button>
+          </span>
         )}
-        {!compact && <Pill tone="success">Uploaded</Pill>}
         <div className="flex flex-wrap items-center">
           <button
             type="button"
@@ -182,25 +211,21 @@ function Entry({
             <Eye aria-hidden className="size-4" />
             View
           </button>
-          {!compact && (
-            <button type="button" className={action} onClick={() => void download(doc.id)}>
-              <Download aria-hidden className="size-4" />
-              Download
-            </button>
-          )}
+          <button type="button" className={action} onClick={() => void download(doc.id)}>
+            <Download aria-hidden className="size-4" />
+            Download
+          </button>
           <Pick plain label="Replace" icon={Upload} onPick={(file) => replace.mutate(file)} />
-          {(compact
-            ? doc.extraction === 'failed'
-            : doc.extraction === 'failed' || doc.extraction === 'done') && (
+          {(doc.extraction === 'failed' || doc.extraction === 'done') && (
             <button type="button" className={action} onClick={() => retry.mutate()}>
               <RefreshCw aria-hidden className="size-4" />
-              Read again
+              {doc.slot === 'syllabus' ? 'Split again' : 'Read again'}
             </button>
           )}
         </div>
         <RemoveButton label={`Delete ${doc.filename}`} onClick={() => confirmRemove(doc)} />
       </div>
-      <Reading doc={doc} compact={compact} />
+      <Reading doc={doc} />
       {replace.isPending && (
         <p role="status" className="text-sm text-text-muted">
           Uploading…
@@ -235,24 +260,22 @@ function Entry({
   )
 }
 
+/**
+ * A drop area with the files under it. On its own it is a card with the upload heading; `bare`
+ * leaves both to a surrounding card that already has them.
+ */
 export function Documents({
   profile,
   slot,
   title,
-  rename,
-  prominent,
-  dropOnlyWhenEmpty,
-  compact,
+  note = 'PDF or photo. Optional.',
+  bare,
 }: {
   profile: Profile
   slot: string
   title: string
-  compact?: boolean
-  rename?: boolean
-  /** A larger drop area, for the upload that fills the form. */
-  prominent?: boolean
-  /** Hide the drop area once a file is there; Replace is on the file row. */
-  dropOnlyWhenEmpty?: boolean
+  note?: string
+  bare?: boolean
 }) {
   const add = useProfileChange((file: File) => uploadDocument(file, slot))
   const [over, setOver] = useState(false)
@@ -267,57 +290,55 @@ export function Documents({
     if (file) add.mutate(file)
   }
 
-  return (
-    <div className="@container w-full space-y-2" role="group" aria-label={title}>
-      {!prominent && <p className="text-sm text-text-muted">{title}</p>}
-      {(!dropOnlyWhenEmpty || current.length === 0) && (
-        <div
-          onDragOver={(event) => {
-            event.preventDefault()
-            setOver(true)
-          }}
-          onDragLeave={() => setOver(false)}
-          onDrop={drop}
-          className={`flex flex-col gap-2 rounded-lg border border-dashed px-3 ${prominent ? 'py-5' : 'py-2.5'} @md:flex-row @md:items-center @md:justify-between ${
-            over ? 'border-accent bg-accent/10' : 'border-border-strong bg-surface-muted'
-          }`}
-        >
-          <p className={prominent ? 'text-sm font-medium' : 'text-sm'}>
-            {add.isPending ? 'Uploading…' : 'Drop a file, choose one or take a photo'}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Pick
-              camera
-              label="Take photo"
-              icon={Camera}
-              busy={add.isPending}
-              onPick={(f) => add.mutate(f)}
-            />
-            <Pick
-              label="Choose file"
-              icon={Upload}
-              busy={add.isPending}
-              onPick={(f) => add.mutate(f)}
-            />
-          </div>
+  const files = (
+    <div className="@container w-full space-y-2 py-1" role="group" aria-label={title}>
+      <div
+        onDragOver={(event) => {
+          event.preventDefault()
+          setOver(true)
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={drop}
+        className={`flex flex-col gap-2 rounded-lg border border-dashed px-3 py-1.5 @md:flex-row @md:items-center @md:justify-between ${
+          over ? 'border-accent bg-accent/10' : 'border-border-strong bg-surface-muted'
+        }`}
+      >
+        <p className="text-sm">
+          {add.isPending ? 'Uploading…' : 'Drop a file, choose one or take a photo'}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Pick
+            camera
+            label="Take photo"
+            icon={Camera}
+            busy={add.isPending}
+            onPick={(f) => add.mutate(f)}
+          />
+          <Pick
+            label="Choose file"
+            icon={Upload}
+            busy={add.isPending}
+            onPick={(f) => add.mutate(f)}
+          />
         </div>
-      )}
-      {current.length > 0 ? (
+      </div>
+      {current.length > 0 && (
         <ul className="space-y-1.5">
           {current.map((doc, index) => (
-            <Entry
-              key={doc.id}
-              doc={doc}
-              rename={rename}
-              compact={compact}
-              older={index === 0 ? older : []}
-            />
+            <Entry key={doc.id} doc={doc} older={index === 0 ? older : []} />
           ))}
         </ul>
-      ) : (
-        <p className="text-xs text-text-muted">Optional. PDF or photo.</p>
       )}
       {add.error && <Notice tone="danger">{add.error.message}</Notice>}
+    </div>
+  )
+  if (bare) return files
+  return (
+    <div className="w-full overflow-hidden rounded-xl border border-border bg-surface">
+      <div className="border-b border-border bg-accent/10 px-4 py-3">
+        <UploadHeading title={title} note={note} />
+      </div>
+      <div className="px-4 py-1">{files}</div>
     </div>
   )
 }
@@ -338,34 +359,13 @@ export function FillPanel({
   slot: string
   title: string
   note?: string
-  /** Inside another card or an open row: a light tinted block rather than a card. */
+  /** Inside another card or an open row: it cannot be folded on its own. */
   nested?: boolean
 }) {
   const hint =
     note ?? 'Upload it and the values are read for you. Check what was filled, then save.'
   if (nested) {
-    const filed = profile.documents.some((d) => d.slot === slot && !d.superseded)
-    return (
-      <div className="space-y-2 rounded-lg bg-accent/10 px-3 py-2">
-        {!filed && (
-          <div className="flex items-start gap-2">
-            <ScanText aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
-            <div>
-              <p className="text-sm font-medium">Fill from {title}</p>
-              <p className="text-xs text-text-muted">{hint}</p>
-            </div>
-          </div>
-        )}
-        <Documents
-          profile={profile}
-          slot={slot}
-          title={title}
-          prominent
-          dropOnlyWhenEmpty
-          compact
-        />
-      </div>
-    )
+    return <Documents profile={profile} slot={slot} title={`Fill from ${title}`} note={hint} />
   }
   return (
     <Panel
@@ -374,7 +374,7 @@ export function FillPanel({
       note={hint}
       icon={<ScanText aria-hidden className="mt-1 size-5 shrink-0 text-accent" />}
     >
-      <Documents profile={profile} slot={slot} title={title} prominent dropOnlyWhenEmpty />
+      <Documents profile={profile} slot={slot} title={title} bare />
     </Panel>
   )
 }

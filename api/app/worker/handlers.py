@@ -88,6 +88,8 @@ def read_document(context: JobContext) -> None:
             note = apply(
                 conn, context.user_id, document["id"], document["slot"], template, found
             )
+            if kind == "semester":
+                syllabus_service.rematch(conn, context.user_id)
         _finish(context, document_id, "done", note)
     except Exception:
         _finish(

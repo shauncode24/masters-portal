@@ -21,7 +21,7 @@ from ..schemas_profile import (
     TestIn,
 )
 from .. import countries
-from ..services import account, profile, provenance
+from ..services import account, profile, provenance, syllabus
 from ..services.activity import log
 
 router = APIRouter(prefix="/profile", tags=["profile"])
@@ -66,6 +66,7 @@ def save_semester(
     number: SemesterNumber, data: SemesterIn, request: Request, user: User, db: UserDb
 ) -> Profile:
     profile.save_semester(db, user.id, number, data)
+    syllabus.rematch(db, user.id)
     return current_profile(request, db, user)
 
 

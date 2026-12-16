@@ -45,6 +45,13 @@ def confirm_section(section_id: UUID, user: User, db: UserDb) -> SyllabusOvervie
     return syllabus.overview(db, user.id)
 
 
+@router.delete("/sections/{section_id}")
+def delete_section(section_id: UUID, user: User, db: UserDb) -> SyllabusOverview:
+    syllabus.remove(db, user.id, section_id)
+    log(db, user.id, "syllabus.removed", {"section": str(section_id)})
+    return syllabus.overview(db, user.id)
+
+
 @router.post("/documents/{document_id}/split", status_code=202)
 def split_again(document_id: UUID, user: User, db: UserDb) -> Job:
     """Run the split again. Sections the user decided on are kept."""

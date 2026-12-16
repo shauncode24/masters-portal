@@ -1,5 +1,6 @@
 // Syllabus, APS, SOP, LOR and preferences, in the row style of the other profile tabs.
 import { useQueryClient } from '@tanstack/react-query'
+import { ScanText } from 'lucide-react'
 import { Documents, FillPanel } from '../../components/profile/Documents'
 import { Source } from '../../components/profile/Source'
 import { Form, useDraft } from '../../components/form'
@@ -90,10 +91,13 @@ export function ApsSection({ profile }: { profile: Profile }) {
 /** Files left behind when the test or experience they belonged to was deleted. */
 export function OtherFilesSection({ profile }: { profile: Profile }) {
   return (
-    <Panel title="Other files" note="Files that no longer belong to anything.">
-      <div className="py-2">
-        <Documents profile={profile} slot="other" title="Files not attached to anything" rename />
-      </div>
+    <Panel
+      tone="accent"
+      title="Other files"
+      note="Files that no longer belong to anything."
+      icon={<ScanText aria-hidden className="mt-1 size-5 shrink-0 text-accent" />}
+    >
+      <Documents profile={profile} slot="other" title="Files not attached to anything" bare />
     </Panel>
   )
 }
@@ -103,6 +107,8 @@ export function LettersSection({ profile, kind }: { profile: Profile; kind: 'sop
   const sop = kind === 'sop'
   return (
     <Panel
+      tone="accent"
+      icon={<ScanText aria-hidden className="mt-1 size-5 shrink-0 text-accent" />}
       title={sop ? 'Statements of purpose' : 'Recommendation letters'}
       note={`${
         sop
@@ -110,15 +116,12 @@ export function LettersSection({ profile, kind }: { profile: Profile; kind: 'sop
           : 'Keep the letters your referees send you here.'
       } Linking a file to an application comes with the application tracker.`}
     >
-      <div className="py-2">
-        <Documents
-          profile={profile}
-          slot={kind}
-          title={sop ? 'Statements of purpose' : 'Recommendation letters'}
-          rename
-          prominent
-        />
-      </div>
+      <Documents
+        profile={profile}
+        slot={kind}
+        title={sop ? 'Statements of purpose' : 'Recommendation letters'}
+        bare
+      />
     </Panel>
   )
 }

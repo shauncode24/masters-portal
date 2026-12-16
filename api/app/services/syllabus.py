@@ -22,7 +22,7 @@ _SECTION_SQL = """
            s.decided, left(s.body, %(excerpt)s) as excerpt, length(s.body) as length {body}
     from app.syllabus_section s
     join app.document d on d.id = s.document_id and d.user_id = s.user_id
-    where s.user_id = %(user)s and d.superseded_by is null {more}
+    where s.user_id = %(user)s and d.superseded_by is null and not s.removed {more}
     order by d.created_at, s.position
 """
 
@@ -56,7 +56,7 @@ def _courses(conn: Conn, user_id: UUID) -> list[dict]:
 def _files(conn: Conn, user_id: UUID) -> list[SyllabusFile]:
     rows = conn.execute(
         "select d.id, d.title, d.extraction, d.extraction_note as note, "
-        "(select count(*) from app.syllabus_section s where s.document_id = d.id) as sections "
+        "(select count(*) from app.syllabus_section s where s.document_id = d.id and not s.removed) as sections "
         "from app.document d where d.user_id = %s and d.slot = 'syllabus' and d.superseded_by is null "
         "order by d.created_at",
         [user_id],
@@ -190,7 +190,7 @@ def link(conn: Conn, user_id: UUID, section_id: UUID, course_id: UUID | None) ->
         raise api_error(404, "course_not_found", "That subject no longer exists.")
     updated = conn.execute(
         "update app.syllabus_section set course_id = %s, suggested_course_id = null, decided = true, "
-        "status = %s where id = %s and user_id = %s",
+        "status = %s where id = %s and user_id = %s and not removed",
         [course_id, "confirmed" if course_id else "unmatched", section_id, user_id],
     )
     if updated.rowcount != 1:
@@ -201,7 +201,7 @@ def confirm(conn: Conn, user_id: UUID, section_id: UUID) -> None:
     """Accept what was suggested, or the match that was made by code."""
     row = conn.execute(
         "select status, course_id, suggested_course_id from app.syllabus_section "
-        "where id = %s and user_id = %s",
+        "where id = %s and user_id = %s and not removed",
         [section_id, user_id],
     ).fetchone()
     if row is None:
@@ -210,6 +210,62 @@ def confirm(conn: Conn, user_id: UUID, section_id: UUID) -> None:
     if target is None:
         raise api_error(409, "nothing_to_confirm", "There is no suggested subject to confirm.")
     link(conn, user_id, section_id, target)
+
+
+def remove(conn: Conn, user_id: UUID, section_id: UUID) -> None:
+    """Hide a section the user does not want. It counts as decided, so a re-split keeps it hidden."""
+    updated = conn.execute(
+        "update app.syllabus_section set removed = true, decided = true, status = 'unmatched', "
+        "method = null, score = null, course_id = null, suggested_course_id = null "
+        "where id = %s and user_id = %s and not removed",
+        [section_id, user_id],
+    )
+    if updated.rowcount != 1:
+        raise _missing
+
+
+def rematch(conn: Conn, user_id: UUID) -> None:
+    """Match again after the subjects change, so that a marksheet added later finds its syllabus.
+
+    Sections that are linked, or that the user decided on, stay as they are.
+    """
+    sections = _sections(conn, user_id, body=True)
+    waiting = [s for s in sections if not s["decided"] and not _linked(s)]
+    if not waiting:
+        return
+    courses = _courses(conn, user_id)
+    taken = {s["course_id"] for s in sections if _linked(s)}
+    # A course that shares a linked one's code already has that syllabus.
+    covered = {rules.normal_code(c["code"]) for c in courses if c["id"] in taken} - {""}
+    links = rules.match(
+        [
+            rules.Section(s["code"] or "", s["title"], s["body"], s["page_start"], s["page_end"])
+            for s in waiting
+        ],
+        [
+            rules.Course(str(c["id"]), c["code"], c["name"])
+            for c in courses
+            if c["id"] not in taken and rules.normal_code(c["code"]) not in covered
+        ],
+    )
+    for i, section in enumerate(waiting):
+        _set_link(conn, user_id, section["id"], links.get(i))
+
+
+def _set_link(conn: Conn, user_id: UUID, section_id: UUID, found: rules.Link | None) -> None:
+    conn.execute(
+        "update app.syllabus_section set status = %s, method = %s, score = %s, course_id = %s, "
+        "suggested_course_id = %s where id = %s and user_id = %s",
+        [
+            found.status if found else "unmatched",
+            found.method if found else None,
+            found.score if found else None,
+            found.course_id if found and found.status == "auto" else None,
+            found.course_id if found and found.status == "suggested" else None,
+            section_id,
+            user_id,
+        ],
+    )
 
 
 def store(

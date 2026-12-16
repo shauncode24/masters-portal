@@ -1,9 +1,10 @@
 // The syllabus: the files, a check of which section belongs to which subject, each subject's
 // syllabus text, and prerequisite areas suggested from keywords. Nothing is linked silently:
 // a code match is shown for review and anything weaker waits for you.
-import { ChevronDown, LoaderCircle, RefreshCw } from 'lucide-react'
+import { ChevronDown, ScanText } from 'lucide-react'
 import { useState } from 'react'
 import { Documents } from '../../components/profile/Documents'
+import { RemoveButton } from '../../components/form'
 import { Pill } from '../../components/layout'
 import { Panel, rowControl } from '../../components/rows'
 import { Button, ErrorState, Loading, Notice } from '../../components/ui'
@@ -12,8 +13,8 @@ import {
   courseLabel,
   useConfirm,
   useLink,
+  useRemoveSection,
   useSection,
-  useSplitAgain,
   useSyllabus,
   type CourseRow,
   type Overview,
@@ -53,7 +54,7 @@ function Expand({ section, label }: { section: Section; label?: string }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="inline-flex min-h-9 items-center gap-1.5 text-[13px] font-medium text-accent"
+        className="inline-flex min-h-8 items-center gap-1.5 text-[13px] font-medium text-accent"
       >
         <ChevronDown aria-hidden className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`} />
         {label ?? sectionName(section)}
@@ -109,7 +110,7 @@ function SubjectSelect({
       value={value}
       disabled={busy}
       onChange={(event) => onChange(event.target.value || null)}
-      className={`${rowControl} sm:max-w-72`}
+      className={`${rowControl} min-h-8! text-[13px]! sm:max-w-72`}
     >
       <option value="">No subject</option>
       {courses.map((c) => (
@@ -121,45 +122,15 @@ function SubjectSelect({
   )
 }
 
-function Files({ overview, profile }: { overview: Overview; profile: Profile }) {
-  const again = useSplitAgain()
+function Files({ profile }: { profile: Profile }) {
   return (
     <Panel
-      title="Syllabus files"
-      note="A semester booklet or the whole degree syllabus. It is cut at course-code headings, then each section is matched to a subject on your marksheets."
+      tone="accent"
+      title="Upload your syllabus"
+      note="It is split into sections and matched to your subjects."
+      icon={<ScanText aria-hidden className="mt-1 size-5 shrink-0 text-accent" />}
     >
-      <div className="space-y-3 py-2">
-        <Documents profile={profile} slot="syllabus" title="Syllabus files" rename prominent />
-        {overview.files.map((file) => (
-          <div key={file.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-            {file.extraction === 'queued' ? (
-              <span role="status" className="flex items-center gap-2 text-text-muted">
-                <LoaderCircle aria-hidden className="size-4 animate-spin" />
-                Splitting {file.title}. A long syllabus can take a few minutes.
-              </span>
-            ) : (
-              <>
-                <span className="text-text-muted">
-                  {file.title}: {file.note ?? `${file.sections} sections`}
-                </span>
-                <button
-                  type="button"
-                  disabled={again.isPending}
-                  onClick={() => again.mutate(file.id)}
-                  className="inline-flex min-h-9 items-center gap-1 text-[13px] font-medium text-accent"
-                >
-                  <RefreshCw aria-hidden className="size-4" />
-                  Split again
-                </button>
-              </>
-            )}
-          </div>
-        ))}
-        {again.error && <Notice tone="danger">{again.error.message}</Notice>}
-        <p className="text-xs text-text-muted">
-          Splitting again keeps every section you have decided on.
-        </p>
-      </div>
+      <Documents profile={profile} slot="syllabus" title="Syllabus files" bare />
     </Panel>
   )
 }
@@ -167,24 +138,61 @@ function Files({ overview, profile }: { overview: Overview; profile: Profile }) 
 function Row({ section, overview }: { section: Section; overview: Overview }) {
   const link = useLink()
   const confirm = useConfirm()
+  const remove = useRemoveSection()
+  const [reading, setReading] = useState(false)
   const suggested = overview.courses.find((c) => c.id === section.suggested_course_id)
-  const linked = overview.courses.find((c) => c.id === section.course_id)
-  const error = link.error ?? confirm.error
-  const busy = link.isPending || confirm.isPending
+  const error = link.error ?? confirm.error ?? remove.error
+  const busy = link.isPending || confirm.isPending || remove.isPending
   const choose = (courseId: string | null) => link.mutate({ id: section.id, courseId })
+  const small = 'min-h-8! px-3 text-[13px]'
 
   return (
-    <li className="space-y-2 border-b border-border py-3">
+    <li className="space-y-1 border-b border-border py-1">
+      {/* One line where there is room; it wraps on a phone. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p className="min-w-0 flex-1 text-sm font-medium">{sectionName(section)}</p>
+        <p className="min-w-0 flex-1 basis-56 text-sm font-medium">{sectionName(section)}</p>
         <span className="text-xs text-text-muted">{pages(section)}</span>
         {section.status === 'suggested' && <Pill tone="warning">Needs your confirmation</Pill>}
-        {section.status === 'unmatched' && <Pill tone="neutral">No subject</Pill>}
         {section.status === 'auto' && <Pill tone="accent">Same course code</Pill>}
         {section.status === 'confirmed' && <Pill tone="success">Confirmed</Pill>}
+        {section.status === 'suggested' && (
+          <Button className={small} busy={confirm.isPending} onClick={() => confirm.mutate(section.id)}>
+            Yes, that subject
+          </Button>
+        )}
+        {section.status === 'auto' && (
+          <Button variant="secondary" className={small} busy={confirm.isPending} onClick={() => confirm.mutate(section.id)}>
+            Looks right
+          </Button>
+        )}
+        <div className="w-56">
+          <SubjectSelect
+            label={`Subject for ${sectionName(section)}`}
+            value={section.course_id ?? section.suggested_course_id ?? ''}
+            courses={overview.courses}
+            busy={busy}
+            onChange={choose}
+          />
+        </div>
+        <button
+          type="button"
+          aria-expanded={reading}
+          onClick={() => setReading(!reading)}
+          className="inline-flex min-h-8 items-center gap-1.5 text-[13px] font-medium text-accent"
+        >
+          <ChevronDown aria-hidden className={`size-4 transition-transform ${reading ? 'rotate-180' : ''}`} />
+          Read the section
+        </button>
+        <RemoveButton
+          label={`Delete ${sectionName(section)}`}
+          onClick={() =>
+            window.confirm(`Delete "${sectionName(section)}" from your syllabus?`) &&
+            remove.mutate(section.id)
+          }
+        />
       </div>
       {section.status === 'suggested' && suggested && (
-        <p className="text-sm">
+        <p className="text-[13px]">
           Looks like <strong className="font-medium">{courseLabel(suggested)}</strong> (semester{' '}
           {suggested.semester}
           {section.method === 'name' && section.score
@@ -193,36 +201,7 @@ function Row({ section, overview }: { section: Section; overview: Overview }) {
           ).
         </p>
       )}
-      {section.status === 'unmatched' && (
-        <p className="text-sm text-text-muted">
-          {section.decided
-            ? 'You left this one without a subject.'
-            : 'Nothing on your marksheets looks like this. Pick the subject, or leave it.'}
-        </p>
-      )}
-      {linked && section.status !== 'unmatched' && (
-        <p className="text-sm text-text-muted">Linked to {courseLabel(linked)}.</p>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        {section.status === 'suggested' && (
-          <Button className="min-h-9! px-3 text-[13px]" busy={confirm.isPending} onClick={() => confirm.mutate(section.id)}>
-            Yes, that subject
-          </Button>
-        )}
-        {section.status === 'auto' && (
-          <Button variant="secondary" className="min-h-9! px-3 text-[13px]" busy={confirm.isPending} onClick={() => confirm.mutate(section.id)}>
-            Looks right
-          </Button>
-        )}
-        <SubjectSelect
-          label={`Subject for ${sectionName(section)}`}
-          value={section.course_id ?? section.suggested_course_id ?? ''}
-          courses={overview.courses}
-          busy={busy}
-          onChange={choose}
-        />
-      </div>
-      <Expand section={section} label="Read the section" />
+      <SectionText id={section.id} open={reading} />
       {error && <Notice tone="danger">{error.message}</Notice>}
     </li>
   )
@@ -236,9 +215,14 @@ function Matches({ overview }: { overview: Overview }) {
   return (
     <Panel
       title="Check the matches"
-      note={`${counts.sections} sections: ${counts.linked} linked, ${counts.to_confirm} to confirm, ${counts.unmatched} without a subject.`}
+      note={[
+        `${counts.linked} of ${counts.sections} sections linked`,
+        counts.to_confirm && `${counts.to_confirm} to confirm`,
+      ]
+        .filter(Boolean)
+        .join(', ')}
     >
-      <div className="py-2">
+      <div>
         {open.length === 0 ? (
           <p className="text-sm text-text-muted">Nothing is waiting for you.</p>
         ) : (
@@ -364,7 +348,7 @@ export function SyllabusSection({ profile }: { profile: Profile }) {
   if (syllabus.error) return <ErrorState error={syllabus.error} onRetry={() => void syllabus.refetch()} />
   return (
     <div className="space-y-5">
-      <Files overview={syllabus.data} profile={profile} />
+      <Files profile={profile} />
       <Matches overview={syllabus.data} />
       <Subjects overview={syllabus.data} />
       <Areas overview={syllabus.data} />

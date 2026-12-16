@@ -9,7 +9,6 @@ export type Section = Schemas['SyllabusSection']
 export type SectionDetail = Schemas['SyllabusSectionDetail']
 export type CourseRow = Schemas['CourseRow']
 export type Area = Schemas['AreaOut']
-export type SyllabusFile = Schemas['SyllabusFile']
 
 export const syllabusKey = ['syllabus']
 
@@ -68,16 +67,12 @@ export function useConfirm() {
   })
 }
 
-export function useSplitAgain() {
+export function useRemoveSection() {
   const queries = useQueryClient()
   return useMutation({
-    mutationFn: (documentId: string) =>
-      call(
-        api.POST('/api/syllabus/documents/{document_id}/split', {
-          params: { path: { document_id: documentId } },
-        }),
-      ),
-    onSuccess: () => queries.invalidateQueries({ queryKey: syllabusKey }),
+    mutationFn: (id: string) =>
+      call(api.DELETE('/api/syllabus/sections/{section_id}', { params: { path: { section_id: id } } })),
+    onSuccess: (overview) => queries.setQueryData(syllabusKey, overview),
   })
 }
 

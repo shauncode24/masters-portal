@@ -1191,7 +1191,8 @@ export interface paths {
         get: operations["read_section"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Section */
+        delete: operations["delete_section"];
         options?: never;
         head?: never;
         patch?: never;
@@ -7069,6 +7070,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyllabusSectionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_section: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyllabusOverview"];
                 };
             };
             /** @description Validation Error */
