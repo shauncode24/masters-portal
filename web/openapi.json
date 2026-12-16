@@ -8034,6 +8034,14 @@
           "settings": {
             "$ref": "#/components/schemas/CreditSettings-Output"
           },
+          "degree_ects": {
+            "type": "integer",
+            "title": "Degree Ects"
+          },
+          "degree_ects_from": {
+            "type": "string",
+            "title": "Degree Ects From"
+          },
           "topics": {
             "items": {
               "$ref": "#/components/schemas/TopicChoice"
@@ -8067,6 +8075,8 @@
         "type": "object",
         "required": [
           "settings",
+          "degree_ects",
+          "degree_ects_from",
           "topics",
           "courses",
           "completed_ects",
@@ -8562,11 +8572,17 @@
             "title": "Total Credits"
           },
           "target_ects": {
-            "type": "integer",
-            "maximum": 360.0,
-            "minimum": 60.0,
-            "title": "Target Ects",
-            "default": 240
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 360.0,
+                "minimum": 60.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Ects"
           },
           "method": {
             "type": "string",
@@ -8654,11 +8670,17 @@
             "title": "Total Credits"
           },
           "target_ects": {
-            "type": "integer",
-            "maximum": 360.0,
-            "minimum": 60.0,
-            "title": "Target Ects",
-            "default": 240
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 360.0,
+                "minimum": 60.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Ects"
           },
           "method": {
             "type": "string",

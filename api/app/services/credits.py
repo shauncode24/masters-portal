@@ -30,6 +30,24 @@ def settings(conn: Conn, user_id: UUID) -> CreditSettings:
     return CreditSettings(**{f: row[f] for f in _SETTINGS}) if row else CreditSettings()
 
 
+def degree_ects(conn: Conn, user_id: UUID, s: CreditSettings) -> tuple[int, str]:
+    """The ECTS the whole degree counts as: the user's figure, or else 30 for each semester of it."""
+    if s.target_ects:
+        return s.target_ects, "your own figure"
+    row = conn.execute(
+        "select start_year, end_year, total_semesters from app.education_record "
+        "where user_id = %s and level = 'bachelor'",
+        [user_id],
+    ).fetchone()
+    if row:
+        years = (row["end_year"] or 0) - (row["start_year"] or 0)
+        for semesters, source in ((row["total_semesters"], "semesters"), (years * 2, "years")):
+            if semesters and 60 <= semesters * 30 <= 360:
+                count = f"{semesters} semesters" if source == "semesters" else f"{years} years"
+                return semesters * 30, f"the {count} of your degree"
+    return 240, "a 4-year degree, assumed: add your degree's semesters to your profile"
+
+
 def _upsert(conn: Conn, table: str, key: str, keys: dict, values: dict) -> None:
     # Table and column names come from this module and the models' own fields, never from input.
     row = {**keys, **values}
@@ -177,10 +195,11 @@ def overview(conn: Conn, user_id: UUID) -> CreditOverview:
     s = settings(conn, user_id)
     rows = _courses(conn, user_id)
     courses = [_engine_course(c) for c in rows]
+    degree, degree_from = degree_ects(conn, user_id, s)
     totals = {"completed": Decimal(0), "in_progress": Decimal(0), "failed": Decimal(0)}
     out = []
     for row, course in zip(rows, courses):
-        ects = curricular.ects_of(course, courses, s, s.method, s.target_ects, s.hours_per_ects)
+        ects = curricular.ects_of(course, courses, s, s.method, degree, s.hours_per_ects)
         totals[course.status] += ects or 0
         shown = {k: v for k, v in row.items() if k in CourseCredit.model_fields}
         out.append(CourseCredit(**shown, ects=None if ects is None else curricular.round2(ects)))
@@ -190,7 +209,7 @@ def overview(conn: Conn, user_id: UUID) -> CreditOverview:
     if s.method == "contact_hours" and any(c.weekly_hours is None for c in courses):
         notes.append("Enter the weekly hours of each course.")
     return CreditOverview(
-        settings=s, topics=_CHOICES, courses=out, completed_ects=curricular.round2(totals["completed"]),
+        settings=s, degree_ects=degree, degree_ects_from=degree_from, topics=_CHOICES, courses=out, completed_ects=curricular.round2(totals["completed"]),
         in_progress_ects=curricular.round2(totals["in_progress"]), notes=notes,
     )
 
@@ -267,7 +286,7 @@ def match(conn: Conn, user_id: UUID, programme_id: UUID, facts: Facts, today: da
     rules = CreditRules(**stored["rules"]) if stored else CreditRules()
     s = settings(conn, user_id)
     method = rules.method or s.method
-    target = rules.degree_ects or s.target_ects
+    target = rules.degree_ects or degree_ects(conn, user_id, s)[0]
     hours = rules.hours_per_ects or s.hours_per_ects
 
     rows = _courses(conn, user_id)

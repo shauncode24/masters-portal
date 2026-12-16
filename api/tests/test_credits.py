@@ -258,3 +258,16 @@ def test_units_edited_by_hand_set_the_topic_shares(client, alice):
                           json={"units": units_, "level": "standard", "repeat_percent": "25"}))["courses"][0]
     assert {t["topic"]: t["share"] for t in got["topics"]} == {"databases": "0.6666", "logic": "0.3333"}
     assert got["repeats"]["percent"] == "25.00" and len(got["units"]) == 2
+
+
+def test_the_degree_total_follows_from_the_degree(client, alice):
+    ok(client.patch("/api/me", headers=alice.headers, json={"country": "de"}))
+    read = lambda: ok(client.get("/api/credits", headers=alice.headers))  # noqa: E731
+    assert read()["degree_ects"] == 240 and "assumed" in read()["degree_ects_from"]
+    degree = {"start_year": 2023, "end_year": 2026}
+    ok(client.put("/api/profile/education/bachelor", headers=alice.headers, json=degree))
+    assert read()["degree_ects"] == 180
+    ok(client.put("/api/profile/education/bachelor", headers=alice.headers, json={**degree, "total_semesters": 8}))
+    assert read()["degree_ects"] == 240
+    own = ok(client.put("/api/credits/settings", headers=alice.headers, json={"target_ects": 210}))
+    assert own["degree_ects"] == 210

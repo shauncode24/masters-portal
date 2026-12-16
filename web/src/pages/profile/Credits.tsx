@@ -33,7 +33,7 @@ function Settings({ data }: { data: Overview }) {
   })
   const save = useCreditChange(() =>
     call(api.PUT('/api/credits/settings', {
-      body: asInput({ ...draft, total_credits: orNull(draft.total_credits), total_courses: orNull(draft.total_courses) }),
+      body: asInput({ ...draft, total_credits: orNull(draft.total_credits), total_courses: orNull(draft.total_courses), target_ects: orNull(draft.target_ects) }),
     })),
   )
   return (
@@ -45,7 +45,12 @@ function Settings({ data }: { data: Overview }) {
           <option value="course_count">Equal share per course</option>
         </Select>
         <Field label="Credits needed to graduate" type="number" step="any" min="1" {...field('total_credits')} />
-        <Field label="Your degree in ECTS" type="number" min="60" max="360" required hint="Usually 180 for 3 years, 240 for 4" {...field('target_ects')} />
+        <Field
+          label="Your degree in ECTS" type="number" min="60" max="360"
+          placeholder={s.target_ects == null ? String(data.degree_ects) : 'Automatic'}
+          hint={s.target_ects == null ? `${data.degree_ects}, from ${data.degree_ects_from}. Leave empty.` : 'Your own figure. Clear it to have it worked out.'}
+          {...field('target_ects')}
+        />
         {draft.method === 'proportional' && (
           <Select label="With honours or minor credits, divide by" {...field('honours')}>
             <option value="base">The credits needed to graduate</option>

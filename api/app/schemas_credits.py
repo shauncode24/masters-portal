@@ -17,7 +17,8 @@ Level = Literal["introductory", "standard"]
 
 class CreditSettings(Strict):
     total_credits: Decimal | None = Field(default=None, gt=0, le=1000)
-    target_ects: int = Field(default=240, ge=60, le=360)
+    # The user's override; empty means it follows from the length of the degree.
+    target_ects: int | None = Field(default=None, ge=60, le=360)
     method: Method = "proportional"
     weeks: int = Field(default=15, ge=1, le=30)
     multiplier: Decimal = Field(default=Decimal("2.5"), ge=1, le=5)
@@ -97,6 +98,9 @@ class CourseCredit(BaseModel):
 
 class CreditOverview(BaseModel):
     settings: CreditSettings
+    # What the degree counts as, and where that comes from.
+    degree_ects: int
+    degree_ects_from: str
     topics: list[TopicChoice]
     courses: list[CourseCredit]
     completed_ects: Decimal

@@ -64,6 +64,9 @@ The free database keeps no backups of its own, so these matter.
 
 - [ ] Credit matching: run `.\run` again (two new migrations, `20261225000000` and `20261226000000`, and the API), switch to Germany, open Profile > ECTS and topics, enter the credits needed to graduate, then check and confirm each course's topics
 - [ ] Credit matching: on a German programme's "Credit match" tab, type its areas and rules from its regulations, and tell Claude about any rule there is no field for
+- [ ] Credit matching: run `.\run` again (new migration `20261227000000`), then on "ECTS and topics" clear "Your degree in ECTS" if it holds a figure you did not choose
+- [ ] Credit matching: try the sample account (`api\.venv\Scripts\python scripts\demo_germany.py`, then sign in as `demo.germany@example.com`)
+- [ ] Decide: should the CGPA be worked out from graded semesters while one semester is still running? Today it shows none
 - [x] German credit matching plan approved and built
 - [ ] Credit matching: note which suggested topics were wrong on your courses (this is the accuracy check), and fill level and repeated % where they differ
 - [ ] Credit matching: tell Claude the total credits required to graduate from your B.Tech, whether you take honours or a minor, and your current semester

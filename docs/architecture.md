@@ -77,7 +77,7 @@ Prerequisite areas (`pipeline/areas.py`) are keyword rules over subject names an
 
 ## Credit matching
 
-`services/curricular.py` holds the rules as pure functions on exact decimals; `services/credits.py` reads and stores. Tables: `credit_setting` (one per user), `course_fact` (per course, including confirmed topics) and `credit_rule` (one JSON document per programme, validated by `schemas_credits.CreditRules`). The topic list is `pipeline/topics.py`; unit hours are read from section text by `pipeline/units.py`; units are stored on `course_fact` only when the user edits them. `pipeline/overlap.py` finds content repeated between theory and project courses. Migrations: `20261225000000_credit_matching.sql`, `20261226000000_credit_matching_modules.sql`.
+`services/curricular.py` holds the rules as pure functions on exact decimals; `services/credits.py` reads and stores. Tables: `credit_setting` (one per user), `course_fact` (per course, including confirmed topics) and `credit_rule` (one JSON document per programme, validated by `schemas_credits.CreditRules`). The topic list is `pipeline/topics.py`; unit hours are read from section text by `pipeline/units.py`; units are stored on `course_fact` only when the user edits them. `pipeline/overlap.py` finds content repeated between theory and project courses. Migrations: `20261225000000_credit_matching.sql`, `20261226000000_credit_matching_modules.sql`, `20261227000000_credit_auto_degree_ects.sql`.
 
 ## Security
 

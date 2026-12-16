@@ -2264,6 +2264,10 @@ export interface components {
         /** CreditOverview */
         CreditOverview: {
             settings: components["schemas"]["CreditSettings-Output"];
+            /** Degree Ects */
+            degree_ects: number;
+            /** Degree Ects From */
+            degree_ects_from: string;
             /** Topics */
             topics: components["schemas"]["TopicChoice"][];
             /** Courses */
@@ -2415,11 +2419,8 @@ export interface components {
         "CreditSettings-Input": {
             /** Total Credits */
             total_credits?: number | string | null;
-            /**
-             * Target Ects
-             * @default 240
-             */
-            target_ects: number;
+            /** Target Ects */
+            target_ects?: number | null;
             /**
              * Method
              * @default proportional
@@ -2454,11 +2455,8 @@ export interface components {
         "CreditSettings-Output": {
             /** Total Credits */
             total_credits?: string | null;
-            /**
-             * Target Ects
-             * @default 240
-             */
-            target_ects: number;
+            /** Target Ects */
+            target_ects?: number | null;
             /**
              * Method
              * @default proportional
