@@ -2,8 +2,9 @@
 
     api/.venv/Scripts/python scripts/backup.py
 
-Settings are read from .env at the repository root (see .env.example). The result is not
-encrypted and holds personal data, so keep it somewhere only you can reach.
+Settings are read from .env at the repository root (see .env.example). With BACKUP_PASSWORD
+set, the result is one encrypted file. Without it, it is a plain folder of personal data, so
+keep it somewhere only you can reach.
 """
 
 import json
@@ -11,7 +12,7 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
-from backup_common import Storage, postgres_command, run, setting
+from backup_common import Storage, encrypt_folder, postgres_command, run, setting
 
 # Accounts and app data. The schema itself comes from the migrations in the repository.
 TABLES = ["app.*", "auth.users", "auth.identities", "auth.mfa_factors"]
@@ -41,10 +42,13 @@ def copy_files(storage: Storage, target: Path) -> list[dict]:
 
 def prune(directory: Path, keep: int) -> None:
     complete = sorted(
-        p for p in directory.glob(f"{PREFIX}*") if p.is_dir() and (p / "manifest.json").exists()
+        p for p in directory.glob(f"{PREFIX}*") if p.suffix == ".enc" or (p / "manifest.json").exists()
     )
     for old in complete[:-keep] if keep > 0 else []:
-        shutil.rmtree(old)
+        if old.is_dir():
+            shutil.rmtree(old)
+        else:
+            old.unlink()
 
 
 def main() -> None:
@@ -63,7 +67,15 @@ def main() -> None:
     (partial / "manifest.json").write_text(
         json.dumps({"made_at": stamp, "files": files}, indent=2), encoding="utf-8"
     )
-    partial.rename(final)
+    password = setting("BACKUP_PASSWORD", "")
+    if password:
+        final = final.with_suffix(".enc")
+        encrypt_folder(partial, directory / f".partial-{stamp}.enc", password)
+        (directory / f".partial-{stamp}.enc").rename(final)
+        shutil.rmtree(partial)
+    else:
+        partial.rename(final)
+        print("Not encrypted: set BACKUP_PASSWORD in .env to encrypt backups.")
     prune(directory, int(setting("BACKUP_KEEP", "30")))
     print(f"Backup written to {final} ({len(files)} file(s)).")
 

@@ -1,13 +1,18 @@
 """Shared by backup.py and restore.py."""
 
+import io
 import os
 import shutil
 import subprocess
 import sys
+import tarfile
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 import httpx
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
 # Matches the database version of the Supabase project.
 POSTGRES_IMAGE = "postgres:17-alpine"
@@ -112,3 +117,37 @@ class Storage:
             content=content,
             headers={"Content-Type": content_type, "x-upsert": "true"},
         ).raise_for_status()
+
+
+# Encrypted backups -----------------------------------------------------------------
+# One file: a marker, the salt, the nonce, then the compressed folder under AES-256-GCM.
+# The key comes from the password, so the password alone is enough to open it. Lose the
+# password and the backup cannot be read.
+
+_MARKER = b"MPBK1"
+
+
+def _key(password: str, salt: bytes) -> bytes:
+    return Scrypt(salt=salt, length=32, n=2**15, r=8, p=1).derive(password.encode())
+
+
+def encrypt_folder(folder: Path, target: Path, password: str) -> None:
+    packed = io.BytesIO()
+    with tarfile.open(fileobj=packed, mode="w:gz") as archive:
+        archive.add(folder, arcname=".")
+    salt, nonce = os.urandom(16), os.urandom(12)
+    sealed = AESGCM(_key(password, salt)).encrypt(nonce, packed.getvalue(), _MARKER)
+    target.write_bytes(_MARKER + salt + nonce + sealed)
+
+
+def decrypt_folder(source: Path, folder: Path, password: str) -> None:
+    content = source.read_bytes()
+    if content[:5] != _MARKER:
+        sys.exit(f"{source} is not an encrypted backup.")
+    salt, nonce, sealed = content[5:21], content[21:33], content[33:]
+    try:
+        packed = AESGCM(_key(password, salt)).decrypt(nonce, sealed, _MARKER)
+    except InvalidTag:
+        sys.exit("Wrong password, or the backup file is damaged.")
+    with tarfile.open(fileobj=io.BytesIO(packed), mode="r:gz") as archive:
+        archive.extractall(folder, filter="data")

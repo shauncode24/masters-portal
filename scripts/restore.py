@@ -1,6 +1,8 @@
 """Load a backup into an empty project that already has the migrations applied.
 
-    api/.venv/Scripts/python scripts/restore.py backups/backup-YYYYMMDD-HHMMSS
+    api/.venv/Scripts/python scripts/restore.py backups/backup-YYYYMMDD-HHMMSS.enc
+
+An encrypted backup needs BACKUP_PASSWORD. A plain backup folder works too.
 
 Uses RESTORE_DATABASE_URL, RESTORE_SUPABASE_URL and RESTORE_SUPABASE_SECRET_KEY,
 kept separate from the BACKUP_ settings so a restore never lands on the source by accident.
@@ -9,9 +11,10 @@ kept separate from the BACKUP_ settings so a restore never lands on the source b
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-from backup_common import Storage, postgres_command, run, setting
+from backup_common import Storage, decrypt_folder, postgres_command, run, setting
 
 
 def account_count(database_url: str) -> int:
@@ -29,7 +32,17 @@ def account_count(database_url: str) -> int:
 def main() -> None:
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    backup = Path(sys.argv[1])
+    source = Path(sys.argv[1])
+    if source.is_file():
+        # Unpacked only for as long as the restore takes.
+        with tempfile.TemporaryDirectory() as unpacked:
+            decrypt_folder(source, Path(unpacked), setting("BACKUP_PASSWORD"))
+            restore(Path(unpacked))
+    else:
+        restore(source)
+
+
+def restore(backup: Path) -> None:
     manifest = json.loads((backup / "manifest.json").read_text(encoding="utf-8"))
     database_url = setting("RESTORE_DATABASE_URL")
     storage = Storage(setting("RESTORE_SUPABASE_URL"), setting("RESTORE_SUPABASE_SECRET_KEY"))
