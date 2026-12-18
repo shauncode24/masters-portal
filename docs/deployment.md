@@ -47,7 +47,7 @@ where user_id = (select id from auth.users where email = '...');
 
 ## 3. Backend
 
-Any host that runs a container and an always-on worker. The image includes Tesseract; give each process at least 512 MB (an estimate; reading one poor-quality scan adds roughly 100 MB for a moment and up to three Tesseract passes (plus at most three more calls for grey score boxes) of CPU time, which a free 0.1 CPU host will make slow, so measure it). Build from the `api` folder with its `Dockerfile`, deploying from `main`. Two processes from the same image:
+A host with no second process (the free ones) runs the worker inside the API: set `RUN_WORKER=true`. Otherwise use any host that runs a container and an always-on worker. The image includes Tesseract; give each process at least 512 MB (an estimate; reading one poor-quality scan adds roughly 100 MB for a moment and up to three Tesseract passes (plus at most three more calls for grey score boxes) of CPU time, which a free 0.1 CPU host will make slow, so measure it). Build from the `api` folder with its `Dockerfile`, deploying from `main`. Two processes from the same image:
 
 | Process | Command | Notes |
 | --- | --- | --- |
@@ -64,6 +64,10 @@ Both need these variables (described in [.env.example](../.env.example)):
 | `FIELD_ENCRYPTION_KEY` | A new random key (command in [.env.example](../.env.example)). **Save it in your password manager**: without it passport numbers and dates of birth cannot be read, including from backups |
 | `ALLOWED_ORIGINS` | The app's address |
 | `ENVIRONMENT` | `production` |
+| `RUN_WORKER` | `true` when there is no separate worker |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | For email reminders. With Gmail: `smtp.gmail.com`, `587`, the address, an app password. Empty host switches them off |
+
+A free host that sleeps when idle sends no reminders while asleep. A free uptime monitor calling `/api/health` keeps it awake; check the host's terms first.
 
 ## 4. Frontend (Cloudflare Workers)
 
@@ -81,7 +85,7 @@ Connect the repository with Workers Builds.
 
 `scripts/backup.py` copies accounts, app data and stored files to a folder you choose. It keeps the newest 30.
 
-The copies are **not encrypted** and contain personal data (including two-factor secrets). Use a disk or folder only you can reach. A synced cloud folder means that provider holds them too.
+Set `BACKUP_PASSWORD` in `.env` and each backup is one encrypted file (`backup-<time>.enc`). Save the password in your password manager: without it the backup cannot be opened. Without a password the copy is a plain folder of personal data.
 
 1. In `.env` at the repository root, fill in the `BACKUP_` values. Use the `postgres` connection string here, not `portal_api`.
 2. Run it once. It needs Docker running, or the PostgreSQL 17 client tools installed.
@@ -90,13 +94,13 @@ The copies are **not encrypted** and contain personal data (including two-factor
    api\.venv\Scripts\python scripts\backup.py
    ```
 
-3. Schedule it daily on Windows (use full paths):
+3. Schedule it daily on Windows, from the repository root in PowerShell:
 
    ```
-   schtasks /Create /SC DAILY /ST 20:00 /TN MastersPortalBackup /TR "\"<repo>\api\.venv\Scripts\python.exe\" \"<repo>\scripts\backup.py\""
+   .\scripts\schedule-backup.ps1
    ```
 
-   The computer must be on at that time, so check the folder now and then.
+   A run missed while the computer was off happens at the next start. Check the folder now and then.
 
 ## 6. Restore
 
@@ -105,7 +109,7 @@ The copies are **not encrypted** and contain personal data (including two-factor
 3. Run:
 
    ```
-   api\.venv\Scripts\python scripts\restore.py <backup folder>
+   api\.venv\Scripts\python scripts\restore.py <backup file or folder>
    ```
 
 4. Set the `portal_api` password and the Auth settings again, then point the hosts at the new project. Keep the same `FIELD_ENCRYPTION_KEY`.

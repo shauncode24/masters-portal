@@ -233,3 +233,17 @@ Dashboard, My Profile, Universities, Calendar, Finance, AI Copilot, Settings. Si
 ## 17. Success measures
 
 Share of applications managed here; less re-entry; extraction accuracy and correction rate by document type; mismatches caught; syllabus match rate; missing items found before deadlines; tasks on time; requirements with source and date; time to add a programme; zero unauthorised access; share of use on the phone.
+
+## Changes agreed on 18 December 2026 (audit follow-up)
+
+These override the sections above where they differ.
+
+- **SOP and LOR (4.2, 8.3):** a file counts for an application only when it is attached to that application's checklist item. Other documents still attach by themselves.
+- **CGPA (6.2):** a semester with no grades at all is still running and is left out; a partly graded semester still blocks the CGPA.
+- **Applying (8.3):** setting a stage to Applied or Under review with items still open asks for confirmation and lists them.
+- **Reminders (9):** in the app, and by email when the user switches it on.
+- **Budget (10):** one overall budget, edited from Preferences or Finance. Country plans are alternatives, so it applies to whichever is shown.
+- **Removing:** programmes, files and expenses go to a bin for 30 days. A removed programme takes its unpaid application fee with it; a paid one is kept.
+- **Exports:** calendar as `.ics`, expenses as CSV.
+- **Admin (2, 15):** accounts (email, dates, storage) and failed jobs; delete an account. No access to records.
+- **AI Copilot:** hidden from navigation until it is built.

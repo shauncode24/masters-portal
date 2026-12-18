@@ -24,9 +24,19 @@ Never write passwords or keys in this file. Keep them in a password manager.
 - [ ] OCR gate: upload your real 10th, 12th and semester 1 files on their profile tabs, check every filled value (subjects, marks, credits, grades) against the paper, and tell Claude anything wrong. Also try one phone photo of a marksheet, taken in normal room light
 - [ ] To get more documents read automatically (test reports, the APS certificate, other semesters if their layout differs), put a sample of each in `samples/`
 
+## From the audit follow-up (18 December 2026)
+
+- [ ] Stop the app and run `npx supabase@3.6.0 stop`, then `.\run` again: this applies the new migration, rebuilds the API and worker, opens the local mail port for reminder emails, and switches on two-factor sign-in (the running local Supabase still has it off, which is why one test fails)
+- [ ] To try email reminders locally, set `SMTP_HOST=host.docker.internal`, `SMTP_PORT=54325`, `SMTP_STARTTLS=false`, `SMTP_FROM=reminders@localhost` in `.env`, switch them on in Settings, and read them at http://127.0.0.1:54324
+- [ ] Set `BACKUP_PASSWORD` in `.env`, save it in your password manager, then run `.\scripts\schedule-backup.ps1`
+- [ ] To see the Admin screen, make your account admin (the SQL is in [deployment.md](deployment.md), step 2)
+- [ ] Attach your SOP and letters to each programme's checklist (they are no longer attached by themselves; ones attached earlier stay until you remove them)
+- [ ] Check the decisions listed in [progress.md](progress.md) under "Audit follow-up"
+- [ ] Before hosting: turn on email confirmation and the captcha in Supabase, approve the updated privacy policy, and check the live site loads with the new Content-Security-Policy
+
 ## Later: to use it on your phone (steps in [deployment.md](deployment.md))
 
-Claude first has to move the background worker inside the API, because free hosts have no separate worker.
+Free hosts have no separate worker, so set `RUN_WORKER=true` on the API.
 
 - [ ] Create a Supabase account and project on the Free plan (region: Singapore)
 - [ ] Create a Cloudflare account (free) and get Turnstile keys
@@ -41,7 +51,7 @@ Claude first has to move the background worker inside the API, because free host
 
 The free database keeps no backups of its own, so these matter.
 
-- [ ] Choose a folder for backup copies (they are not encrypted)
+- [ ] Choose a folder for backup copies (set `BACKUP_DIR`; encrypted once `BACKUP_PASSWORD` is set)
 - [ ] Schedule the daily backup
 - [ ] Rehearse one restore with Claude on a second free project, before relying on it
 
@@ -67,7 +77,7 @@ The free database keeps no backups of its own, so these matter.
 - [ ] Credit matching: run `.\run` again (new migration `20261227000000`), then on "ECTS and topics" clear "Your degree in ECTS" if it holds a figure you did not choose
 - [ ] Credit matching: run `.\run` again, then look over the redesigned "ECTS and topics", university list and "Credit match" screens and say what is still unclear
 - [ ] Credit matching: try the sample account (`api\.venv\Scripts\python scripts\demo_germany.py`, then sign in as `demo.germany@example.com`)
-- [ ] Decide: should the CGPA be worked out from graded semesters while one semester is still running? Today it shows none
+- [x] CGPA while a semester is running: now worked out from graded semesters (decided 18 December; say if you want otherwise)
 - [x] German credit matching plan approved and built
 - [ ] Credit matching: note which suggested topics were wrong on your courses (this is the accuracy check), and fill level and repeated % where they differ
 - [ ] Credit matching: tell Claude the total credits required to graduate from your B.Tech, whether you take honours or a minor, and your current semester

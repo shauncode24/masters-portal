@@ -158,3 +158,17 @@ Settings live in one `.env` at the repository root (template: `.env.example`), r
 ## Interface polish pass (16 December 2026, not committed)
 
 UI only, no backend change. Programme form and tabs use smaller fields; styled `ChoiceField` replaces browser datalists; the Stage select sits at the top of the programme page and form (no focus ring); "Pending from research" hidden for now. Finance overview rebuilt with Panels and Tiles (month-by-month chart above spend vs budget), tab strip without scrollbars, Add expense and Add task dialogs share one grouped layout. Settings is now Panel based (Account, Appearance, Your data, Security) with label-left and control-right rows (`SettingRow`). Review queue (`pages/profile/Uploads.tsx`) now has summary tiles, a "Needs your review" panel and an Uploads panel. Checked in Edge at 1280px; dark theme and phone not yet checked.
+
+## Audit follow-up (18 December 2026, not committed)
+
+The findings of [audit-2026-12-18.md](audit-2026-12-18.md), implemented together. Migration `20261228000000_audit_followups.sql`.
+
+- **Fixed:** duplicate and drifting recurring tasks; orphaned fee expense; confirmation before Applied; no automatic SOP/LOR; input and date checks; activity filtered by country with no dead links; checklists update after OCR; duplicate upload refused; one budget; programme form width on phones; unsaved changes (pages, Back button, task and expense dialogs); wording, header, navigation and layout items.
+- **Added:** email reminders, encrypted backup with a rehearsed restore, next actions per application, 30-day bin, quick add, `.ics` and CSV export, visa step notes, date and attachments, email change, currency and time zone preferences, admin screen, "I have checked this" for requirements.
+- **For hosting:** worker can run inside the API (`RUN_WORKER`), Content-Security-Policy, pages loaded on demand.
+- **Not built:** AI Copilot and research agents (no AI service chosen), deployment itself, final app icons.
+- **Corrected from the audit:** Germany "Left in budget" was not a bug: US and Germany are alternative plans sharing one budget. Only the label changed.
+
+Decisions made without asking (change any of them): reminders by email, not push; the CGPA rule above; unpaid fee removed with its programme, paid fee kept; SOP and LOR chosen per application; the budget stored once, in preferences.
+
+Checks after the work: API tests 460 pass, 1 fails (`test_second_factor_is_enforced_once_enabled`: the running local Supabase still has two-factor switched off; restart it with `npx supabase@3.6.0 stop` then `.\run`). Web: type check, 39 unit tests, colour check and build pass. Browser check in Edge at 1366 and 390 wide: no sideways scrolling; unsaved-change prompts, dialogs, quick add, apply confirmation, bin restore, downloads and visa notes work. Encrypted backup and restore rehearsed into a scratch database. Not tested: a real phone, real email delivery, the changed email address flow, Germany mode in the browser, a hosted deployment.
