@@ -96,6 +96,15 @@ class CourseCredit(BaseModel):
     units: list[CourseUnit]
 
 
+class Formula(BaseModel):
+    """label = top over bottom = result."""
+
+    label: str
+    top: str
+    bottom: str
+    result: str
+
+
 class CreditOverview(BaseModel):
     settings: CreditSettings
     # What the degree counts as, and where that comes from.
@@ -103,6 +112,8 @@ class CreditOverview(BaseModel):
     degree_ects_from: str
     # The conversion in one sentence, for the screen.
     conversion: str
+    # The same as a fraction; empty while a setting is missing.
+    formula: Formula | None
     topics: list[TopicChoice]
     courses: list[CourseCredit]
     completed_ects: Decimal

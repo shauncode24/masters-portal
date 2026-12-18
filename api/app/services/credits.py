@@ -15,7 +15,7 @@ from ..pipeline import overlap as overlap_rules
 from ..pipeline import topics as topic_rules
 from ..pipeline import units as unit_rules
 from ..schemas_credits import (
-    CourseCredit, CourseFactIn, CourseUnit, CreditMatch, CreditOverview, CreditRules, CreditSettings, CreditSummary, Repeat,
+    CourseCredit, CourseFactIn, CourseUnit, CreditMatch, CreditOverview, CreditRules, CreditSettings, CreditSummary, Formula, Repeat,
     TopicChoice, TopicShare,
 )
 from . import curricular, syllabus
@@ -191,21 +191,25 @@ def _engine_course(c: dict) -> curricular.Course:
     )
 
 
-def _conversion(s: CreditSettings, courses: list, degree: int) -> str:
-    """How home credits become ECTS under the user's settings, in one sentence."""
+def _conversion(s: CreditSettings, courses: list, degree: int) -> tuple[str, Formula | None]:
+    """How home credits become ECTS under the user's settings: a sentence and the same as a fraction."""
     if note := curricular.missing_setting(s, s.method):
-        return note
+        return note, None
     short = lambda v: f"{curricular.round2(Decimal(v)):f}".rstrip("0").rstrip(".")  # noqa: E731
     if s.method == "contact_hours":
         each = s.weeks * s.multiplier / s.hours_per_ects
-        return (f"1 weekly hour = {short(each)} ECTS ({s.weeks} weeks x {short(s.multiplier)} "
-                f"/ {short(s.hours_per_ects)} hours).")
-    if s.method == "course_count":
-        return f"Each course = {short(Decimal(degree) / s.total_courses)} ECTS ({degree} / {s.total_courses} courses)."
-    base = s.total_credits
-    if s.honours == "earned":
-        base = max(base, sum((c.credits for c in courses if c.credits and c.status != "failed"), Decimal(0)))
-    return f"1 of your credits = {short(Decimal(degree) / base)} ECTS ({degree} / {short(base)})."
+        sum_ = Formula(label="1 weekly hour", top=f"{s.weeks} weeks × {short(s.multiplier)}",
+                       bottom=f"{short(s.hours_per_ects)} hours", result=f"{short(each)} ECTS")
+    elif s.method == "course_count":
+        sum_ = Formula(label="Each course", top=f"{degree} ECTS", bottom=f"{s.total_courses} courses",
+                       result=f"{short(Decimal(degree) / s.total_courses)} ECTS")
+    else:
+        base = s.total_credits
+        if s.honours == "earned":
+            base = max(base, sum((c.credits for c in courses if c.credits and c.status != "failed"), Decimal(0)))
+        sum_ = Formula(label="1 of your credits", top=f"{degree} ECTS", bottom=f"{short(base)} credits",
+                       result=f"{short(Decimal(degree) / base)} ECTS")
+    return f"{sum_.label} = {sum_.result}.", sum_
 
 
 def overview(conn: Conn, user_id: UUID) -> CreditOverview:
@@ -213,6 +217,7 @@ def overview(conn: Conn, user_id: UUID) -> CreditOverview:
     rows = _courses(conn, user_id)
     courses = [_engine_course(c) for c in rows]
     degree, degree_from = degree_ects(conn, user_id, s)
+    conversion, formula = _conversion(s, courses, degree)
     totals = {"completed": Decimal(0), "in_progress": Decimal(0), "failed": Decimal(0)}
     out = []
     for row, course in zip(rows, courses):
@@ -227,7 +232,8 @@ def overview(conn: Conn, user_id: UUID) -> CreditOverview:
         notes.append("Enter the weekly hours of each course.")
     return CreditOverview(
         settings=s, degree_ects=degree, degree_ects_from=degree_from,
-        conversion=_conversion(s, courses, degree), topics=_CHOICES, courses=out, completed_ects=curricular.round2(totals["completed"]),
+        conversion=conversion, formula=formula,
+        topics=_CHOICES, courses=out, completed_ects=curricular.round2(totals["completed"]),
         in_progress_ects=curricular.round2(totals["in_progress"]), notes=notes,
     )
 

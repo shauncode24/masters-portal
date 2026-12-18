@@ -8076,6 +8076,16 @@
             "type": "string",
             "title": "Conversion"
           },
+          "formula": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Formula"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "topics": {
             "items": {
               "$ref": "#/components/schemas/TopicChoice"
@@ -8112,6 +8122,7 @@
           "degree_ects",
           "degree_ects_from",
           "conversion",
+          "formula",
           "topics",
           "courses",
           "completed_ects",
@@ -10775,6 +10786,35 @@
           "message"
         ],
         "title": "FitLine"
+      },
+      "Formula": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "top": {
+            "type": "string",
+            "title": "Top"
+          },
+          "bottom": {
+            "type": "string",
+            "title": "Bottom"
+          },
+          "result": {
+            "type": "string",
+            "title": "Result"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "top",
+          "bottom",
+          "result"
+        ],
+        "title": "Formula",
+        "description": "label = top over bottom = result."
       },
       "FundingIn": {
         "properties": {

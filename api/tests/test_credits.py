@@ -169,7 +169,7 @@ def test_rules_are_typed_per_programme_and_matched(client, alice, bob):
 
     cards = ok(client.get("/api/credit-summaries", headers=alice.headers))
     assert [(card["outcome"], card["areas_met"] == card["areas_total"]) for card in cards] == [("sufficient", True)]
-    assert "ECTS" in credits["conversion"]
+    assert credits["formula"]["result"].endswith("ECTS") and credits["formula"]["bottom"].endswith("credits")
 
     # Nobody else reads or writes it.
     ok(client.patch("/api/me", headers=bob.headers, json={"country": "de"}))

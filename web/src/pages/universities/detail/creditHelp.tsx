@@ -118,23 +118,3 @@ export const rulesHelp = (
     ]} />
   </>
 )
-
-/** Everything in one place. */
-export function CreditGuide() {
-  return (
-    <Help title="How credit matching works" label="How this works">
-      <p>German programmes often require a minimum number of ECTS in certain subjects. This shows whether you have them.</p>
-      <Part title="Three steps">
-        <ol className="list-decimal space-y-0.5 pl-5">
-          <li><b>Your credits:</b> under My Profile, ECTS and topics, enter the credits needed to graduate.</li>
-          <li><b>Your courses:</b> on the same page, confirm each course’s topic.</li>
-          <li><b>The programme:</b> open it, choose Credit match and enter what it requires.</li>
-        </ol>
-      </Part>
-      <Part title="Converting your credits">{conversionHelp}</Part>
-      <Part title="Your courses">{courseHelp}</Part>
-      <Part title="What a programme requires">{rulesHelp}</Part>
-      <Part title="Your result">{matchHelp}</Part>
-    </Help>
-  )
-}

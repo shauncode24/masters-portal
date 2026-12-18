@@ -2287,6 +2287,7 @@ export interface components {
             degree_ects_from: string;
             /** Conversion */
             conversion: string;
+            formula: components["schemas"]["Formula"] | null;
             /** Topics */
             topics: components["schemas"]["TopicChoice"][];
             /** Courses */
@@ -3036,6 +3037,20 @@ export interface components {
             to?: string | null;
             /** Tab */
             tab?: string | null;
+        };
+        /**
+         * Formula
+         * @description label = top over bottom = result.
+         */
+        Formula: {
+            /** Label */
+            label: string;
+            /** Top */
+            top: string;
+            /** Bottom */
+            bottom: string;
+            /** Result */
+            result: string;
         };
         /** FundingIn */
         FundingIn: {

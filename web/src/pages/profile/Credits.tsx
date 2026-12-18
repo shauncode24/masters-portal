@@ -10,7 +10,9 @@ import { api, call } from '../../lib/api'
 import { useCreditChange, useCredits, type Course, type Overview } from '../../lib/credits'
 import { useAccount } from '../../lib/me'
 import { asInput } from '../../lib/profile'
-import { conversionHelp, courseHelp, CreditGuide, Help } from '../universities/detail/creditHelp'
+import { CreditGuide } from '../universities/detail/creditGuide'
+import { conversionHelp, courseHelp, Help } from '../universities/detail/creditHelp'
+import { Equation, Fraction } from '../universities/detail/formula'
 import { Block, empty } from '../universities/detail/shared'
 
 const KINDS = [
@@ -81,12 +83,20 @@ function Settings({ data }: { data: Overview }) {
         {save.isSuccess && <Notice tone="success">Saved.</Notice>}
         {save.error && <Notice tone="danger">{save.error.message}</Notice>}
       </form>
-      <p className="rounded-lg bg-surface-muted px-3 py-2 text-[13px]">
-        {data.conversion}
-        <span className="text-text-muted">
-          {' '}{s.target_ects == null ? `${data.degree_ects} comes from ${data.degree_ects_from}.` : 'The degree total is your own figure.'}
-        </span>
-      </p>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border-2 border-accent/40 px-4 py-3">
+        <p className="text-sm">
+          {data.formula ? (
+            <Equation name={data.formula.label}>
+              <Fraction top={data.formula.top} bottom={data.formula.bottom} />
+              <span>=</span>
+              <b className="text-base text-accent">{data.formula.result}</b>
+            </Equation>
+          ) : data.conversion}
+        </p>
+        <p className="text-xs text-text-muted">
+          {s.target_ects == null ? `${data.degree_ects} ECTS comes from ${data.degree_ects_from}.` : 'The degree total is your own figure.'}
+        </p>
+      </div>
     </Block>
   )
 }
