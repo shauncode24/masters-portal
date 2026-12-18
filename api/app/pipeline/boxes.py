@@ -51,13 +51,13 @@ def find_boxes(image: Image.Image) -> list[tuple[int, int, int, int]]:
     colour = np.asarray(
         Image.fromarray(lightest_channel - darkest_channel).resize(size, Image.Resampling.BOX)
     )
-    fill = ((grey >= _FILL[0]) & (grey <= _FILL[1])).tolist()
-    height, width = len(fill), len(fill[0])
+    inside = ((grey >= _FILL[0]) & (grey <= _FILL[1])).tolist()
+    height, width = len(inside), len(inside[0])
     seen = [bytearray(width) for _ in range(height)]
     found = []
     for y in range(height):
         for x in range(width):
-            if not fill[y][x] or seen[y][x]:
+            if not inside[y][x] or seen[y][x]:
                 continue
             stack, points = [(y, x)], []
             seen[y][x] = 1
@@ -65,7 +65,7 @@ def find_boxes(image: Image.Image) -> list[tuple[int, int, int, int]]:
                 cy, cx = stack.pop()
                 points.append((cy, cx))
                 for ny, nx in ((cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)):
-                    if 0 <= ny < height and 0 <= nx < width and fill[ny][nx] and not seen[ny][nx]:
+                    if 0 <= ny < height and 0 <= nx < width and inside[ny][nx] and not seen[ny][nx]:
                         seen[ny][nx] = 1
                         stack.append((ny, nx))
             ys, xs = [p[0] for p in points], [p[1] for p in points]
