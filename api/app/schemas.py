@@ -30,6 +30,10 @@ class Preferences(BaseModel):
     budget_currency: Currency = "INR"
     # The onboarding step to resume at; null once finished or never started.
     onboarding_step: str | None = None
+    email_reminders: bool = False
+    # Used where a currency or time zone has to be picked; null follows the country and the device.
+    display_currency: Currency | None = None
+    timezone: str | None = None
 
 
 class Me(BaseModel):
@@ -51,6 +55,9 @@ class MeUpdate(Strict):
     budget_amount: int | None = Field(default=None, ge=0, le=1_000_000_000)
     budget_currency: Currency | None = None
     onboarding_step: str | None = Field(default=None, max_length=40)
+    email_reminders: bool | None = None
+    display_currency: Currency | None = None
+    timezone: str | None = Field(default=None, max_length=60)
 
 
 class ConsentIn(Strict):

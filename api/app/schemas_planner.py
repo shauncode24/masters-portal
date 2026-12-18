@@ -27,7 +27,8 @@ Category = Literal[
     "application", "document", "test", "lor", "fee", "visa", "accommodation", "travel", "other"
 ]
 Recurrence = Literal["none", "daily", "weekly", "monthly"]
-Url = Annotated[str, Field(max_length=500)]
+# Shown as links, so only web addresses.
+Url = Annotated[str, Field(max_length=500, pattern=r"^[Hh][Tt][Tt][Pp][Ss]?://\S+$")]
 Money = Annotated[Num, Field(ge=0, le=100000000)]
 
 STAGES: tuple[Status, ...] = (
@@ -129,9 +130,13 @@ class ProgrammeIn(Input):
     fee_paid_on: date | None = None
     reference: Text | None = None
     submitted_on: date | None = None
+    # "Yes, mark it as sent even though things are still open."
+    confirm_submit: bool | None = None
 
 
 class RequirementIn(Input):
+    # The day the owner checked a requirement only a person can judge.
+    confirmed_on: date | None = None
     kind: RequirementKind | None = None
     label: Text | None = None
     test_name: Text | None = None
@@ -148,6 +153,7 @@ class RequirementIn(Input):
 
 
 class ApplicationIn(Input):
+    confirm_submit: bool | None = None
     status: Status | None = None
     status_note: Text | None = None
     portal_name: Text | None = None
@@ -330,6 +336,12 @@ class ProgrammeRow(BaseModel):
     field_match: bool | None = None
 
 
+class NextAction(BaseModel):
+    label: str
+    # The programme tab where it is done.
+    tab: str
+
+
 class AdmissionCheck(BaseModel):
     key: str
     label: str
@@ -352,6 +364,7 @@ class RequirementOut(BaseModel):
     evidence: str | None
     section_min: Num | None = None
     validity_months: int | None = None
+    confirmed_on: date | None = None
     verdict: Verdict
     message: str
 
@@ -495,6 +508,7 @@ class KeyDate(BaseModel):
 
 
 class ProgrammeDetail(ProgrammeRow):
+    next_actions: list[NextAction] = []
     logo_url: str | None = None
     grade_converted: Num | None = None
     grade_how: str | None = None
@@ -619,6 +633,9 @@ class Gap(BaseModel):
 
 
 class Summary(BaseModel):
+    # Applications not yet sent, and how many of them have every required document and letter.
+    applications_open: int = 0
+    applications_ready: int = 0
     pipeline: list[StageCount]
     upcoming: list[CalendarItem]
     attention: list[Attention]

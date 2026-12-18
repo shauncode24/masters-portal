@@ -21,6 +21,9 @@ from .eligibility import Facts
 from .profile import insert_row, update_row
 
 
+PER_APPLICATION = ("sop", "lor")
+
+
 def sync_all(conn: Conn, user_id: UUID, facts: Facts, fx, today: date | None = None) -> None:
     today = today or date.today()
     for row in conn.execute("select id from app.application where user_id = %s", [user_id]).fetchall():
@@ -89,10 +92,13 @@ def sync_application(
         slot = item["profile_slot"]
         if not slot:
             continue
-        have = eligibility.has_slot(slot, facts)
+        # A statement or letter is written for one application: only a file the owner attached counts.
+        have = item["document_id"] is not None if slot in PER_APPLICATION else eligibility.has_slot(slot, facts)
         # An item that already has its file attached and sits at "not started" by the owner's hand
         # was undone on purpose; it is not ticked again.
-        undone = item["document_id"] is not None and item["status_source"] == "manual"
+        undone = (
+            slot not in PER_APPLICATION and item["document_id"] is not None and item["status_source"] == "manual"
+        )
         if have and item["status"] == "not_started" and not undone:
             update_row(conn, "application_document", item["id"], user_id, {"status": "drafted", "status_source": "auto"})
             log(conn, user_id, "auto.document_drafted", {
@@ -103,7 +109,7 @@ def sync_application(
             log(conn, user_id, "auto.document_reset", {
                 **detail, "message": f"“{item['label']}” for {where} is back to not started: the file is no longer in your profile.",
             })
-        if slot in ("sop", "passport", "aps", "school10", "school12", "syllabus") and not item["document_id"]:
+        if slot in ("passport", "aps", "school10", "school12", "syllabus") and not item["document_id"]:
             files = conn.execute(
                 "select id from app.document where user_id = %s and slot = %s and superseded_by is null",
                 [user_id, slot],

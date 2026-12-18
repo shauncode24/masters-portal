@@ -10,7 +10,10 @@ from ..pipeline.apply import apply
 from ..pipeline import syllabus as syllabus_rules
 from ..pipeline.read import Line, lines, read_pages
 from ..pipeline.templates import Template, classify, extract, kind_of
+from ..services.context import sync
+from ..services.crypto import FieldCipher
 from ..services.documents import MAX_READ_PAGES, viewable
+from ..services.rates import Frankfurter
 from ..services import syllabus as syllabus_service
 from ..services.export import build_export
 from ..services.storage import Storage
@@ -21,6 +24,8 @@ class Services:
     settings: Settings
     storage: Storage
     templates: list[Template]
+    cipher: FieldCipher | None = None
+    fx: Frankfurter | None = None
 
 
 @dataclass(frozen=True)
@@ -91,6 +96,10 @@ def read_document(context: JobContext) -> None:
             if kind == "semester":
                 syllabus_service.rematch(conn, context.user_id)
         _finish(context, document_id, "done", note)
+        # What was just read may settle a checklist item, a task or a visa step.
+        if context.services.cipher:
+            with context.database.owner(context.user_id) as conn:
+                sync(context.services.cipher, context.services.fx, conn, context.user_id, "")
     except Exception:
         _finish(
             context,

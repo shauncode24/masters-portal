@@ -71,6 +71,12 @@ def update_me(conn: Conn, user_id: UUID, change: MeUpdate) -> None:
         preferences.budget_currency = change.budget_currency
     if "onboarding_step" in sent:
         preferences.onboarding_step = change.onboarding_step
+    if change.email_reminders is not None:
+        preferences.email_reminders = change.email_reminders
+    if "display_currency" in sent:
+        preferences.display_currency = change.display_currency
+    if "timezone" in sent:
+        preferences.timezone = change.timezone
 
     # Keep any stored keys this version of the model does not know about.
     stored = {**row["preferences"], **preferences.model_dump(mode="json")}

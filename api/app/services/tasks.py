@@ -12,6 +12,8 @@ from .profile import insert_row, update_row
 
 # Reminders for a task without a time count from this hour.
 DEFAULT_HOUR = time(9, 0)
+# How long a missed reminder keeps showing.
+OVERDUE_DAYS = 7
 
 # Steps counted back from the deadline: (days before, title, category, template key).
 TIMELINE = [
@@ -35,13 +37,13 @@ def valid_timezone(name: str) -> str:
     return name
 
 
-def next_date(current: date, recurrence: str) -> date:
+def next_date(current: date, recurrence: str, day: int | None = None) -> date:
     if recurrence == "daily":
         return current + timedelta(days=1)
     if recurrence == "weekly":
         return current + timedelta(days=7)
     year, month = (current.year + (current.month // 12), current.month % 12 + 1)
-    return date(year, month, min(current.day, calendar.monthrange(year, month)[1]))
+    return date(year, month, min(day or current.day, calendar.monthrange(year, month)[1]))
 
 
 # Reading ------------------------------------------------------------------------------
@@ -200,6 +202,8 @@ def create_task(conn: Conn, user_id: UUID, data: TaskIn, template_key: str | Non
     if not data.title or not data.due_date:
         raise api_error(422, "task_incomplete", "A task needs a title and a date.")
     _check_application(conn, user_id, data.application_id)
+    if data.recurrence_until and (data.recurrence or "none") != "none" and data.recurrence_until < data.due_date:
+        raise api_error(422, "bad_recurrence", "Repeat until cannot be before the task's date.")
     values = {
         "user_id": user_id,
         "application_id": data.application_id,
@@ -237,10 +241,16 @@ def update_task(conn: Conn, user_id: UUID, task_id: UUID, data: TaskIn) -> TaskO
         values["timezone"] = valid_timezone(data.timezone or "UTC")
     if "application_id" in values:
         _check_application(conn, user_id, values["application_id"])
+    start = values.get("due_date", current.due_date)
+    until = values.get("recurrence_until", current.recurrence_until)
+    if until and values.get("recurrence", current.recurrence) != "none" and until < start:
+        raise api_error(422, "bad_recurrence", "Repeat until cannot be before the task's date.")
+    # A date moved by hand starts a new monthly rhythm.
+    if "due_date" in values and values["due_date"] != current.due_date:
+        values["recur_day"] = None
     update_row(conn, "task", task_id, user_id, values)
     if "depends_on" in changed:
         _set_dependencies(conn, user_id, task_id, data.depends_on or [])
-    del current
     return get_task(conn, user_id, task_id)
 
 
@@ -266,9 +276,15 @@ def complete_task(conn: Conn, user_id: UUID, task_id: UUID) -> TaskOut:
         [task_id, user_id],
     )
     if task.recurrence != "none":
-        following = next_date(task.due_date, task.recurrence)
-        if task.recurrence_until is None or following <= task.recurrence_until:
-            insert_row(
+        series = conn.execute(
+            "select t.recur_day, exists (select 1 from app.task n where n.id = t.next_task_id and n.user_id = t.user_id) "
+            "as made from app.task t where t.id = %s", [task_id]
+        ).fetchone()
+        day = series["recur_day"] or task.due_date.day
+        following = next_date(task.due_date, task.recurrence, day)
+        # Reopening and finishing again must not make the same occurrence twice.
+        if not series["made"] and (task.recurrence_until is None or following <= task.recurrence_until):
+            made = insert_row(
                 conn,
                 "task",
                 {
@@ -277,7 +293,11 @@ def complete_task(conn: Conn, user_id: UUID, task_id: UUID) -> TaskOut:
                     "timezone": task.timezone, "remind_minutes": task.remind_minutes,
                     "priority": task.priority, "category": task.category,
                     "recurrence": task.recurrence, "recurrence_until": task.recurrence_until,
+                    "recur_day": day,
                 },
+            )
+            conn.execute(
+                "update app.task set next_task_id = %s where id = %s and user_id = %s", [made["id"], task_id, user_id]
             )
     return get_task(conn, user_id, task_id)
 
@@ -336,20 +356,20 @@ def make_timeline(
 
 
 def due_reminders(conn: Conn, user_id: UUID, now: datetime) -> list[Reminder]:
-    """Open tasks whose reminder time has come and whose due moment has not passed."""
+    """Open tasks whose reminder time has come. One that is overdue stays for a week."""
     out = []
     rows = conn.execute(
         "select id, title, due_date, due_time, timezone, remind_minutes from app.task "
         "where user_id = %s and not done and remind_minutes is not null "
         "and due_date between %s and %s order by due_date, due_time nulls last",
-        [user_id, now.date() - timedelta(days=2), now.date() + timedelta(days=70)],
+        [user_id, now.date() - timedelta(days=OVERDUE_DAYS), now.date() + timedelta(days=70)],
     ).fetchall()
     for r in rows:
         zone = ZoneInfo(r["timezone"])
         due = datetime.combine(r["due_date"], r["due_time"] or DEFAULT_HOUR, zone)
         end = due if r["due_time"] else datetime.combine(r["due_date"], time(23, 59), zone)
         remind_at = due - timedelta(minutes=r["remind_minutes"])
-        if remind_at <= now < end:
+        if remind_at <= now < end + timedelta(days=OVERDUE_DAYS):
             out.append(
                 Reminder(
                     task_id=r["id"], title=r["title"], due_date=r["due_date"],

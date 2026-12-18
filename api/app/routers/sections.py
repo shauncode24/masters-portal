@@ -21,7 +21,7 @@ from ..schemas_profile import (
     TestIn,
 )
 from .. import countries
-from ..services import account, profile, provenance, syllabus
+from ..services import account, profile, provenance, syllabus, validate
 from ..services.activity import log
 
 router = APIRouter(prefix="/profile", tags=["profile"])
@@ -49,6 +49,7 @@ def read_profile(request: Request, user: User, db: UserDb) -> Profile:
 
 @router.put("/personal")
 def save_personal(data: PersonalIn, request: Request, user: User, db: UserDb) -> Profile:
+    validate.personal(data)
     profile.save_personal(db, user.id, data, request.app.state.cipher)
     return current_profile(request, db, user)
 
@@ -57,6 +58,7 @@ def save_personal(data: PersonalIn, request: Request, user: User, db: UserDb) ->
 def save_education(
     level: Level, data: EducationIn, request: Request, user: User, db: UserDb
 ) -> Profile:
+    validate.education(data)
     profile.save_education(db, user.id, level, data)
     return current_profile(request, db, user)
 
@@ -86,6 +88,7 @@ def save_grading_scale(data: GradingScaleIn, request: Request, user: User, db: U
 @router.post("/tests", status_code=201)
 def add_test(data: TestIn, request: Request, user: User, db: UserDb) -> Profile:
     _test_in_scope(db, user, data.name)
+    validate.test(data)
     profile.save_test(db, user.id, data, None)
     return current_profile(request, db, user)
 
@@ -96,6 +99,7 @@ def save_test(test_id: UUID, data: TestIn, request: Request, user: User, db: Use
     if row is None:
         raise _missing
     _test_in_scope(db, user, data.name)
+    validate.test(data)
     profile.save_test(db, user.id, data, row)
     return current_profile(request, db, user)
 

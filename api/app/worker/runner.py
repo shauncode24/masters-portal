@@ -4,11 +4,13 @@ import logging
 import os
 import socket
 import threading
+from time import monotonic
 from uuid import uuid4
 
 from psycopg.types.json import Jsonb
 
 from ..db import Database
+from ..services import reminders
 from ..services.activity import log
 from .handlers import HANDLERS, SINGLE_RESULT, Handler, JobContext, Services
 
@@ -17,6 +19,7 @@ logger = logging.getLogger(__name__)
 # A job whose worker dies is picked up again after this long without progress.
 LEASE_SECONDS = 300
 RETRY_DELAY_SECONDS = 30
+REMINDER_SECONDS = 60
 
 
 class LeaseLost(Exception):
@@ -145,7 +148,14 @@ class Worker:
 
     def run_forever(self, stop: threading.Event, idle_seconds: float = 2.0) -> None:
         logger.info("worker %s started", self.name)
+        next_reminders = 0.0
         while not stop.is_set():
+            if monotonic() >= next_reminders:
+                next_reminders = monotonic() + REMINDER_SECONDS
+                try:
+                    reminders.send_due(self.database, self.services.settings)
+                except Exception:
+                    logger.exception("reminder loop error")
             try:
                 busy = self.run_once()
             except Exception:

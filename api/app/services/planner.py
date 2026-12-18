@@ -325,7 +325,13 @@ def summary(conn: Conn, user_id: UUID, facts: Facts, today: date) -> Summary:
             [(p.id, p.name, p.fit) for p in live if p.status not in universities.SETTLED]
         )
     ][:6]
+    open_apps = [p for p in live if p.status not in universities.SETTLED]
     return Summary(
+        applications_open=len(open_apps),
+        applications_ready=sum(
+            1 for p in open_apps if p.documents_total and p.documents_done == p.documents_total
+            and p.recommenders_done == p.recommenders_total
+        ),
         pipeline=pipeline, upcoming=upcoming, attention=attention, open_tasks=open_tasks,
         offers_waiting=waiting, gaps=gaps,
     )

@@ -57,17 +57,22 @@ def test_a_file_in_the_profile_ticks_the_checklist_and_can_be_undone(client, ali
     # The checklist is made by itself, once.
     detail = ok(client.get(f"/api/programmes/{programme['id']}", headers=alice.headers))
     kinds = {d["kind"]: d for d in detail["documents"]}
-    assert "sop" in kinds and kinds["sop"]["status"] == "not_started"
+    assert "sop" in kinds and kinds["passport"]["status"] == "not_started"
     ok(upload(client, alice, "sop", pdf(["My statement"]), "sop.pdf"), 201)
+    ok(client.put("/api/profile/personal", headers=alice.headers, json={"passport_number": "X0000000"}))
+    ok(upload(client, alice, "passport", pdf(["My passport"]), "passport.pdf"), 201)
     detail = ok(client.get(f"/api/programmes/{programme['id']}", headers=alice.headers))
-    sop = next(d for d in detail["documents"] if d["kind"] == "sop")
-    assert sop["status"] == "drafted" and sop["status_source"] == "auto" and sop["document_id"]
+    after = {d["kind"]: d for d in detail["documents"]}
+    # A statement is written for one application, so a file in the profile does not tick it.
+    assert after["sop"]["status"] == "not_started"
+    ticked = after["passport"]
+    assert ticked["status"] == "drafted" and ticked["status_source"] == "auto" and ticked["document_id"]
     feed = ok(client.get("/api/activity", headers=alice.headers, params={"programme_id": programme["id"]}))
     assert any(a["automatic"] for a in feed)
     # A hand-set status is the owner's and stays.
-    ok(client.patch(f"/api/checklist/{sop['id']}", headers=alice.headers, json={"status": "not_started"}))
+    ok(client.patch(f"/api/checklist/{ticked['id']}", headers=alice.headers, json={"status": "not_started"}))
     again = ok(client.get(f"/api/programmes/{programme['id']}", headers=alice.headers))
-    assert next(d for d in again["documents"] if d["kind"] == "sop")["status"] == "not_started"
+    assert next(d for d in again["documents"] if d["kind"] == "passport")["status"] == "not_started"
 
 
 def test_one_person_can_write_for_several_applications(client, alice):

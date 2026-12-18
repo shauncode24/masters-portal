@@ -101,6 +101,31 @@ def search(conn: Conn, user_id: UUID, text: str, country: str) -> list[SearchGro
             "select id, title, status from app.expense where user_id = %s and (country is null or country = %s) "
             "and (title ilike %s or notes ilike %s) limit 20", [like] * 2)
     ])
+    def mine(sql: str, count: int) -> list[dict]:
+        return conn.execute(sql, [user_id, *[like] * count]).fetchall()
+
+    profile_hits = [
+        SearchHit(key=str(r["id"]), text=r["name"], detail=f"Test · {r['score']}" if r["score"] else "Test", to="/profile/tests")
+        for r in mine("select id, name, score from app.test_record where user_id = %s and name ilike %s limit 20", 1)
+        if countries.test_visible(r["name"], country)
+    ]
+    group("Profile", profile_hits)
+    group("Experience and projects", [
+        SearchHit(key=str(r["id"]), text=r["title"], detail=r["organisation"],
+                  to="/profile/projects" if r["kind"] == "project" else "/profile/experience")
+        for r in mine(
+            "select id, kind, title, organisation from app.experience_project where user_id = %s "
+            "and (title ilike %s or organisation ilike %s or role ilike %s or description ilike %s) limit 20", 4)
+    ])
+    group("Subjects and courses", [
+        SearchHit(key=str(r["id"]), text=r["name"], detail=r["code"], to=f"/profile/{r['place']}")
+        for r in mine(
+            "select s.id, s.name, null::text as code, e.level as place from app.subject_row s "
+            "join app.education_record e on e.id = s.education_id where s.user_id = %s and s.name ilike %s limit 20", 1)
+        + mine(
+            "select id, name, code, 'bachelor' as place from app.academic_course where user_id = %s "
+            "and (name ilike %s or code ilike %s) limit 20", 2)
+    ])
     group("Syllabus", [
         SearchHit(key=str(r["id"]), text=" ".join(x for x in (r["code"], r["title"]) if x) or "Section",
                   detail=_snippet(r["body"], text), to="/profile/syllabus")

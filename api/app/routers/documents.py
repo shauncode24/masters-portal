@@ -25,6 +25,8 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 
 # Large enough to read small print on a phone, small enough to load quickly.
 _PAGE_SIDE = 1600
+_KEPT_PAGES = 24
+_pages: dict[tuple[str, int], bytes] = {}
 
 
 @router.post("", status_code=201)
@@ -93,12 +95,17 @@ def document_page(
     if number > row["page_count"]:
         raise api_error(404, "page_not_found", "The document has no such page.")
     path, mime = documents.viewable(row)
-    data = request.app.state.storage.download(path)
-    output = BytesIO()
-    files.render_page(data, mime, number, _PAGE_SIDE).save(output, "JPEG", quality=85)
-    return Response(
-        output.getvalue(), media_type="image/jpeg", headers={"Cache-Control": "private, no-store"}
-    )
+    # Ownership was checked above; the key is the file's own path, which never changes.
+    key = (path, number)
+    image = _pages.get(key)
+    if image is None:
+        data = request.app.state.storage.download(path)
+        output = BytesIO()
+        files.render_page(data, mime, number, _PAGE_SIDE).save(output, "JPEG", quality=85)
+        image = _pages[key] = output.getvalue()
+        while len(_pages) > _KEPT_PAGES:
+            _pages.pop(next(iter(_pages)), None)
+    return Response(image, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
 
 
 @router.post("/{document_id}/read-region")

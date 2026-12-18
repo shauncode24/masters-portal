@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Query, Request, Response
 
 from ..deps import User, UserDb
 from ..schemas_finance import (
@@ -13,7 +13,7 @@ from ..schemas_finance import (
     ProgrammeCosts, RateIn, RateList, StarterIn, FinanceSummary,
 )
 from ..schemas_planner import Country
-from ..services import account, finance, rates
+from ..services import account, downloads, finance, rates
 from ..services.activity import log
 from ..services.rates import RateUnavailable
 
@@ -39,12 +39,24 @@ def list_expenses(user: User, db: UserDb, currency: Currency = "INR") -> Expense
     return finance.list_expenses(db, user.id, currency, account.active_country(db, user.id))
 
 
+@router.get("/expenses.csv", response_class=Response, responses={200: {"content": {"text/csv": {}}}})
+def expenses_file(user: User, db: UserDb, currency: Currency = "INR") -> Response:
+    listed = finance.list_expenses(db, user.id, currency, account.active_country(db, user.id))
+    return Response(
+        downloads.expenses(listed.expenses, currency), media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="expenses.csv"'},
+    )
+
+
 @router.post("/expenses", status_code=201)
 def add_expense(
     data: ExpenseIn, request: Request, user: User, db: UserDb, currency: Currency = "INR"
 ) -> ExpenseOut:
     expense_id = finance.create_expense(db, user.id, data, request.app.state.fx)
-    log(db, user.id, "expense.created", {"expense": str(expense_id)})
+    amount = f" ({data.amount:,.2f} {data.currency or ''})".replace(" )", ")") if data.amount is not None else ""
+    log(db, user.id, "expense.created", {
+        "expense": str(expense_id), "message": f"Added the expense “{data.title}”{amount}.",
+    })
     return finance.get_expense(db, user.id, expense_id, currency)
 
 

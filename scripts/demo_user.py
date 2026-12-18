@@ -116,7 +116,7 @@ def planner(call) -> None:
         for requirement in REQUIREMENTS[:count]:
             programme = call("POST", f"/programmes/{programme['id']}/requirements", json=requirement)
         if stage != "interested":
-            call("PATCH", f"/applications/{programme['application_id']}", json={"status": stage})
+            call("PATCH", f"/applications/{programme['application_id']}", json={"status": stage, "confirm_submit": True})
         if stage == "preparing":
             call("POST", f"/applications/{programme['application_id']}/timeline", json={})
     call("POST", "/tasks", json={

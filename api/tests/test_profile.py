@@ -267,6 +267,10 @@ def test_the_original_is_kept_and_can_be_replaced_and_deleted(client, auth, alic
 
     after = ok(client.delete(f"/api/documents/{first['id']}", headers=alice.headers))
     assert len(after["documents"]) == 1
+    # The file waits in the bin; deleting it there removes it for good.
+    assert len(list(auth.storage.paths(alice.id))) == 2
+    [binned] = ok(client.get("/api/bin", headers=alice.headers))
+    ok(client.delete(f"/api/bin/{binned['id']}", headers=alice.headers))
     assert len(list(auth.storage.paths(alice.id))) == 1
 
 

@@ -211,6 +211,8 @@ def _compare(
     if kind == "subject_area":
         return _subject_area(requirement, facts)
 
+    if requirement.get("confirmed_on"):
+        return "met", f"You checked this on {requirement['confirmed_on']:%d %b %Y}."
     return "verify", "Needs a human check."
 
 
@@ -378,7 +380,9 @@ def _converted_grade(p: dict, facts: Facts) -> tuple[Decimal | None, str]:
     )
 
 
-def admission_checks(p: dict, facts: Facts, items: list[dict] | None = None) -> list[AdmissionCheck]:
+def admission_checks(
+    p: dict, facts: Facts, items: list[dict] | None = None, requirements: list[dict] | None = None
+) -> list[AdmissionCheck]:
     """Checks that come from the programme's own policy fields rather than from a requirement."""
     out: list[AdmissionCheck] = []
     minimum, scale = p.get("min_gpa"), p.get("gpa_scale")
@@ -395,7 +399,12 @@ def admission_checks(p: dict, facts: Facts, items: list[dict] | None = None) -> 
                 message=f"Your grade there is {grade:g}; {minimum:g} is asked ({tail}). {how}",
             ))
     for key, name, policy in (("gre", "GRE", p.get("gre_policy")), ("gmat", "GMAT", p.get("gmat_policy"))):
-        if policy == "required":
+        # A requirement for the same test already says it, with the minimum.
+        listed = any(
+            r["kind"] == "test" and (r["test_name"] or "").strip().lower().startswith(key)
+            for r in requirements or []
+        )
+        if policy == "required" and not listed:
             have = key in facts.tests
             out.append(AdmissionCheck(
                 key=key, label=f"{name} required",

@@ -15,6 +15,7 @@ from ..schemas_planner import (
 )
 from ..pipeline import areas as area_rules
 from . import account, activity, eligibility, fees, readiness, tasks
+from . import bin as bin_
 from .eligibility import Facts
 from .finance import cost_estimate
 from .profile import insert_row, update_row
@@ -201,6 +202,9 @@ def _recommenders(conn: Conn, user_id: UUID, application_id: UUID) -> list[dict]
     return rows
 
 
+recommenders_of = _recommenders
+
+
 def _fit_items(conn: Conn, user_id: UUID, programme_id: UUID) -> list[dict]:
     return conn.execute(
         "select i.*, nullif(concat_ws(' ', c.code, c.name), '') as course_label, s.title as section_title "
@@ -226,6 +230,7 @@ def get_detail(
     items = _documents(conn, user_id, [application_id])[application_id]
     row = _row(r, requirements, items, facts, today, progress)
     deadline = r["test_score_deadline"] or r["deadline"]
+    next_actions = readiness.next_actions(r, requirements, items, recommenders_of(conn, user_id, application_id), facts, today)
     evaluated = []
     for q in requirements:
         verdict, message = eligibility.evaluate(q, facts, today, r["recheck"], deadline)
@@ -267,13 +272,14 @@ def get_detail(
         if k in r and k not in ProgrammeRow.model_fields and k not in (
             "requirements", "checks", "history", "offers", "tasks", "ready", "admission_checks",
             "documents", "recommenders", "funding", "fit_items", "cost", "key_dates",
-            "grade_converted", "grade_how", "application_notes")
+            "grade_converted", "grade_how", "application_notes", "next_actions")
     }
     return ProgrammeDetail(
         **row.model_dump(), **extra,
         application_notes=r["application_notes"], requirements=evaluated, checks=checks,
         history=history, offers=offers, tasks=task_list, ready=ready,
-        admission_checks=eligibility.admission_checks(r, facts, items),
+        admission_checks=eligibility.admission_checks(r, facts, items, requirements),
+        next_actions=next_actions,
         grade_converted=grade, grade_how=how,
         documents=[
             DocumentItemOut(**d, have=eligibility.has_slot(d["profile_slot"], facts) if d["profile_slot"] else None)
@@ -334,10 +340,23 @@ def _inherit_portal(conn: Conn, user_id: UUID, university_id: UUID, extra: dict)
     return extra
 
 
+def _check_dates(opens: date | None, deadline: date | None) -> None:
+    if opens and deadline and deadline < opens:
+        raise api_error(422, "bad_dates", "The application deadline is before the day applications open.")
+
+
 def create_programme(conn: Conn, user_id: UUID, data: ProgrammeIn) -> UUID:
     if not data.name:
         raise api_error(422, "programme_required", "Give the programme a name.")
     countries.require(data.country, account.active_country(conn, user_id), "add a programme there")
+    _check_dates(data.opens_on, data.deadline)
+    if data.university_name and conn.execute(
+        "select 1 from app.programme p join app.university u on u.id = p.university_id "
+        "where p.user_id = %s and u.country = %s and lower(u.name) = lower(%s) and lower(p.name) = lower(%s) "
+        "and p.intake_term is not distinct from %s and p.intake_year is not distinct from %s",
+        [user_id, data.country, data.university_name, data.name, data.intake_term, data.intake_year],
+    ).fetchone():
+        raise api_error(409, "programme_exists", "That programme is already in your list for the same intake.")
     values = {"user_id": user_id, "university_id": _university(conn, user_id, data)}
     values.update({f: getattr(data, f) for f in PROGRAMME_FIELDS if getattr(data, f) is not None})
     row = insert_row(conn, "programme", values)
@@ -353,7 +372,7 @@ def create_programme(conn: Conn, user_id: UUID, data: ProgrammeIn) -> UUID:
 
 def update_programme(conn: Conn, user_id: UUID, programme_id: UUID, data: ProgrammeIn, fx=None) -> None:
     found = conn.execute(
-        "select p.university_id, a.id as application_id, a.status from app.programme p "
+        "select p.university_id, p.opens_on, p.deadline, a.id as application_id, a.status from app.programme p "
         "join app.application a on a.programme_id = p.id where p.id = %s and p.user_id = %s",
         [programme_id, user_id],
     ).fetchone()
@@ -365,6 +384,10 @@ def update_programme(conn: Conn, user_id: UUID, programme_id: UUID, data: Progra
     if data.country and data.country != current_country:
         raise api_error(409, "use_move", "Use \"Move to the other country\" to change a programme's country.")
     changed = data.model_fields_set
+    _check_dates(
+        data.opens_on if "opens_on" in changed else found["opens_on"],
+        data.deadline if "deadline" in changed else found["deadline"],
+    )
     values = {}
     for f in PROGRAMME_FIELDS:
         if f in changed:
@@ -390,10 +413,18 @@ def update_programme(conn: Conn, user_id: UUID, programme_id: UUID, data: Progra
         if fx is not None and any(f in application_values for f in FEE_FIELDS):
             fees.push(conn, user_id, found["application_id"], fx)
     if data.status and data.status != found["status"]:
+        _check_ready(conn, user_id, found["application_id"], data.status, data.confirm_submit)
         change_status(conn, user_id, found["application_id"], data.status, None)
 
 
 def delete_programme(conn: Conn, user_id: UUID, programme_id: UUID) -> None:
+    bin_.keep_programme(conn, user_id, programme_id)
+    # An unpaid fee was only there for this application; a paid one is money really spent.
+    conn.execute(
+        "delete from app.expense e using app.application a where a.programme_id = %s and a.user_id = %s "
+        "and e.application_id = a.id and e.user_id = a.user_id and e.category = 'application_fee' "
+        "and e.status <> 'paid'", [programme_id, user_id],
+    )
     gone = conn.execute(
         "delete from app.programme where id = %s and user_id = %s returning university_id", [programme_id, user_id]
     ).fetchone()
@@ -417,7 +448,7 @@ def accept_programme(conn: Conn, user_id: UUID, programme_id: UUID) -> None:
 
 # Requirements -------------------------------------------------------------------------
 
-_REQ_FIELDS = ("kind", "label", "test_name", "min_value", "document_slot", "subject_area", "waived",
+_REQ_FIELDS = ("confirmed_on", "kind", "label", "test_name", "min_value", "document_slot", "subject_area", "waived",
                "source_url", "source_kind", "verified_on", "evidence", "section_min", "validity_months")
 
 
@@ -483,6 +514,32 @@ def _application(conn: Conn, user_id: UUID, application_id: UUID) -> dict:
     return row
 
 
+def _check_ready(conn: Conn, user_id: UUID, application_id: UUID, status: str, confirmed: bool | None) -> None:
+    """Saying an application has been sent, with things still open, takes a second yes."""
+    if confirmed or status not in ("submitted", "under_review"):
+        return
+    if _application(conn, user_id, application_id)["status"] in SETTLED:
+        return
+    items = conn.execute(
+        "select label, status from app.application_document where application_id = %s and user_id = %s "
+        "and required order by position", [application_id, user_id],
+    ).fetchall()
+    open_ = [i["label"] for i in items if i["status"] not in ("final", "submitted")]
+    letters = conn.execute(
+        "select count(*) as n from app.recommender where application_id = %s and user_id = %s "
+        "and status not in ('submitted', 'declined')", [application_id, user_id],
+    ).fetchone()["n"]
+    problems = []
+    if not items:
+        problems.append("The document checklist is empty.")
+    elif open_:
+        problems.append("Not final yet: " + ", ".join(open_) + ".")
+    if letters:
+        problems.append(f"{letters} recommendation letter{'s are' if letters != 1 else ' is'} not in.")
+    if problems:
+        raise api_error(409, "not_ready", " ".join(problems))
+
+
 def change_status(conn: Conn, user_id: UUID, application_id: UUID, status: str, note: str | None) -> None:
     if status not in STAGES:
         raise api_error(422, "bad_status", "That stage does not exist.")
@@ -497,7 +554,7 @@ def change_status(conn: Conn, user_id: UUID, application_id: UUID, status: str, 
         # Sent: the checklist follows, and the deadline and fee tasks close themselves.
         moved = conn.execute(
             "update app.application_document set status = 'submitted', status_source = 'auto' "
-            "where application_id = %s and user_id = %s and required and status in ('drafted', 'final') "
+            "where application_id = %s and user_id = %s and required and status = 'final' "
             "returning id",
             [application_id, user_id],
         ).rowcount
@@ -528,6 +585,7 @@ def update_application(
     if fx is not None and any(f in values for f in FEE_FIELDS):
         fees.push(conn, user_id, application_id, fx)
     if data.status:
+        _check_ready(conn, user_id, application_id, data.status, data.confirm_submit)
         change_status(conn, user_id, application_id, data.status, data.status_note)
     return current["programme_id"]
 

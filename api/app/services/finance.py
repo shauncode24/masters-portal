@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 
 from ..db import Conn
 from ..errors import api_error
-from ..schemas import Preferences
+from ..schemas import Preferences, MeUpdate
 from ..schemas_finance import (
     BudgetIn, BudgetList, BudgetOut, CategoryRow, Converted, DEFAULT_STAGE, ExpenseIn, ExpenseList,
     ExpenseOut, Imported, Insight, MonthRow, Payment, ProgrammeCost, ProgrammeCosts, RateList,
@@ -20,6 +20,7 @@ from .. import countries
 from ..countries import INTAKE_MONTH
 from ..schemas_planner import CostEstimate, CostLine
 from . import fees
+from . import bin as bin_
 from . import profile as profile_service
 from . import rates
 from .profile import insert_row, update_row
@@ -204,6 +205,11 @@ _FIELDS = (
 _REQUIRED = ("title", "category", "stage", "currency", "expense_date", "status", "recurrence")
 
 
+def _check_repeat(start: date | None, recurrence: str | None, until: date | None) -> None:
+    if start and until and recurrence not in (None, "none") and until < start:
+        raise api_error(422, "bad_recurrence", "Repeat until cannot be before the expense's date.")
+
+
 def _check_country(conn: Conn, user_id: UUID, data: ExpenseIn) -> None:
     from . import account
 
@@ -215,6 +221,7 @@ def create_expense(conn: Conn, user_id: UUID, data: ExpenseIn, fx: Frankfurter, 
         raise api_error(422, "expense_incomplete", "Give the expense a title.")
     _check_links(conn, user_id, data)
     _check_country(conn, user_id, data)
+    _check_repeat(data.expense_date, data.recurrence, data.recurrence_until)
     values = {f: getattr(data, f) for f in _FIELDS if getattr(data, f) is not None}
     values.setdefault("category", "other")
     values.setdefault("stage", DEFAULT_STAGE[values["category"]])
@@ -243,6 +250,8 @@ def update_expense(
             if value is None and f in _REQUIRED:
                 raise api_error(422, "expense_incomplete", f"{f.replace('_', ' ').capitalize()} cannot be empty.")
             values[f] = value
+    after = {**current, **values}
+    _check_repeat(after["expense_date"], after["recurrence"], after["recurrence_until"])
     update_row(conn, "expense", expense_id, user_id, values)
     row = conn.execute("select * from app.expense where id = %s", [expense_id]).fetchone()
     if row["status"] != "paid":
@@ -257,6 +266,7 @@ def update_expense(
 
 
 def delete_expense(conn: Conn, user_id: UUID, expense_id: UUID) -> None:
+    bin_.keep_expense(conn, user_id, expense_id)
     if not conn.execute(
         "delete from app.expense where id = %s and user_id = %s returning id", [expense_id, user_id]
     ).fetchone():
@@ -317,6 +327,13 @@ def _sum(items: list[dict]) -> Decimal:
 
 def _budget_amount(budget: dict, to: str, table: RateTable) -> Decimal | None:
     return _convert(budget["amount"], budget["currency"], to, table, None, None).amount
+
+
+def _overall(prefs: Preferences, to: str, table: RateTable) -> Decimal | None:
+    """The one overall budget, kept in the preferences."""
+    if not prefs.budget_amount:
+        return None
+    return _convert(Decimal(prefs.budget_amount), prefs.budget_currency, to, table, None, None).amount
 
 
 def _country_ok(row: dict, country: str | None) -> bool:
@@ -391,12 +408,8 @@ def summary(
     upcoming.sort(key=lambda p: p.date)
 
     total = _sum(items)
-    overall = next((b for b in budgets if b["scope"] == "overall"), None)
-    from_prefs = False
-    budget = _budget_amount(overall, to, table) if overall else None
-    if budget is None and prefs.budget_amount:
-        from_prefs = True
-        budget = _convert(Decimal(prefs.budget_amount), prefs.budget_currency, to, table, None, None).amount
+    budget = _overall(prefs, to, table)
+    from_prefs = budget is not None
 
     names = {
         u["id"]: u["name"]
@@ -496,6 +509,14 @@ def list_budgets(conn: Conn, user_id: UUID, to: str, country: str | None = None)
         ).fetchall()
     }
     out = []
+    stored = conn.execute("select preferences from app.user_profile where user_id = %s", [user_id]).fetchone()
+    prefs = Preferences.model_validate(stored["preferences"])
+    if prefs.budget_amount:
+        # Listed with the others; its id is the account's own, as there is only one.
+        out.append(BudgetOut(
+            id=user_id, scope="overall", scope_key="", label="Overall", amount=Decimal(prefs.budget_amount),
+            currency=prefs.budget_currency, converted=_overall(prefs, to, table), estimate=_sum(items),
+        ))
     for b in conn.execute(
         "select * from app.budget where user_id = %s order by scope, created_at", [user_id]
     ).fetchall():
@@ -506,7 +527,6 @@ def list_budgets(conn: Conn, user_id: UUID, to: str, country: str | None = None)
         if country and b["scope"] == "university" and key not in uni_ids:
             continue
         mine = {
-            "overall": items,
             "stage": [i for i in items if i["row"]["stage"] == key],
             "country": [i for i in items if i["row"]["country"] == key],
             "university": [i for i in items if str(i["row"]["university_id"]) == key],
@@ -522,7 +542,13 @@ def list_budgets(conn: Conn, user_id: UUID, to: str, country: str | None = None)
 def save_budget(conn: Conn, user_id: UUID, data: BudgetIn) -> None:
     key = data.scope_key or ""
     if data.scope == "overall":
-        key = ""
+        from . import account
+
+        account.update_me(conn, user_id, MeUpdate(
+            budget_amount=None if data.amount is None else int(round(data.amount)),
+            budget_currency=data.currency,
+        ))
+        return
     elif data.scope == "stage" and key not in STAGES:
         raise api_error(422, "bad_budget", "Choose one of the stages.")
     elif data.scope == "country":
@@ -550,7 +576,11 @@ def save_budget(conn: Conn, user_id: UUID, data: BudgetIn) -> None:
 
 
 def delete_budget(conn: Conn, user_id: UUID, budget_id: UUID) -> None:
-    if not conn.execute(
+    if budget_id == user_id:
+        from . import account
+
+        account.update_me(conn, user_id, MeUpdate(budget_amount=None))
+    elif not conn.execute(
         "delete from app.budget where id = %s and user_id = %s returning id", [budget_id, user_id]
     ).fetchone():
         raise api_error(404, "budget_not_found", "That budget no longer exists.")
@@ -672,12 +702,7 @@ def cost_estimate(
     awarded = money(awarded)
     net = money(total - awarded)
 
-    overall = conn.execute("select * from app.budget where user_id = %s and scope = 'overall'", [user_id]).fetchone()
-    budget = None
-    if overall:
-        budget = _convert(overall["amount"], overall["currency"], to, table, None, None).amount
-    elif prefs.budget_amount:
-        budget = _convert(Decimal(prefs.budget_amount), prefs.budget_currency, to, table, None, None).amount
+    budget = _overall(prefs, to, table)
     missing = list(dict.fromkeys(missing))
     within = None
     if budget is not None:
@@ -754,20 +779,17 @@ def programme_costs(
         out.append(ProgrammeCost(
             programme_id=p["id"], name=p["name"], university=p["university"], status=p["status"],
             tuition_total=by.get("tuition"), application_fee=shown_fee, linked=linked,
-            living=by.get("living") or Decimal(0), contribution=by.get("contribution"),
+            living=by.get("living"), contribution=by.get("contribution"),
             funding=estimate.funding if estimate.funding else None,
             total=total, missing=list(dict.fromkeys(missing)), cheapest=False,
         ))
-    complete = [c for c in out if not ({"tuition", "duration"} & set(c.missing))]
+    # A total with a figure missing is not comparable with a whole one.
+    gaps_ = {"tuition", "duration", "living", "fee", "rate"}
+    complete = [c for c in out if not (gaps_ & set(c.missing))]
     if len(complete) > 1:
         low = min(c.total for c in complete)
         for c in complete:
             c.cheapest = c.total == low
-    out.sort(key=lambda c: (bool({"tuition", "duration"} & set(c.missing)), c.total))
-    overall = conn.execute(
-        "select * from app.budget where user_id = %s and scope = 'overall'", [user_id]
-    ).fetchone()
-    budget = _budget_amount(overall, to, table) if overall else None
-    if budget is None and prefs.budget_amount:
-        budget = _convert(Decimal(prefs.budget_amount), prefs.budget_currency, to, table, None, None).amount
+    out.sort(key=lambda c: (bool(gaps_ & set(c.missing)), c.total))
+    budget = _overall(prefs, to, table)
     return ProgrammeCosts(currency=to, living_monthly=living_monthly, programmes=out, budget=budget)

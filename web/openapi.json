@@ -3510,6 +3510,29 @@
         }
       }
     },
+    "/api/calendar.ics": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Calendar File",
+        "description": "The last month and the next two years, for another calendar app.",
+        "operationId": "calendar_file",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/calendar": {}
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/calendar/reminders": {
       "get": {
         "tags": [
@@ -3812,6 +3835,55 @@
                   "$ref": "#/components/schemas/ExpenseOut"
                 }
               }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/expenses.csv": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Expenses File",
+        "operationId": "expenses_file",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "INR",
+                "USD",
+                "EUR"
+              ],
+              "type": "string",
+              "default": "INR",
+              "title": "Currency"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/csv": {}
             }
           },
           "422": {
@@ -5639,6 +5711,224 @@
           }
         ]
       }
+    },
+    "/api/bin": {
+      "get": {
+        "tags": [
+          "bin"
+        ],
+        "summary": "List Bin",
+        "operationId": "list_bin",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BinItem"
+                  },
+                  "type": "array",
+                  "title": "Response List Bin"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/bin/{item_id}/restore": {
+      "post": {
+        "tags": [
+          "bin"
+        ],
+        "summary": "Restore From Bin",
+        "operationId": "restore_from_bin",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BinItem"
+                  },
+                  "title": "Response Restore From Bin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bin/{item_id}": {
+      "delete": {
+        "tags": [
+          "bin"
+        ],
+        "summary": "Delete From Bin",
+        "operationId": "delete_from_bin",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BinItem"
+                  },
+                  "title": "Response Delete From Bin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Overview",
+        "operationId": "admin_overview",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverview"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/accounts/{user_id}": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Delete Account",
+        "operationId": "admin_delete_account",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountDeletion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5758,6 +6048,83 @@
         ],
         "title": "ActivityOut"
       },
+      "AdminAccount": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_sign_in_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sign In At"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "storage_bytes": {
+            "type": "integer",
+            "title": "Storage Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "email",
+          "created_at",
+          "last_sign_in_at",
+          "role",
+          "storage_bytes"
+        ],
+        "title": "AdminAccount"
+      },
+      "AdminOverview": {
+        "properties": {
+          "storage_quota_mb": {
+            "type": "integer",
+            "title": "Storage Quota Mb"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AdminAccount"
+            },
+            "type": "array",
+            "title": "Accounts"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/JobFailure"
+            },
+            "type": "array",
+            "title": "Failures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "storage_quota_mb",
+          "accounts",
+          "failures"
+        ],
+        "title": "AdminOverview"
+      },
       "AdmissionCheck": {
         "properties": {
           "key": {
@@ -5794,6 +6161,17 @@
       },
       "ApplicationIn": {
         "properties": {
+          "confirm_submit": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirm Submit"
+          },
           "status": {
             "anyOf": [
               {
@@ -5844,7 +6222,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 500
+                "maxLength": 500,
+                "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
               },
               {
                 "type": "null"
@@ -6477,6 +6856,47 @@
           "action"
         ],
         "title": "Attention"
+      },
+      "BinItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "programme",
+              "document",
+              "expense"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "BinItem"
       },
       "Block": {
         "properties": {
@@ -10571,7 +10991,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 500
+                "maxLength": 500,
+                "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
               },
               {
                 "type": "null"
@@ -10924,7 +11345,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 500
+                "maxLength": 500,
+                "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
               },
               {
                 "type": "null"
@@ -11521,6 +11943,47 @@
         ],
         "title": "Job"
       },
+      "JobFailure": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "error",
+          "attempts",
+          "updated_at",
+          "email"
+        ],
+        "title": "JobFailure"
+      },
       "KeyDate": {
         "properties": {
           "key": {
@@ -11777,6 +12240,45 @@
               }
             ],
             "title": "Onboarding Step"
+          },
+          "email_reminders": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Reminders"
+          },
+          "display_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "INR",
+                  "USD",
+                  "EUR"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Currency"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
           }
         },
         "additionalProperties": false,
@@ -12010,6 +12512,24 @@
           "country"
         ],
         "title": "MoveResult"
+      },
+      "NextAction": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "tab": {
+            "type": "string",
+            "title": "Tab"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "tab"
+        ],
+        "title": "NextAction"
       },
       "OfferIn": {
         "properties": {
@@ -12967,6 +13487,38 @@
               }
             ],
             "title": "Onboarding Step"
+          },
+          "email_reminders": {
+            "type": "boolean",
+            "title": "Email Reminders",
+            "default": false
+          },
+          "display_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "INR",
+                  "USD",
+                  "EUR"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Currency"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
           }
         },
         "type": "object",
@@ -13133,7 +13685,14 @@
             "title": "Linked"
           },
           "living": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Living"
           },
           "contribution": {
@@ -13561,6 +14120,14 @@
               }
             ],
             "title": "Field Match"
+          },
+          "next_actions": {
+            "items": {
+              "$ref": "#/components/schemas/NextAction"
+            },
+            "type": "array",
+            "title": "Next Actions",
+            "default": []
           },
           "logo_url": {
             "anyOf": [
@@ -14220,7 +14787,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 500
+                "maxLength": 500,
+                "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
               },
               {
                 "type": "null"
@@ -14434,7 +15002,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 500
+                "maxLength": 500,
+                "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
               },
               {
                 "type": "null"
@@ -14491,7 +15060,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 500
+                "maxLength": 500,
+                "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
               },
               {
                 "type": "null"
@@ -14913,7 +15483,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 500
+                "maxLength": 500,
+                "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
               },
               {
                 "type": "null"
@@ -15016,6 +15587,17 @@
               }
             ],
             "title": "Submitted On"
+          },
+          "confirm_submit": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirm Submit"
           }
         },
         "additionalProperties": false,
@@ -16089,6 +16671,18 @@
       },
       "RequirementIn": {
         "properties": {
+          "confirmed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed On"
+          },
           "kind": {
             "anyOf": [
               {
@@ -16186,7 +16780,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 500
+                "maxLength": 500,
+                "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
               },
               {
                 "type": "null"
@@ -16402,6 +16997,18 @@
               }
             ],
             "title": "Validity Months"
+          },
+          "confirmed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed On"
           },
           "verdict": {
             "type": "string",
@@ -16974,6 +17581,16 @@
       },
       "Summary": {
         "properties": {
+          "applications_open": {
+            "type": "integer",
+            "title": "Applications Open",
+            "default": 0
+          },
+          "applications_ready": {
+            "type": "integer",
+            "title": "Applications Ready",
+            "default": 0
+          },
           "pipeline": {
             "items": {
               "$ref": "#/components/schemas/StageCount"
@@ -18364,7 +18981,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 500
+                "maxLength": 500,
+                "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
               },
               {
                 "type": "null"

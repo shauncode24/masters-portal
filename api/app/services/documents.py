@@ -12,6 +12,7 @@ from ..errors import api_error
 from ..pipeline import files
 from ..pipeline.templates import Template, kind_of
 from ..schemas_profile import Document
+from . import bin as bin_
 from . import jobs
 from .activity import log
 from .storage import Storage
@@ -78,10 +79,14 @@ def _check_slot(conn: Conn, user_id: UUID, slot: str) -> None:
 def _check_quota(conn: Conn, user_id: UUID, adding: int, settings: Settings) -> None:
     # Held until commit, so two uploads cannot both slip under the limit.
     conn.execute("select pg_advisory_xact_lock(hashtext(%s))", [f"upload:{user_id}"])
+    # Files in the bin still take up space.
     used = conn.execute(
-        "select coalesce(sum(size_bytes + view_size_bytes), 0) as used "
-        "from app.document where user_id = %s",
-        [user_id],
+        "select (select coalesce(sum(size_bytes + view_size_bytes), 0) from app.document "
+        "where user_id = %(user)s) "
+        "+ (select coalesce(sum((b.data->'document'->0->>'size_bytes')::bigint "
+        "+ (b.data->'document'->0->>'view_size_bytes')::bigint), 0) from app.bin b "
+        "where b.user_id = %(user)s and b.kind = 'document') as used",
+        {"user": user_id},
     ).fetchone()["used"]
     if used + adding > settings.storage_quota_mb * 1024 * 1024:
         raise api_error(
@@ -116,6 +121,12 @@ def upload(
     old = get_row(conn, user_id, replaces) if replaces else None
     if old and old["slot"] != slot:
         raise api_error(400, "bad_slot", "A file can only replace one in the same place.")
+    digest = hashlib.sha256(data).hexdigest()
+    if not old and conn.execute(
+        "select 1 from app.document where user_id = %s and slot = %s and sha256 = %s and superseded_by is null",
+        [user_id, slot, digest],
+    ).fetchone():
+        raise api_error(409, "duplicate_file", "That exact file is already here.")
     _check_quota(conn, user_id, len(data) + len(view or b""), settings)
 
     document_id = uuid4()
@@ -144,7 +155,7 @@ def upload(
             values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             [document_id, user_id, slot, name.rsplit(".", 1)[0], name, mime, len(data),
-             hashlib.sha256(data).hexdigest(), path, view_path, len(view or b""), pages,
+             digest, path, view_path, len(view or b""), pages,
              extraction],
         )
         if old:
@@ -173,7 +184,9 @@ def upload(
 
 
 def delete(conn: Conn, storage: Storage, user_id: UUID, document_id: UUID) -> None:
+    """To the bin: the file itself stays until the bin is emptied."""
     row = get_row(conn, user_id, document_id)
+    bin_.keep_document(conn, user_id, document_id)
     # Older versions stay older. Only removing the newest brings the one before it back.
     conn.execute(
         "update app.document set superseded_by = %s where superseded_by = %s and user_id = %s",
@@ -183,5 +196,4 @@ def delete(conn: Conn, storage: Storage, user_id: UUID, document_id: UUID) -> No
         "delete from app.document where id = %s and user_id = %s", [document_id, user_id]
     )
     log(conn, user_id, "document.deleted", {"document_id": str(document_id), "slot": row["slot"]})
-    # Last, so a failure here rolls the record back and the user can retry.
-    storage.remove([p for p in (row["storage_path"], row["view_path"]) if p])
+    bin_.purge_expired(conn, storage, user_id)

@@ -381,7 +381,10 @@ def read_profile(
     )
     _scope(profile, preferences.country)
     profile.uploads = upload_slots(profile, preferences.country)
-    profile.sections = section_status(profile, preferences)
+    split = bool(conn.execute(
+        "select 1 from app.syllabus_section where user_id = %s limit 1", [user_id]
+    ).fetchone())
+    profile.sections = section_status(profile, preferences, split)
     return profile
 
 
@@ -439,7 +442,7 @@ def _status(complete: bool, started: bool) -> str:
     return "complete" if complete else "partial" if started else "empty"
 
 
-def section_status(profile: Profile, preferences: Preferences) -> list[SectionStatus]:
+def section_status(profile: Profile, preferences: Preferences, split: bool = False) -> list[SectionStatus]:
     have = _current(profile.documents)
     levels = {e.level: e for e in profile.educations}
     personal = profile.personal
@@ -465,7 +468,7 @@ def section_status(profile: Profile, preferences: Preferences) -> list[SectionSt
         ("school10", "10th standard", school("school10")),
         ("school12", "12th standard", school("school12")),
         ("bachelor", "Bachelor's", _status(semesters_done, bool(bachelor or profile.semesters))),
-        ("syllabus", "Syllabus", _status("syllabus" in have, False)),
+        ("syllabus", "Syllabus", _status(split, "syllabus" in have)),
         ("tests", "Tests", _status(bool(profile.tests), False)),
         ("aps", "APS", _status(
             profile.aps.status == "received" or "aps" in have, profile.aps.status == "applied"

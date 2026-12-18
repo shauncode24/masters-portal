@@ -225,7 +225,7 @@ class ProgrammeCost(BaseModel):
     tuition_total: Num | None
     application_fee: Num | None
     linked: Num
-    living: Num
+    living: Num | None
     contribution: Num | None = None
     # Funding marked awarded, over the whole programme. Shown as a note, never netted from totals.
     funding: Num | None = None

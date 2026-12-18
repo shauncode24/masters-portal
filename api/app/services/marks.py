@@ -205,9 +205,14 @@ def cgpa(
                 seen[key] = sem.number
 
     incomplete = []
+    running = []
     points = credits = Decimal(0)
     for sem in semesters:
         sem_points, sem_credits, no_credits, no_points = _weigh(sem.courses, scale)
+        # Not one grade yet: the semester is still running, and does not hold the others back.
+        if sem.courses and all(c.grade is None and c.grade_points is None for c in sem.courses):
+            running.append(str(sem.number))
+            continue
         if not sem.courses or no_credits or no_points:
             incomplete.append(str(sem.number))
         points += sem_points
@@ -219,8 +224,15 @@ def cgpa(
         )
         return result
     if not credits:
+        if running:
+            result.flag("semester_incomplete", f"Finish semester {', '.join(sorted(running))} to get a CGPA.")
         return result
 
+    if running:
+        result.flag(
+            "semester_running",
+            f"Semester {', '.join(sorted(running))} is not graded yet, so the CGPA leaves it out.",
+        )
     result.value = _round(points / credits)
     result.credits = credits
     # A printed overall figure covers all semesters, so a gap would make the comparison unfair.

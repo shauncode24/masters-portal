@@ -127,7 +127,7 @@ def sync(conn: Conn, user_id: UUID, facts: Facts, today: date | None = None) -> 
             log(conn, user_id, "auto.visa_done", {"message": f"Ticked “{item['title']}”: {reason}"})
         elif not reason and item["status"] == "done" and item["status_source"] == "auto":
             update_row(conn, "visa_item", item["id"], user_id, {"status": "todo", "status_source": "manual"})
-            log(conn, user_id, "auto.visa_reset", {"message": f"“{item['title']}” is open again: {item['title']} no longer holds."})
+            log(conn, user_id, "auto.visa_reset", {"message": f"“{item['title']}” is open again: what ticked it no longer holds."})
 
 
 def list_items(conn: Conn, user_id: UUID, facts: Facts) -> VisaList:
@@ -175,8 +175,12 @@ def update_item(conn: Conn, user_id: UUID, item_id: UUID, data: VisaItemIn, acti
 
 
 def delete_item(conn: Conn, user_id: UUID, item_id: UUID, active: str) -> None:
-    row = conn.execute("select country from app.visa_item where id = %s and user_id = %s", [item_id, user_id]).fetchone()
+    row = conn.execute(
+        "select country, template_key from app.visa_item where id = %s and user_id = %s", [item_id, user_id]
+    ).fetchone()
     if not row:
         raise _missing
     countries.require(row["country"], active, "remove this item")
+    if row["template_key"]:
+        raise api_error(409, "standard_step", "A standard step cannot be removed. Mark it “Not needed” instead.")
     conn.execute("delete from app.visa_item where id = %s and user_id = %s", [item_id, user_id])

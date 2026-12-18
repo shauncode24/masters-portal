@@ -124,8 +124,11 @@ def test_requirements_are_labelled_from_the_profile(client, alice):
 def test_status_changes_are_recorded_and_offers_move_the_stage(client, alice):
     programme = add_programme(client, alice)
     app = programme["application_id"]
+    # With documents still open, the server lists them and waits for a second yes.
+    refused = client.patch(f"/api/applications/{app}", headers=alice.headers, json={"status": "submitted"})
+    assert refused.status_code == 409 and refused.json()["detail"]["code"] == "not_ready"
     changed = ok(client.patch(f"/api/applications/{app}", headers=alice.headers,
-                              json={"status": "submitted", "status_note": "Sent"}))
+                              json={"status": "submitted", "status_note": "Sent", "confirm_submit": True}))
     assert changed["status"] == "submitted" and changed["submitted_on"] is not None
     assert [h["to_status"] for h in changed["history"]] == ["submitted", "interested"]
     offered = ok(client.post(f"/api/applications/{app}/offers", headers=alice.headers,
@@ -245,8 +248,10 @@ def test_reminders_respect_the_tasks_time_zone(admin_db, database, alice):
         names = lambda moment: sorted(r.title for r in tasks.due_reminders(conn, alice.id, moment))
         assert names(at(11, 0)) == []
         assert names(at(11, 45)) == ["Kolkata"]
-        assert names(at(13, 0)) == []
-        assert names(at(23, 30)) == ["Chicago"]
+        # Once due it stays for a week, so it is not missed.
+        assert names(at(13, 0)) == ["Kolkata"]
+        assert names(at(23, 30)) == ["Chicago", "Kolkata"]
+        assert names(at(0, 0, day=25)) == []
 
 
 def test_summary_counts_the_pipeline_and_flags_what_needs_attention(client, alice):

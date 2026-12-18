@@ -1,3 +1,4 @@
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -11,6 +12,8 @@ from .config import Settings
 from .db import Database
 from .pipeline.templates import load_templates
 from .routers import (
+    admin,
+    bin,
     credits,
     documents, finance, health, jobs, planner, profile, sections, syllabus, universities, visa,
 )
@@ -18,6 +21,8 @@ from .routers import settings as settings_router
 from .services.crypto import FieldCipher
 from .services.rates import Frankfurter
 from .services.storage import Storage
+from .worker.handlers import Services
+from .worker.runner import Worker
 
 
 def _operation_id(route: APIRoute) -> str:
@@ -30,7 +35,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.database.open()
+        stop, thread = threading.Event(), None
+        if settings.run_worker:
+            services = Services(
+                settings, app.state.storage, app.state.templates, app.state.cipher, app.state.fx
+            )
+            worker = Worker(app.state.database, services)
+            thread = threading.Thread(target=worker.run_forever, args=(stop,), daemon=True)
+            thread.start()
         yield
+        stop.set()
+        if thread:
+            thread.join(timeout=10)
         app.state.database.close()
         app.state.storage.close()
 
@@ -73,7 +89,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Authorization", "Content-Type"],
         expose_headers=["Content-Disposition"],
     )
-    routers = (health, profile, sections, documents, jobs, universities, planner, finance, syllabus, visa, credits, settings_router)
+    routers = (health, profile, sections, documents, jobs, universities, planner, finance, syllabus, visa, credits, settings_router, bin, admin)
     for module in routers:
         app.include_router(module.router, prefix="/api")
     return app

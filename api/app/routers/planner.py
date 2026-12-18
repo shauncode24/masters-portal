@@ -1,14 +1,14 @@
 """Tasks, the calendar, reminders and the dashboard summary."""
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 
 from ..deps import User, UserDb
 from ..errors import api_error
 from ..schemas_planner import ActivityOut, CalendarItem, Category, Reminder, Summary, TaskIn, TaskOut
-from ..services import account, feed, planner, tasks
+from ..services import account, downloads, feed, planner, tasks
 from .universities import facts_for
 
 router = APIRouter(tags=["planner"])
@@ -62,6 +62,20 @@ def calendar(
     return planner.calendar_items(
         db, user.id, start, end, country=account.active_country(db, user.id), university_id=university_id,
         application_id=application_id, category=category,
+    )
+
+
+@router.get("/calendar.ics", response_class=Response, responses={200: {"content": {"text/calendar": {}}}})
+def calendar_file(user: User, db: UserDb) -> Response:
+    """The last month and the next two years, for another calendar app."""
+    today = date.today()
+    items = planner.calendar_items(
+        db, user.id, today - timedelta(days=30), today + timedelta(days=730),
+        country=account.active_country(db, user.id),
+    )
+    return Response(
+        downloads.calendar([i for i in items if not i.done]), media_type="text/calendar",
+        headers={"Content-Disposition": 'attachment; filename="departure.ics"'},
     )
 
 

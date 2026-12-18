@@ -8,7 +8,7 @@ from datetime import date
 from uuid import UUID
 
 from .. import countries
-from ..schemas_planner import AdmissionCheck, FitLine, ProfileFit, Warn
+from ..schemas_planner import AdmissionCheck, FitLine, NextAction, ProfileFit, Warn
 from . import eligibility
 from .eligibility import Facts
 from .finance import add_months
@@ -38,7 +38,7 @@ def evaluate(
             key=f"req:{q['id']}", label=q["label"], message=message,
             to=REQUIREMENT_PATH.get(q["kind"]), tab="admission",
         ), verdict))
-    checks = eligibility.admission_checks(r, facts, items)
+    checks = eligibility.admission_checks(r, facts, items, requirements)
     for c in checks:
         slot = next((i.get("profile_slot") for i in items if f"doc:{i['kind']}" == c.key), None)
         lines.append((FitLine(
@@ -47,6 +47,41 @@ def evaluate(
             tab="apply" if c.key.startswith("doc:") else "admission",
         ), c.verdict))
     return lines, checks
+
+
+def next_actions(
+    r: dict, requirements: list[dict], items: list[dict], recommenders: list[dict], facts: Facts, today: date
+) -> list[NextAction]:
+    """What is left to do for this application, in the order it is best done."""
+    if r["status"] in ("submitted", "under_review", "decision", "enrolled", "archived"):
+        return []
+    out: list[NextAction] = []
+    if not r.get("deadline"):
+        out.append(NextAction(label="Add the application deadline", tab="overview"))
+    if not requirements:
+        out.append(NextAction(label="Enter the admission requirements from the official page", tab="admission"))
+    lines, _ = evaluate(r, requirements, items, facts, today)
+    for line, verdict in lines:
+        if verdict in ("not_met", "verify") and line.tab == "admission":
+            out.append(NextAction(label=f"{line.label}: {line.message}", tab="admission"))
+    if not items:
+        out.append(NextAction(label="Add the documents to the checklist", tab="apply"))
+    for item in items:
+        if item["required"] and item["status"] == "not_started":
+            out.append(NextAction(label=f"Start: {item['label']}", tab="apply"))
+    for item in items:
+        if item["required"] and item["status"] == "drafted":
+            out.append(NextAction(label=f"Finish: {item['label']}", tab="apply"))
+    for person in recommenders:
+        if person["status"] == "to_ask":
+            out.append(NextAction(label=f"Ask {person['name']} for a letter", tab="apply"))
+        elif person["status"] == "requested":
+            out.append(NextAction(label=f"Wait for the letter from {person['name']}", tab="apply"))
+    if r.get("fee_status") == "unpaid" and r.get("fee_amount"):
+        out.append(NextAction(label="Pay the application fee", tab="apply"))
+    if not out:
+        out.append(NextAction(label="Everything is in. Submit the application and set the stage to Applied", tab="apply"))
+    return out
 
 
 def profile_fit(lines: list[tuple[FitLine, str]]) -> ProfileFit:
@@ -109,11 +144,13 @@ def warnings(r: dict, facts: Facts) -> tuple[list[Warn], bool | None]:
 def gaps(rows: list[tuple[UUID, str, ProfileFit]]) -> list[tuple[str, str, str | None, list[str]]]:
     """Missing things that hold back more than one programme, most common first."""
     found: dict[str, tuple[str, str | None, list[str]]] = {}
-    for _, name, fit in rows:
+    for programme_id, name, fit in rows:
         for line in fit.need:
             # One line per kind of thing, not per requirement id.
             key = line.key.split(":", 1)[1] if line.key.startswith("adm:") else line.label.lower()
-            label, to, names = found.setdefault(key, (line.label, line.to, []))
+            # Where there is no profile page for it, the first programme that needs it is the place to go.
+            where = line.to or f"/universities/{programme_id}?tab={line.tab or 'apply'}"
+            label, to, names = found.setdefault(key, (line.label, where, []))
             if name not in names:
                 names.append(name)
     ordered = sorted(found.items(), key=lambda kv: -len(kv[1][2]))
