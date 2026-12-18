@@ -89,7 +89,8 @@ const KEY = 'finance-currency'
 
 /** The currency amounts are shown in. Kept on this device. */
 export function useCurrency(): [Currency, (currency: Currency) => void] {
-  const fallback = useAccount().preferences.budget_currency
+  const { preferences } = useAccount()
+  const fallback = preferences.display_currency ?? preferences.budget_currency
   const [currency, set] = useState<Currency>(() => {
     const stored = localStorage.getItem(KEY)
     return CURRENCIES.includes(stored as Currency) ? (stored as Currency) : fallback

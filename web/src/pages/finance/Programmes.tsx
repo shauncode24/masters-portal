@@ -36,11 +36,11 @@ export function Programmes() {
       <div className="flex flex-wrap items-end gap-3">
         <label className="space-y-1 text-sm text-text-muted">
           Living cost per month ({currency})
-          <input type="number" min="0" inputMode="decimal" placeholder="For example 900" value={living}
+          <input type="number" min="0" inputMode="decimal" placeholder="Per month" value={living}
             onChange={(e) => setLiving(e.target.value)} className={`${controlClass} block min-h-9 w-48 text-[13px]`} />
         </label>
         <p className="max-w-md pb-2 text-[13px] text-text-muted">
-          Left empty, each programme uses the living cost saved in your preferences. Type a figure to try a what-if; it is not saved. These are estimates; what you have logged is on the Overview.
+          Left empty, each programme uses its own living cost, set with Edit on the programme. Type a figure to try a what-if; it is not saved. These are estimates; what you have logged is on the Overview.
         </p>
       </div>
       <ul className="border-t border-border">
@@ -56,7 +56,11 @@ export function Programmes() {
                 </Link>
                 <span className="flex items-center gap-2">
                   {p.cheapest && <Pill tone="success">Lowest</Pill>}
-                  <span className="font-serif text-lg tabular-nums">{formatMoney(p.total, currency)}</span>
+                  {total === 0 && p.missing.length > 0 ? (
+                    <span className="text-[13px] text-warning">Not added</span>
+                  ) : (
+                    <span className="font-serif text-lg tabular-nums">{formatMoney(p.total, currency)}</span>
+                  )}
                 </span>
               </div>
               <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-border">

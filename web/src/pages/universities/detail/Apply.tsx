@@ -6,6 +6,7 @@ import { Meter } from '../../../components/planner'
 import { Button, Field, Notice, UrlField } from '../../../components/ui'
 import { api, call } from '../../../lib/api'
 import { asInput, useProfile } from '../../../lib/profile'
+import { useWide } from '../../../lib/useWide'
 import {
   DOC_KINDS, DOC_STATUS, formatDay, LOR_STATUS, useProgrammeChange, useReferees,
   type DocumentItem, type Recommender,
@@ -81,21 +82,21 @@ function Checklist({ p }: { p: Detail }) {
     call(api.POST('/api/applications/{application_id}/documents', { params: { path: { application_id: p.application_id } }, body: asInput(body) })),
   )
   const profile = useProfile()
+  const wide = useWide()
   const used = new Set(p.documents.map((d) => d.kind))
   const { draft, field, reset } = useFieldState({ kind: DOC_KINDS.find((k) => !used.has(k.value))?.value ?? 'other', label: '' })
 
   return (
     <Block
       title="Documents"
-      intro="Files you upload in your profile tick the matching item. To undo a tick, change its status."
+      intro="Files you upload in your profile tick the matching item. Attach the SOP and letters written for this programme here. To undo a tick, change its status."
       aside={<Meter label="Ready" done={p.documents_done} total={p.documents_total} />}
     >
       {p.documents.length ? (
         <ul className="divide-y divide-border border-y border-border">
-          {p.documents.map((d) => (
-            <li key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-              <div className="min-w-0 basis-full space-y-1 sm:basis-0 sm:grow">
-                <p className={`text-[13px] font-medium ${d.status === 'submitted' ? 'text-text-muted' : ''}`}>{d.label}</p>
+          {p.documents.map((d) => {
+            const file = (
+              <>
                 {d.have === null ? (
                   <select
                     aria-label={`File for ${d.label}`}
@@ -115,9 +116,11 @@ function Checklist({ p }: { p: Detail }) {
                 {d.have === false && d.profile_slot && (
                   <Link to="/profile/uploads" className="text-xs text-accent">Upload it once, every programme sees it</Link>
                 )}
-              </div>
-              <div className="flex w-full items-center gap-3 sm:w-auto">
-                <label className="flex w-24 shrink-0 items-center gap-2 text-xs text-text-muted">
+              </>
+            )
+            const options = (
+              <>
+                <label className="flex min-h-9 w-24 shrink-0 items-center gap-2 text-xs text-text-muted">
                   <input
                     type="checkbox"
                     checked={d.required}
@@ -126,18 +129,45 @@ function Checklist({ p }: { p: Detail }) {
                   />
                   Required
                 </label>
-                <div className="min-w-0 grow sm:w-36 sm:grow-0 [&_select]:w-full">
-                  <InlineSelect
-                    label={`Status of ${d.label}`}
-                    value={d.status}
-                    options={DOC_STATUS}
-                    onChange={(status) => change.mutate({ id: d.id, body: { status } })}
-                  />
-                </div>
                 <Remove label={`Remove ${d.label}`} onConfirm={() => remove.mutate(d.id)} />
+              </>
+            )
+            const status = (
+              <div className="w-32 shrink-0 sm:w-36 [&_select]:w-full">
+                <InlineSelect
+                  label={`Status of ${d.label}`}
+                  value={d.status}
+                  options={DOC_STATUS}
+                  onChange={(value) => change.mutate({ id: d.id, body: { status: value } })}
+                />
               </div>
-            </li>
-          ))}
+            )
+            const name = <p className={`text-[13px] font-medium ${d.status === 'submitted' ? 'text-text-muted' : ''}`}>{d.label}</p>
+            return wide ? (
+              <li key={d.id} className="flex items-center gap-4 py-3">
+                <div className="min-w-0 grow space-y-1">{name}{file}</div>
+                {options}
+                {status}
+              </li>
+            ) : (
+              // One line each on a phone; the file and the rest open on request.
+              <li key={d.id} className="py-2">
+                <div className="flex items-center gap-3">
+                  <div className="min-w-0 grow">{name}</div>
+                  {status}
+                </div>
+                <details>
+                  <summary className="flex min-h-9 cursor-pointer items-center text-xs text-accent">
+                    {d.document_title ? `File: ${d.document_title}` : d.have ? 'In your profile' : 'File and options'}
+                  </summary>
+                  <div className="space-y-2">
+                    {file}
+                    <div className="flex items-center justify-between">{options}</div>
+                  </div>
+                </details>
+              </li>
+            )
+          })}
         </ul>
       ) : (
         empty('Nothing listed yet. Add the usual documents for this country in one step, then change what does not apply.')

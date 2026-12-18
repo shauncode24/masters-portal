@@ -1,8 +1,9 @@
 // Add or edit one expense, with the conversion shown as you type and receipts for saved ones.
 import { X } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { FixedField, Select, TextArea } from '../../components/form'
 import { COMPACT, Panel } from '../../components/layout'
+import { Modal } from '../../components/Modal'
 import { Documents, download } from '../../components/profile/Documents'
 import { ViewerContext } from '../../components/profile/viewerContext'
 import { Button, Field, Notice } from '../../components/ui'
@@ -79,16 +80,12 @@ export function ExpenseSheet({
     notes: expense?.notes ?? '',
   })
   const set = (patch: Partial<typeof draft>) => setDraft((d) => ({ ...d, ...patch }))
+  const [start] = useState(draft)
+  const dirty = JSON.stringify(draft) !== JSON.stringify(start)
   const field = (key: keyof typeof draft) => ({
     value: draft[key] as string,
     onChange: (event: { target: { value: string } }) => set({ [key]: event.target.value }),
   })
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
 
   const query = { params: { query: { currency } } }
   const save = useFinanceAction((body: ExpenseIn) =>
@@ -126,20 +123,15 @@ export function ExpenseSheet({
   const slot = expense ? `receipt:${expense.id}` : null
   const title = expense ? 'Edit expense' : 'Add expense'
   return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center bg-overlay sm:items-center sm:p-4">
-      <form
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onSubmit={submit}
-        className={`flex max-h-dvh w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-border bg-background text-[13px] sm:max-h-[90dvh] sm:rounded-2xl ${COMPACT}`}
-      >
+    <Modal label={title} dirty={dirty} onClose={onClose} className={`text-[13px] ${COMPACT}`}>
+      {(close) => (
+      <form onSubmit={submit} data-dirty={dirty} className="flex max-h-dvh flex-col sm:max-h-[90dvh]">
         <header className="flex items-start justify-between gap-3 border-b border-border bg-surface px-5 py-3">
           <div>
             <h2 className="font-serif text-lg font-medium">{title}</h2>
             <p className="text-xs text-text-muted">Only the title and date are needed. An amount left empty is flagged, not counted.</p>
           </div>
-          <button type="button" aria-label="Close" onClick={onClose} className="-mr-2 flex size-9 items-center justify-center rounded-lg text-text-muted hover:text-text">
+          <button type="button" aria-label="Close" onClick={close} className="-mr-2 flex size-9 items-center justify-center rounded-lg text-text-muted hover:text-text">
             <X aria-hidden className="size-5" />
           </button>
         </header>
@@ -250,11 +242,12 @@ export function ExpenseSheet({
                 Mark paid
               </Button>
             )}
-            <Button variant="secondary" className="min-h-9 px-3 text-[13px]" onClick={onClose}>Cancel</Button>
+            <Button variant="secondary" className="min-h-9 px-3 text-[13px]" onClick={close}>Cancel</Button>
             <Button type="submit" className="min-h-9 px-4 text-[13px]" busy={save.isPending}>Save</Button>
           </div>
         </footer>
       </form>
-    </div>
+      )}
+    </Modal>
   )
 }

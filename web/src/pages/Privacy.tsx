@@ -33,9 +33,10 @@ export function Privacy() {
       </Section>
       <Section title="Who can see it">
         <p>
-          Other users cannot see your data. The app gives its administrator no screen for browsing
-          it. However, whoever administers the database and hosting can technically reach stored
-          data.
+          Other users cannot see your data. The administrator has a screen listing accounts (email,
+          dates of joining and last sign-in, storage used) and failed background jobs, and can delete
+          an account; it does not show what is in your records. However, whoever administers the
+          database and hosting can technically reach stored data.
         </p>
       </Section>
       <Section title="Where it is kept">
@@ -46,8 +47,10 @@ export function Privacy() {
       </Section>
       <Section title="Your control" id="retention">
         <p>
-          In Settings you can export your data and delete your account. Deletion removes your data
-          from the live system; copies remain in backups until those are discarded.
+          In Settings you can export your data and delete your account. Programmes, files and expenses
+          you remove stay in a bin for 30 days. Deleting your account removes your data from the live
+          system at once; copies remain in backups until those are discarded. If you switch on email
+          reminders, the task title and date are sent to your address through an email provider.
         </p>
       </Section>
       <p>

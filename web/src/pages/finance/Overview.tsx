@@ -216,8 +216,10 @@ export function Overview({
             </select>
           }
         >
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Tile label="Estimated total" value={formatMoney(s.total, currency, true)}>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <Tile label="Paid" value={formatMoney(s.paid, currency, true)} />
+            <Tile label="Committed" value={formatMoney(s.committed, currency, true)} note="Paid, due or planned" />
+            <Tile label="Estimated" value={formatMoney(s.total, currency, true)} note="Everything listed">
               {used !== null && (
                 <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-border">
                   <div className={`h-full rounded-full ${Number(s.total) > (budget ?? 0) ? 'bg-danger' : 'bg-success'}`} style={{ width: `${used}%` }} />
@@ -227,14 +229,13 @@ export function Overview({
             <Tile
               label="Budget"
               value={budget === null ? 'Not set' : formatMoney(s.budget, currency, true)}
-              note={budget === null ? <Link to="/finance/budgets" className="text-accent">Set a budget</Link> : s.budget_from_preferences ? 'From your preferences' : 'Overall budget'}
+              note={budget === null ? <Link to="/finance/budgets" className="text-accent">Set a budget</Link> : 'One budget, for either country'}
             />
-            <Tile label="Paid, due or planned" value={formatMoney(s.committed, currency, true)} note="The rest is estimated" />
             <Tile
               label={left !== null && left < 0 ? 'Over budget' : 'Left in budget'}
               value={left === null ? '—' : formatMoney(String(Math.abs(left)), currency, true)}
               tone={left === null ? undefined : left < 0 ? 'danger' : 'success'}
-              note={left === null ? 'Needs a budget' : `${Math.round(used ?? 0)}% used`}
+              note={left === null ? 'Needs a budget' : `After the estimate: ${Math.round(used ?? 0)}% used`}
             />
           </div>
         </Panel>

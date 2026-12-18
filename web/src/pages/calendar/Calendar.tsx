@@ -1,10 +1,11 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { CountryToggle } from '../../components/CountryToggle'
 import { controlClass, ErrorState, Loading } from '../../components/ui'
 import { headButton, PageHead } from '../../components/layout'
 import { deviceZone, TaskSheet } from '../../components/TaskSheet'
+import { api } from '../../lib/api'
+import { saveFile } from '../../lib/files'
 import {
   CATEGORIES, isoDay, parseDay, useCalendar, useProgrammes, useTasks, type CalendarItem, type Category,
   type Task,
@@ -231,7 +232,6 @@ export function Calendar() {
         title="Calendar"
         note={`${openTasks} open ${openTasks === 1 ? 'task' : 'tasks'} · times in ${deviceZone()}`}
       >
-        {!wide && <CountryToggle />}
         <div role="radiogroup" aria-label="View" className="flex gap-0.5 rounded-lg border border-border bg-surface-muted p-0.5">
           {VIEWS.map((v) => (
             <button
@@ -246,6 +246,18 @@ export function Calendar() {
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          className={headButton('outline')}
+          title="A .ics file that Google, Apple and Outlook calendars can import"
+          onClick={() =>
+            void saveFile(api.GET('/api/calendar.ics', { parseAs: 'blob' }), 'departure.ics').catch((error: Error) =>
+              window.alert(error.message),
+            )
+          }
+        >
+          Export .ics
+        </button>
         <button type="button" onClick={() => setSheet({})} className={headButton('dark')}>
           <Plus aria-hidden className="size-4" /> Add task
         </button>

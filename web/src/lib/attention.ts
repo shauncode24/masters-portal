@@ -75,7 +75,9 @@ export function attention(profile: Profile, resumeStep?: string | null): Attenti
     })
   }
 
-  for (const test of profile.tests.filter((t) => t.expired)) {
+  // An expired score only matters while no newer score of the same test is in use.
+  const current = new Set(profile.tests.filter((t) => !t.expired && t.use_score).map((t) => t.name))
+  for (const test of profile.tests.filter((t) => t.expired && !current.has(t.name))) {
     items.push({
       key: `expired-${test.id}`,
       kind: 'clock',

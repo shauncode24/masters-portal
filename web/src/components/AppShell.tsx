@@ -4,7 +4,7 @@ import {
   GraduationCap,
   House,
   IdCard,
-  MessageSquare,
+  ShieldCheck,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
@@ -13,7 +13,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { Suspense, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { reviewCount } from '../lib/attention'
 import { APP_NAME } from '../lib/config'
@@ -26,6 +26,7 @@ import { useSidebar } from '../lib/useSidebar'
 import { useWide } from '../lib/useWide'
 import { CountryToggle } from './CountryToggle'
 import { InstallHint } from './InstallHint'
+import { Loading } from './ui'
 import { Reminders } from './Reminders'
 import { SidebarHandle } from './SidebarHandle'
 import { ThemeToggle } from './ThemeToggle'
@@ -60,12 +61,23 @@ const REVIEW: Destination = { to: '/profile/uploads', label: 'Review queue', ico
 
 /** In the avatar menu on phones; the sidebar lists them under the review queue. */
 const MORE: Destination[] = [
-  { to: '/visa', label: 'Visa', icon: IdCard },
-  { to: '/copilot', label: 'AI Copilot', icon: MessageSquare },
+  { to: '/visa', label: 'Visa and relocation', icon: IdCard },
   { to: '/settings', label: 'Settings', icon: SlidersHorizontal },
 ]
 
-const ALL = [...MAIN, ...MORE]
+/** Shown to the administrator only. The server checks the role again. */
+const ADMIN: Destination = { to: '/admin', label: 'Admin', icon: ShieldCheck }
+
+const ALL = [...MAIN, ...MORE, ADMIN]
+
+// The search shortcut as the keyboard in use spells it.
+const SHORTCUT = /mac|iphone|ipad/i.test(navigator.platform) ? '⌘K' : 'Ctrl K'
+
+/** The sidebar's second group, also the phone menu. */
+function useSecondary() {
+  const me = useAccount()
+  return me.role === 'admin' ? [...MORE, ADMIN] : MORE
+}
 
 function SideLink({
   to, label, icon: Icon, exclude, badge, collapsed,
@@ -143,6 +155,8 @@ function AccountMenu({ card = false, collapsed = false }: { card?: boolean; coll
   const me = useAccount()
   const name = me.display_name || me.email.split('@')[0]
   const initials = name.trim().slice(0, 2).toUpperCase()
+  const secondary = useSecondary()
+  const waiting = reviewCount(useProfile().data)
 
   useEffect(() => setOpen(false), [pathname])
   useEffect(() => {
@@ -162,13 +176,13 @@ function AccountMenu({ card = false, collapsed = false }: { card?: boolean; coll
     <div ref={container} className="relative">
       <button
         type="button"
-        aria-label="Menu"
+        aria-label={`Menu for ${name}${!card && waiting ? `, ${waiting} to review` : ''}`}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         className={
           card
             ? `flex w-full items-center gap-2.5 rounded-md text-left hover:bg-surface-muted ${collapsed ? 'justify-center py-2' : 'p-2'}`
-            : 'flex size-11 items-center justify-center rounded-full bg-accent font-semibold text-on-accent'
+            : 'relative flex size-11 items-center justify-center rounded-full bg-accent font-semibold text-on-accent'
         }
       >
         {card ? (
@@ -185,7 +199,12 @@ function AccountMenu({ card = false, collapsed = false }: { card?: boolean; coll
             </span>
           </>
         ) : (
-          initials.charAt(0)
+          <>
+            {initials.charAt(0)}
+            {!!waiting && (
+              <span aria-hidden className="absolute top-0 right-0 size-3 rounded-full border-2 border-surface bg-warning" />
+            )}
+          </>
         )}
       </button>
       {open && (
@@ -194,9 +213,13 @@ function AccountMenu({ card = false, collapsed = false }: { card?: boolean; coll
             card ? 'bottom-full left-0 mb-2' : 'top-full right-0 mt-2'
           }`}
         >
-          <p className="truncate px-3 py-2 text-xs text-text-muted">{me.email}</p>
+          <div className="flex items-center justify-between gap-2 pl-3">
+            <p className="min-w-0 truncate py-2 text-xs text-text-muted">{me.email}</p>
+            {!card && <ThemeToggle />}
+          </div>
           <nav aria-label="More" className="lg:hidden">
-            {MORE.map((destination) => (
+            <SideLink {...REVIEW} badge={waiting} />
+            {secondary.map((destination) => (
               <SideLink key={destination.to} {...destination} />
             ))}
           </nav>
@@ -214,6 +237,7 @@ function AccountMenu({ card = false, collapsed = false }: { card?: boolean; coll
 }
 
 function SearchBox() {
+  const wide = useWide()
   const navigate = useNavigate()
   const input = useRef<HTMLInputElement>(null)
 
@@ -244,14 +268,14 @@ function SearchBox() {
         name="q"
         type="search"
         aria-label="Search your records"
-        placeholder="Search your records"
-        className="min-h-11 w-full rounded-lg border border-border bg-surface-muted pr-10 pl-9 text-base placeholder:text-text-muted lg:min-h-9 lg:text-[13px]"
+        placeholder={wide ? 'Search your records' : 'Search'}
+        className="min-h-11 w-full rounded-lg border border-border bg-surface-muted pr-10 pl-9 text-base placeholder:text-text-muted lg:min-h-9 lg:pr-16 lg:text-[13px]"
       />
       <kbd
         aria-hidden
         className="pointer-events-none absolute top-2.5 right-2.5 hidden rounded border border-border bg-surface px-1.5 text-[11px] text-text-muted lg:block"
       >
-        K
+        {SHORTCUT}
       </kbd>
     </form>
   )
@@ -265,10 +289,11 @@ export function AppShell() {
   const { collapsed } = sidebar
   // Keeps the stored exchange rates current for every page that converts money.
   useAutoRates()
+  const secondary = useSecondary()
   const first = `/${pathname.split('/')[1]}`
   const title =
     ALL.find((destination) => destination.to === first)?.label ??
-    (first === '/search' ? 'Search' : 'Not found')
+    ({ '/search': 'Search', '/copilot': 'AI Copilot' }[first] || 'Not found')
 
   useEffect(() => {
     document.title = `${title} · ${APP_NAME}`
@@ -288,7 +313,7 @@ export function AppShell() {
           ))}
           <hr className="my-2 border-sidebar-border" />
           <SideLink {...REVIEW} badge={reviewCount(profile.data)} collapsed={collapsed} />
-          {MORE.map((destination) => (
+          {secondary.map((destination) => (
             <SideLink key={destination.to} {...destination} collapsed={collapsed} />
           ))}
         </nav>
@@ -299,11 +324,11 @@ export function AppShell() {
       </aside>
 
       <header className="sticky top-0 z-10 border-b border-border bg-surface pt-[env(safe-area-inset-top)]">
-        <div className="flex min-h-16 items-center gap-3 px-4 lg:min-h-12 lg:px-8">
+        <div className="flex min-h-16 items-center gap-2 px-4 lg:min-h-12 lg:gap-3 lg:px-8">
           <SearchBox />
-          <div className="ml-auto flex shrink-0 items-center gap-3">
-            {wide && <CountryToggle segmented />}
-            <ThemeToggle />
+          <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
+            <CountryToggle />
+            {wide && <ThemeToggle />}
             <div className="lg:hidden">
               <AccountMenu />
             </div>
@@ -324,7 +349,9 @@ export function AppShell() {
       >
         <InstallHint />
         <Reminders />
-        <Outlet />
+        <Suspense fallback={<Loading />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <nav

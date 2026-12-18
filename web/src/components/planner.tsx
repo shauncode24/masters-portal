@@ -27,7 +27,10 @@ export function StatusPill({ status, outcome }: { status: Status; outcome?: Prog
 /** The university's logo, or its initials when there is no logo or it does not load. */
 export function UniLogo({ name, url, size = 'md' }: { name: string; url?: string | null; size?: 'md' | 'lg' }) {
   const [failed, setFailed] = useState(false)
-  const initials = name.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?'
+  // "University of" and the like would give most universities the same letters.
+  const words = name.split(/\s+/).filter((w) => /^\p{L}/u.test(w))
+  const telling = words.filter((w) => !/^(university|universität|of|the|and|at|for|für)$/i.test(w))
+  const initials = (telling.length ? telling : words).slice(0, 3).map((w) => w[0].toUpperCase()).join('') || '?'
   const box = size === 'lg' ? 'size-14 text-lg' : 'size-11 text-sm'
   return url && !failed ? (
     <img

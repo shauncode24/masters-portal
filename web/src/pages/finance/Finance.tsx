@@ -1,11 +1,9 @@
 import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { NavLink, Route, Routes } from 'react-router'
-import { CountryToggle } from '../../components/CountryToggle'
 import { COMPACT, headButton, PageHead } from '../../components/layout'
 import { CURRENCIES, useCurrency, useExpenses, useRates, type Horizon } from '../../lib/finance'
 import { useAccount } from '../../lib/me'
-import { useWide } from '../../lib/useWide'
 import { Budgets } from './Budgets'
 import { Finance as FinanceCtx, type FinanceContext } from './context'
 import { ExpenseSheet, type Defaults } from './ExpenseSheet'
@@ -19,7 +17,6 @@ export function FinancePage() {
   const [horizon, setHorizon] = useState<Horizon>('sem1')
   const [target, setTarget] = useState<string | Defaults | null>(null)
   const country = useAccount().preferences.country
-  const wide = useWide()
   const rates = useRates()
   const expenses = useExpenses(currency)
   const context = useMemo<FinanceContext>(() => ({ currency, open: (t) => setTarget(t ?? {}) }), [currency])
@@ -37,7 +34,6 @@ export function FinancePage() {
           title="Finance"
           note="Conversions use the stored rate and its date. They move, so treat them as estimates."
         >
-          {!wide && <CountryToggle />}
           <div role="group" aria-label="Currency" className="inline-flex rounded-md border border-border-strong p-0.5">
             {CURRENCIES.map((c) => (
               <button

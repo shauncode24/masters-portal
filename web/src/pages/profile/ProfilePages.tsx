@@ -1,12 +1,13 @@
 // The profile tabs, the upload overview and the guided run through all sections.
 import { Info, RotateCcw, Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, Navigate, NavLink, useParams } from 'react-router'
-import { hasUnsavedChanges, saveAll } from '../../components/form'
+import { Link, Navigate, NavLink, useLocation, useParams } from 'react-router'
+import { saveAll } from '../../components/form'
 import { headButton, PageHead } from '../../components/layout'
 import { ErrorState, Loading } from '../../components/ui'
 import { resumeStep, useAccount } from '../../lib/me'
 import { useProfile, type Profile } from '../../lib/profile'
+import { useActiveInView } from '../../lib/useActiveInView'
 import { SectionLayout } from './SectionLayout'
 import { profileTabs, SECTIONS, tabKey } from './sections'
 import { Uploads } from './Uploads'
@@ -38,8 +39,6 @@ const SHORT: Record<string, string> = {
 
 const STATUS = { complete: 'Complete', partial: 'Started', empty: 'Not started' }
 
-const leaving = () =>
-  !hasUnsavedChanges() || window.confirm('You have changes that are not saved. Leave anyway?')
 
 /** The state of a section as a dot; the words are for screen readers and the key below. */
 function Dot({ status }: { status: keyof typeof STATUS }) {
@@ -95,9 +94,11 @@ function Key() {
 }
 
 function Tabs({ profile }: { profile: Profile }) {
+  const strip = useActiveInView<HTMLElement>(useLocation().pathname)
   return (
     <div className="flex items-center gap-2 border-b border-border pb-2">
       <nav
+        ref={strip}
         aria-label="Profile sections"
         className="relative flex min-w-0 flex-1 justify-between gap-0.5 overflow-x-auto"
       >
@@ -105,7 +106,6 @@ function Tabs({ profile }: { profile: Profile }) {
           <NavLink
             key={section.key}
             to={`/profile/${section.key}`}
-            onClick={(event) => !leaving() && event.preventDefault()}
             className={({ isActive }) =>
               `inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2 text-[13px] transition-colors duration-150 ${
                 isActive
@@ -138,7 +138,6 @@ function ProfileHeader({
   const step =
     tabKey(resumeStep(preferences.onboarding_step) ?? '') ||
     profileTabs(profile).find((s) => s.status !== 'complete')?.key
-  const guard = (event: { preventDefault: () => void }) => !leaving() && event.preventDefault()
 
   return (
     <div className="space-y-3">
@@ -154,25 +153,27 @@ function ProfileHeader({
         ) : (
           <>
             {step && (
-              <Link to={`/onboarding/${step}`} onClick={guard} className={headButton('ghost')}>
+              <Link to={`/onboarding/${step}`} className={headButton('ghost')}>
                 <RotateCcw aria-hidden className="size-4" />
                 Guided setup
               </Link>
             )}
             {preferences.country === 'de' && (
-              <Link to="/profile/credits" onClick={guard} className={headButton('outline')}>
+              <Link to="/profile/credits" className={headButton('outline')}>
                 ECTS and topics
               </Link>
             )}
-            <Link to="/profile/uploads" onClick={guard} className={headButton('outline')}>
+            <Link to="/profile/uploads" className={headButton('outline')}>
               <Upload aria-hidden className="size-4" />
               Upload document
             </Link>
           </>
         )}
-        <button type="button" onClick={saveAll} className={headButton('dark')}>
-          Save changes
-        </button>
+        <span className="hidden [body:has(form[data-dirty=true])_&]:contents">
+          <button type="button" onClick={saveAll} className={headButton('dark')}>
+            Save changes
+          </button>
+        </span>
       </PageHead>
       <Tabs profile={profile} />
     </div>

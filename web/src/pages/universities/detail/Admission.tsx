@@ -10,7 +10,7 @@ import { asInput, useProfile } from '../../../lib/profile'
 import { testOptionsFor } from '../../../lib/testScores'
 import { useAreaChoices } from '../../../lib/syllabus'
 import {
-  formatDay, GPA_SCALES, policyLabel, useProgrammes, useProgrammeChange, type RequirementIn,
+  formatDay, GPA_SCALES, isoDay, policyLabel, useProgrammes, useProgrammeChange, type RequirementIn,
 } from '../../../lib/planner'
 import { useCopyRequirements } from './Readiness'
 import { Block, empty, Facts, FormActions, Remove, useFieldState, type Detail } from './shared'
@@ -105,7 +105,7 @@ function Requirements({ p }: { p: Detail }) {
   return (
     <Block
       title="Requirements"
-      intro="Each one is compared with your profile. Documents are on the Apply tab; the minimum grade is in the admission rules above. Add language test minimums here, with the section minimum and how long a result stays valid."
+      intro="Each one is compared with your profile. Documents are on the Application tab; the minimum grade is in the admission rules above. Add language test minimums here, with the section minimum and how long a result stays valid."
       aside={
         <button type="button" onClick={() => flag.mutate(!p.recheck)} className="inline-flex min-h-9 items-center gap-1 text-accent">
           <Flag aria-hidden className="size-3.5" />
@@ -120,7 +120,11 @@ function Requirements({ p }: { p: Detail }) {
             <li key={r.id} className="space-y-1 py-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <span className="text-[13px] font-medium">{r.label}</span>
-                <VerdictLabel verdict={r.verdict} />
+                {r.kind === 'document' && r.verdict === 'met' ? (
+                  <Pill tone="success">You have the file</Pill>
+                ) : (
+                  <VerdictLabel verdict={r.verdict} />
+                )}
               </div>
               <p className="text-xs text-text-muted">{r.message}</p>
               {r.kind === 'test' && (r.section_min || r.validity_months) && (
@@ -143,6 +147,11 @@ function Requirements({ p }: { p: Detail }) {
                 {r.kind === 'document' && (
                   <button type="button" className="text-accent" onClick={() => edit.mutate({ id: r.id, body: { waived: !r.waived } })}>
                     {r.waived ? 'Needed after all' : 'Not needed here'}
+                  </button>
+                )}
+                {r.kind === 'other' && (
+                  <button type="button" className="text-accent" onClick={() => edit.mutate({ id: r.id, body: { confirmed_on: r.confirmed_on ? null : isoDay(new Date()) } })}>
+                    {r.confirmed_on ? 'Not checked after all' : 'I have checked this'}
                   </button>
                 )}
                 {r.kind === 'cgpa' && (

@@ -1,6 +1,6 @@
 import { Clock, FileUp, TriangleAlert, Wand2, type LucideIcon } from 'lucide-react'
+import { useState } from 'react'
 import { Link, Navigate } from 'react-router'
-import { CountryToggle } from '../components/CountryToggle'
 import { headButton, PageHead, Pill, Progress } from '../components/layout'
 import { buttonClass, ErrorState, Loading } from '../components/ui'
 import { attention, type Attention } from '../lib/attention'
@@ -9,7 +9,6 @@ import { formatMoney, useSummary as useFinanceSummary } from '../lib/finance'
 import { resumeStep, useAccount } from '../lib/me'
 import { formatDay, parseDay, STAGES, useActivity, useSummary, type Summary } from '../lib/planner'
 import { useProfile, type Profile } from '../lib/profile'
-import { useWide } from '../lib/useWide'
 
 const percent = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0)
 
@@ -52,13 +51,15 @@ function ComingUp({ summary }: { summary?: Summary }) {
       key: item.key,
       date: parseDay(item.date),
       title: item.title,
-      meta: [KIND_META[item.kind], item.subtitle].filter(Boolean).join(' · '),
+      meta: [...new Set([KIND_META[item.kind], item.subtitle].filter(Boolean))].join(' · '),
     }))
   const items = planned.sort((a, b) => a.date.getTime() - b.date.getTime())
-  const soon = new Date()
-  soon.setDate(soon.getDate() + 90)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const soon = new Date(today)
+  soon.setDate(soon.getDate() + 14)
   const months = new Map<string, typeof items>()
-  for (const item of items) {
+  for (const item of items.slice(0, 7)) {
     const month = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(item.date)
     months.set(month, [...(months.get(month) ?? []), item])
   }
@@ -84,7 +85,11 @@ function ComingUp({ summary }: { summary?: Summary }) {
                       <span className="block text-[13px] font-medium">{item.title}</span>
                       <span className="block text-xs text-text-muted">{item.meta}</span>
                     </span>
-                    {item.date < soon && <Pill tone="warning">Soon</Pill>}
+                    {item.date < today ? (
+                      <Pill tone="danger">Overdue</Pill>
+                    ) : (
+                      item.date <= soon && <Pill tone="warning">Soon</Pill>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -95,6 +100,11 @@ function ComingUp({ summary }: { summary?: Summary }) {
         <p className="border-t border-border pt-3 text-[13px] text-text-muted">
           Nothing dated yet. Deadlines, tasks, test and passport dates show here.
         </p>
+      )}
+      {items.length > 7 && (
+        <Link to="/calendar" className="inline-block text-xs font-medium text-accent">
+          View all {items.length} in the calendar →
+        </Link>
       )}
     </section>
   )
@@ -159,14 +169,15 @@ function Attentions({
 }) {
   // The server ranks what it knows (overdue, soon, to do); the profile's own items follow by kind.
   const own = attention(profile, resume).map((a) => ({ ...a, rank: a.kind === 'setup' ? 3 : 2 }))
-  const items = [...(summary?.attention ?? []), ...own]
+  const all = [...(summary?.attention ?? []), ...own]
     .map((a, i) => ({ a, i }))
     .sort((x, y) => x.a.rank - y.a.rank || x.i - y.i)
     .map(({ a }) => a)
-    .slice(0, 6)
+  const [showAll, setShowAll] = useState(false)
+  const items = showAll ? all : all.slice(0, 6)
   return (
     <section className="space-y-3">
-      <SectionTitle title="Needs attention" aside={items.length} />
+      <SectionTitle title="Needs attention" aside={all.length} />
       {items.length ? (
         <ul className="divide-y divide-border border-y border-border">
           {items.map((item) => {
@@ -188,6 +199,11 @@ function Attentions({
       ) : (
         <p className="border-t border-border pt-3 text-[13px] text-text-muted">Nothing needs attention.</p>
       )}
+      {all.length > 6 && (
+        <button type="button" onClick={() => setShowAll(!showAll)} className="min-h-9 text-xs font-medium text-accent">
+          {showAll ? 'Show fewer' : `Show all ${all.length}`}
+        </button>
+      )}
     </section>
   )
 }
@@ -202,7 +218,7 @@ function Gaps({ summary }: { summary?: Summary }) {
           <li key={g.key} className="space-y-0.5 py-3">
             <p className="text-[13px] font-medium">{g.label}</p>
             <p className="text-xs text-text-muted">Needed by {g.count} programmes: {g.programmes.slice(0, 3).join(', ')}{g.programmes.length > 3 ? ' and more' : ''}.</p>
-            {g.to && <Link to={g.to} className="inline-block pt-1 text-xs font-medium text-accent">Add it once →</Link>}
+            {g.to && <Link to={g.to} className="inline-block pt-1 text-xs font-medium text-accent">{g.to.startsWith('/universities') ? 'Open →' : 'Add it once →'}</Link>}
           </li>
         ))}
       </ul>
@@ -236,12 +252,13 @@ function Budget() {
   const finance = useFinanceSummary(currency, 'sem1')
   const data = finance.data
   const budget = data?.budget ? Number(data.budget) : null
-  const estimate = data ? Number(data.total) : 0
+  const committed = data ? Number(data.committed) : 0
+  const uncosted = data?.unknown.length ?? 0
 
   return (
     <section className="space-y-3">
       <SectionTitle
-        title="Logged expenses"
+        title="Committed costs"
         aside={
           <Link to="/finance" className="text-accent">
             Finance →
@@ -251,13 +268,15 @@ function Budget() {
       {budget ? (
         <>
           <p className="font-serif text-2xl tabular-nums">
-            {formatMoney(estimate, currency, true)}{' '}
+            {formatMoney(committed, currency, true)}{' '}
             <span className="text-[15px] text-text-muted">of {formatMoney(budget, currency, true)}</span>
           </p>
-          <Progress value={(estimate / budget) * 100} />
-          <p className={`text-xs ${estimate > budget ? 'text-danger' : 'text-text-muted'}`}>
-            {estimate > budget ? 'Logged expenses are over budget for the first semester.' : 'First semester, from the expenses you logged. Programme estimates are under Finance › Programmes.'}
-            {data && data.unknown.length > 0 && ` ${data.unknown.length} costs have no amount yet.`}
+          <Progress value={(committed / budget) * 100} />
+          <p className={`text-xs ${committed > budget ? 'text-danger' : 'text-text-muted'}`}>
+            {committed > budget
+              ? 'Committed costs are over budget for the first semester.'
+              : 'First semester: paid, due and planned expenses. Estimates are under Finance.'}
+            {uncosted > 0 && ` ${uncosted} ${uncosted === 1 ? 'cost has' : 'costs have'} no amount yet.`}
           </p>
         </>
       ) : (
@@ -274,7 +293,6 @@ function Budget() {
 
 function Content({ profile }: { profile: Profile }) {
   const me = useAccount()
-  const wide = useWide()
   const summary = useSummary().data
   const { preferences } = me
   const intake = preferences.intake?.[preferences.country]
@@ -288,8 +306,14 @@ function Content({ profile }: { profile: Profile }) {
   }
   const step = resume ?? profile.sections.find((s) => s.status !== 'complete')?.key
 
+  const open = summary?.applications_open ?? 0
+  const ready = summary?.applications_ready ?? 0
+  const title = open
+    ? `${ready} of ${open} ${open === 1 ? 'application is' : 'applications are'} ready to submit`
+    : `Your profile is ${percent(done, sections)}% complete`
   const notes = [
-    missing ? `${missing} ${missing === 1 ? 'document is' : 'documents are'} still missing.` : 'All documents are in.',
+    open ? `Profile ${percent(done, sections)}% complete.` : '',
+    missing ? `${missing} ${missing === 1 ? 'document is' : 'documents are'} still missing.` : 'Every profile document is uploaded.',
     intake ? `${termName(intake.term)} ${intake.year} intake.` : 'No intake chosen yet.',
   ]
 
@@ -297,10 +321,9 @@ function Content({ profile }: { profile: Profile }) {
     <div className="space-y-8">
       <PageHead
         eyebrow={dateLine(countryName(preferences.country))}
-        title={`Your profile is ${percent(done, sections)}% ready`}
-        note={notes.join(' ')}
+        title={title}
+        note={notes.filter(Boolean).join(' ')}
       >
-        {!wide && <CountryToggle />}
         <Link to="/calendar" className={headButton('outline')}>
           Open calendar
         </Link>

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 import { needsIosHint } from './lib/install'
@@ -84,9 +84,7 @@ function open(path: string) {
   render(
     <QueryClientProvider client={queries}>
       <SessionProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <App />
-        </MemoryRouter>
+        <RouterProvider router={createMemoryRouter([{ path: '*', element: <App /> }], { initialEntries: [path] })} />
       </SessionProvider>
     </QueryClientProvider>,
   )
@@ -116,12 +114,12 @@ describe('access', () => {
 })
 
 describe('shell', () => {
-  it('lists five phone tabs and the eight screens and the review queue in the sidebar', async () => {
+  it('lists five phone tabs and the seven screens and the review queue in the sidebar', async () => {
     open('/')
     const tabs = await screen.findByRole('navigation', { name: 'Tabs' })
     expect(within(tabs).getAllByRole('link')).toHaveLength(5)
     const sidebar = screen.getByRole('navigation', { name: 'Main' })
-    expect(within(sidebar).getAllByRole('link')).toHaveLength(9)
+    expect(within(sidebar).getAllByRole('link')).toHaveLength(8)
     expect(requests[0].authorization).toBe('Bearer token')
   })
 
@@ -144,7 +142,9 @@ describe('shell', () => {
 describe('theme', () => {
   it('switches between light and dark and remembers the choice', async () => {
     open('/')
-    fireEvent.click(await screen.findByRole('button', { name: 'Switch to dark mode' }))
+    // On a phone the switch sits in the account menu.
+    fireEvent.click((await screen.findAllByRole('button', { name: /^Menu for/ })).at(-1)!)
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to dark mode' }))
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(localStorage.getItem('theme')).toBe('dark')
 

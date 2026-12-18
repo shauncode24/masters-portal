@@ -34,24 +34,28 @@ function todos(p: Detail): Todo[] {
 }
 
 export function OverviewTab({ p, go }: { p: Detail; go: (tab: TabKey) => void }) {
-  const items = todos(p)
+  // While the application is open the server orders what is left; money and rechecks are added here.
+  const steps = p.next_actions.map((a, i) => ({ key: `step-${i}`, text: a.label, tab: a.tab as TabKey, edit: false }))
+  const items: Todo[] = steps.length
+    ? [...steps, ...todos(p).filter((t) => ['recheck', 'cost', 'budget'].includes(t.key))]
+    : todos(p)
   const start = p.intake_term && p.intake_year ? `${termLabel(p.intake_term, p.university.country)} ${p.intake_year}` : null
   const tuition = formatMoney(p.tuition_amount, p.tuition_currency)
   return (
     <div className="space-y-6">
       <ReadinessBlock p={p} go={go} />
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Block title="Needs attention" aside={items.length ? `${items.length} open` : undefined}>
+        <Block title="What to do next" aside={items.length ? `${items.length} open` : undefined}>
           {items.length ? (
             <ul className="divide-y divide-border border-y border-border">
               {items.map((t) => (
                 <li key={t.key} className="flex items-start gap-2 py-2 text-[13px]">
                   <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
                   <span className="flex-1">{t.text}</span>
-                  {t.edit ? (
+                  {t.edit || (t.tab === 'overview' && !p.deadline) ? (
                     <Link to={`/universities/${p.id}/edit`} className="shrink-0 text-accent">Add</Link>
                   ) : (
-                    t.tab && <button type="button" onClick={() => go(t.tab!)} className="shrink-0 text-accent">Open</button>
+                    t.tab && t.tab !== 'overview' && <button type="button" onClick={() => go(t.tab!)} className="shrink-0 text-accent">Open</button>
                   )}
                 </li>
               ))}
@@ -105,7 +109,7 @@ export function OverviewTab({ p, go }: { p: Detail; go: (tab: TabKey) => void })
             ['Credits', p.credits ? `${p.credits} ${p.credit_unit === 'ects' ? 'ECTS' : 'credit hours'}` : null],
             ['Tuition', tuition ? (Number(p.tuition_amount) === 0 ? 'None' : `${tuition} ${periodLabel(p.tuition_period)}`) : null],
             ['How you apply', p.portal_name ?? (p.route === 'direct' ? 'Direct' : 'uni-assist')],
-            ['City', [p.university.city, p.university.country === 'de' ? 'Germany' : 'United States'].filter(Boolean).join(', ')],
+            ['Location', [p.university.city, p.university.country === 'de' ? 'Germany' : 'United States'].filter(Boolean).join(', ')],
             ['Thesis or project', p.thesis_requirement ? { thesis: 'Thesis', project: 'Project', either: 'Thesis or project', none: 'Neither' }[p.thesis_requirement] : null],
           ]}
         />

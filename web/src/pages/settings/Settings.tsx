@@ -1,7 +1,9 @@
 import { COMPACT, PageHead } from '../../components/layout'
 import { AccountSection } from './AccountSection'
 import { AppearanceSection } from './AppearanceSection'
+import { BinSection } from './BinSection'
 import { DataSection } from './DataSection'
+import { PreferencesSection } from './PreferencesSection'
 import { SecuritySection } from './SecuritySection'
 
 export function Settings() {
@@ -15,11 +17,13 @@ export function Settings() {
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <div className="min-w-0 space-y-5">
           <AccountSection />
+          <PreferencesSection />
           <AppearanceSection />
           <DataSection />
         </div>
         <div className="min-w-0 space-y-5">
           <SecuritySection />
+          <BinSection />
         </div>
       </div>
     </div>

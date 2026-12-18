@@ -1,96 +1,31 @@
-// Finds words in the records already loaded for this account.
+// Results for the box in the top bar, for the country the toggle is on.
 import { Link, useSearchParams } from 'react-router'
 import { PageHeader, Row, Rows } from '../components/layout'
-import { Card, ErrorState, Field, Loading } from '../components/ui'
+import { Card, ErrorState, Loading } from '../components/ui'
 import { useSearch } from '../lib/planner'
-import { useProfile, type Profile } from '../lib/profile'
-
-interface Item {
-  key: string
-  text: string | null
-  to: string
-  also?: (string | null | undefined)[]
-}
-
-function search(profile: Profile, query: string) {
-  const wanted = query.trim().toLowerCase()
-  const match = (items: Item[]) =>
-    wanted
-      ? items.filter((item) =>
-          [item.text, ...(item.also ?? [])].some((value) => value?.toLowerCase().includes(wanted)),
-        )
-      : []
-
-  const groups = [
-    {
-      title: 'Profile',
-      hits: match([
-        ...profile.sections.map((s) => ({ key: s.key, text: s.label, to: `/profile/${s.key}` })),
-        ...profile.tests.map((t) => ({ key: t.id, text: t.name, to: '/profile/tests' })),
-      ]),
-    },
-    {
-      title: 'Experience and projects',
-      hits: match(
-        profile.experiences.map((e) => ({
-          key: e.id,
-          text: e.title,
-          also: [e.organisation, e.role, e.description],
-          to: e.kind === 'project' ? '/profile/projects' : '/profile/experience',
-        })),
-      ),
-    },
-    {
-      title: 'Subjects and courses',
-      hits: match([
-        ...profile.educations.flatMap((education) =>
-          education.subjects.map((s) => ({
-            key: s.id,
-            text: s.name,
-            also: [s.code],
-            to: `/profile/${education.level}`,
-          })),
-        ),
-        ...profile.semesters.flatMap((semester) =>
-          semester.courses.map((c) => ({
-            key: c.id,
-            text: c.name,
-            also: [c.code],
-            to: '/profile/bachelor',
-          })),
-        ),
-      ]),
-    },
-  ]
-  return groups.filter((group) => group.hits.length)
-}
+import { useProfile } from '../lib/profile'
 
 export function SearchPage() {
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
   const query = params.get('q') ?? ''
+  const wanted = query.trim().toLowerCase()
   const profile = useProfile()
-  // Programmes, requirements, notes, funding, letters, expenses, tasks, syllabus, visa and files come
-  // from the server for the country the toggle is on; the profile's own records are matched here.
   const remote = useSearch(query)
-  const groups = profile.data
-    ? [
-        ...(remote.data ?? []).map((g) => ({ title: g.title, hits: g.hits.map((h) => ({ key: h.key, text: h.text, to: h.to, also: [h.detail] })) })),
-        ...search(profile.data, query),
-      ]
-    : []
+  // The names of the profile's own pages are only known here.
+  const pages = (profile.data?.sections ?? []).filter((s) => wanted && s.label.toLowerCase().includes(wanted))
+  const groups = [
+    ...(pages.length
+      ? [{ title: 'Pages', hits: pages.map((s) => ({ key: s.key, text: s.label, to: `/profile/${s.key}`, detail: null })) }]
+      : []),
+    ...(remote.data ?? []),
+  ]
 
   return (
     <>
-      <PageHeader title="Search results" />
-      <Field
-        label="Search"
-        type="search"
-        value={query}
-        onChange={(event) => setParams({ q: event.target.value }, { replace: true })}
-      />
-      {profile.error ? (
-        <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />
-      ) : !profile.data ? (
+      <PageHeader title={wanted ? `Results for “${query.trim()}”` : 'Search'} />
+      {remote.error ? (
+        <ErrorState error={remote.error} onRetry={() => void remote.refetch()} />
+      ) : wanted && remote.isLoading ? (
         <Loading />
       ) : groups.length ? (
         <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -101,8 +36,9 @@ export function SearchPage() {
                   <Row
                     key={hit.key}
                     label={
-                      <Link to={hit.to} className="inline-flex min-h-11 items-center text-accent">
+                      <Link to={hit.to} className="block min-h-11 py-2 text-accent">
                         {hit.text}
+                        {hit.detail && <span className="block text-xs text-text-muted">{hit.detail}</span>}
                       </Link>
                     }
                   />
@@ -113,7 +49,7 @@ export function SearchPage() {
         </div>
       ) : (
         <p className="text-sm text-text-muted">
-          {query.trim() ? 'Nothing matches.' : 'Type a programme, task, file name, subject, test or project.'}
+          {wanted ? 'Nothing matches.' : 'Type a programme, task, file name, subject, test or project in the box above.'}
         </p>
       )}
     </>

@@ -9,7 +9,7 @@ import { countryName, termOptions } from '../../lib/countries'
 import { useAccount } from '../../lib/me'
 import { asInput } from '../../lib/profile'
 import {
-  GPA_SCALES, POLICIES, STAGES, useProgramme, useProgrammeChange, type ProgrammeDetail, type ProgrammeIn,
+  confirmingSubmit, GPA_SCALES, POLICIES, STAGES, useProgramme, useProgrammeChange, type ProgrammeDetail, type ProgrammeIn,
 } from '../../lib/planner'
 
 // Every field of the form, as the text typed into it.
@@ -154,9 +154,11 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
   const de = country === 'de'
 
   const save = useProgrammeChange((body: ProgrammeIn) =>
-    existing
-      ? call(api.PATCH('/api/programmes/{programme_id}', { params: { path: { programme_id: existing.id } }, body }))
-      : call(api.POST('/api/programmes', { body })),
+    confirmingSubmit((confirm_submit) =>
+      existing
+        ? call(api.PATCH('/api/programmes/{programme_id}', { params: { path: { programme_id: existing.id } }, body: { ...body, confirm_submit } }))
+        : call(api.POST('/api/programmes', { body: { ...body, confirm_submit } })),
+    ),
   )
 
   function submit(event: FormEvent) {
@@ -204,8 +206,8 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
         </label>
       </PageHead>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
-        <nav aria-label="Sections" className="lg:sticky lg:top-4">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <nav aria-label="Sections" className="min-w-0 lg:sticky lg:top-4">
           <ol className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:block lg:space-y-1 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
             {SECTIONS.map((def, i) => {
               const n = filled(def)

@@ -21,7 +21,7 @@ function Soon({
 }) {
   return (
     <>
-      <PageHeader title={page} country />
+      <PageHeader title={page} />
       <EmptyState icon={icon} title={title}>
         {children}
       </EmptyState>
@@ -39,7 +39,9 @@ export function Copilot() {
 
 export function NotFound() {
   return (
-    <EmptyState
+    <>
+      <PageHeader title="Not found" />
+      <EmptyState
       icon={Compass}
       title="Page not found"
       action={
@@ -49,6 +51,7 @@ export function NotFound() {
       }
     >
       The address does not match any screen.
-    </EmptyState>
+      </EmptyState>
+    </>
   )
 }

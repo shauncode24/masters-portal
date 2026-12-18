@@ -1,8 +1,10 @@
-import { Camera, Paperclip, Receipt } from 'lucide-react'
+import { Camera, Download, Paperclip, Receipt } from 'lucide-react'
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 import { Pill } from '../../components/layout'
 import { controlClass, EmptyState, ErrorState, Loading } from '../../components/ui'
+import { api } from '../../lib/api'
+import { saveFile } from '../../lib/files'
 import {
   categoryName, formatMoney, stageName, STAGES, STATUSES, useExpenses, type ExpenseOut, type ExpenseStatus,
 } from '../../lib/finance'
@@ -19,7 +21,7 @@ const dayShort = (d: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric
 function Converted({ e, currency }: { e: ExpenseOut; currency: string }) {
   const c = e.converted
   if (e.amount === null) return <span className="text-text-muted">—</span>
-  if (e.currency === currency) return <span className="text-text-muted">—</span>
+  if (e.currency === currency) return <span className="block text-right tabular-nums">{formatMoney(e.amount, e.currency)}</span>
   if (c.amount === null) return <span className="text-[13px] text-warning">No rate stored</span>
   return (
     <span className="block text-right">
@@ -96,6 +98,18 @@ export function Expenses() {
           <input type="checkbox" className="size-4 accent-accent" checked={missing} onChange={(e) => set('missing', e.target.checked ? '1' : '')} />
           No amount yet
         </label>
+        <button
+          type="button"
+          className="ml-auto inline-flex min-h-9 items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 text-[13px] font-medium"
+          onClick={() =>
+            void saveFile(
+              api.GET('/api/finance/expenses.csv', { params: { query: { currency } }, parseAs: 'blob' }),
+              'expenses.csv',
+            ).catch((error: Error) => window.alert(error.message))
+          }
+        >
+          <Download aria-hidden className="size-4" /> CSV
+        </button>
       </div>
       {query.data.unconverted > 0 && (
         <p role="status" className="text-[13px] text-warning">
@@ -130,8 +144,9 @@ export function Expenses() {
                   {receipts.has(e.id) ? (
                     <Paperclip aria-label="Has a receipt" className="size-4 text-text-muted" />
                   ) : e.status === 'paid' ? (
-                    <button type="button" aria-label={`Add a receipt for ${e.title}`} onClick={() => open(e.id)}>
-                      <Camera aria-hidden className="size-4 text-warning" />
+                    <button type="button" title="Add a receipt" aria-label={`Add a receipt for ${e.title}`} className="inline-flex min-h-8 items-center gap-1 text-xs text-warning" onClick={() => open(e.id)}>
+                      <Camera aria-hidden className="size-4" />
+                      <span className="lg:sr-only">Receipt</span>
                     </button>
                   ) : null}
                 </span>

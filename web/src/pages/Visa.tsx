@@ -4,11 +4,14 @@ import { ExternalLink, IdCard } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { PageHeader } from '../components/layout'
+import { TextArea } from '../components/form'
+import { Documents, download } from '../components/profile/Documents'
+import { ViewerContext } from '../components/profile/viewerContext'
 import { Button, EmptyState, ErrorState, Field, Loading, Notice } from '../components/ui'
 import { api, call } from '../lib/api'
 import { countryName } from '../lib/countries'
 import { formatDay, useAction, useVisa, type VisaItem } from '../lib/planner'
-import { asInput } from '../lib/profile'
+import { asInput, useProfile } from '../lib/profile'
 
 const PHASES = [
   { value: 'before', label: 'Before you apply for the visa' },
@@ -23,7 +26,35 @@ const STATUS = [
   { value: 'not_needed', label: 'Not needed' },
 ] as const
 
+/** The date, a note and the proof for one step, opened from its row. */
+function Detail({ item, save }: { item: VisaItem; save: (body: Record<string, unknown>, done: () => void) => void }) {
+  const profile = useProfile()
+  const [due, setDue] = useState(item.due_date ?? '')
+  const [notes, setNotes] = useState(item.notes ?? '')
+  const dirty = due !== (item.due_date ?? '') || notes !== (item.notes ?? '')
+  return (
+    <form
+      data-dirty={dirty}
+      className="w-full space-y-3 rounded-xl border border-border bg-surface p-3"
+      onSubmit={(event) => {
+        event.preventDefault()
+        save({ due_date: due || null, notes: notes || null }, () => {})
+      }}
+    >
+      <Field label="Date" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+      <TextArea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+      <Button type="submit" disabled={!dirty}>Save</Button>
+      {profile.data && (
+        <ViewerContext.Provider value={({ documentId }) => void download(documentId)}>
+          <Documents profile={profile.data} slot={`visa:${item.id}`} title="Attachments" />
+        </ViewerContext.Provider>
+      )}
+    </form>
+  )
+}
+
 function Row({ item }: { item: VisaItem }) {
+  const [open, setOpen] = useState(false)
   const change = useAction((body: Record<string, unknown>) =>
     call(api.PATCH('/api/visa/{item_id}', { params: { path: { item_id: item.id } }, body: asInput(body) })),
   )
@@ -33,7 +64,7 @@ function Row({ item }: { item: VisaItem }) {
       <div className="min-w-0 flex-1 space-y-0.5">
         <p className={`text-[13px] font-medium ${item.status === 'done' || item.status === 'not_needed' ? 'text-text-muted line-through' : ''}`}>{item.title}</p>
         <p className="text-xs text-text-muted">
-          {item.due_date ? `Around ${formatDay(item.due_date)}` : 'No date yet. Choose your intake in preferences.'}
+          {item.due_date ? `Around ${formatDay(item.due_date)}` : 'No fixed date'}
           {item.status_source === 'auto' && item.reason && ` · ${item.reason}`}
         </p>
         {item.source_url && (
@@ -42,6 +73,9 @@ function Row({ item }: { item: VisaItem }) {
           </a>
         )}
       </div>
+      <button type="button" aria-expanded={open} aria-label={`Details of ${item.title}`} onClick={() => setOpen(!open)} className="min-h-9 text-xs font-medium text-accent">
+        {open ? 'Close' : item.notes ? 'Notes and files' : 'Details'}
+      </button>
       <select
         aria-label={`Status of ${item.title}`}
         value={item.status}
@@ -54,6 +88,7 @@ function Row({ item }: { item: VisaItem }) {
         <button type="button" onClick={() => window.confirm(`Remove “${item.title}”?`) && remove.mutate(undefined)} className="text-xs text-text-muted hover:text-danger">Remove</button>
       )}
       {(change.error || remove.error) && <Notice tone="danger">{(change.error ?? remove.error)!.message}</Notice>}
+      {open && <Detail item={item} save={(body, done) => change.mutate(body, { onSuccess: done })} />}
     </li>
   )
 }
@@ -88,9 +123,11 @@ export function Visa() {
   if (visa.error) return <ErrorState error={visa.error} onRetry={() => void visa.refetch()} />
   if (!visa.data) return <Loading />
   const { items, country, intake_start } = visa.data
+  const closed = items.filter((i) => i.status === 'done' || i.status === 'not_needed').length
+  const next = items.find((i) => i.status === 'todo' || i.status === 'in_progress')
   return (
     <div className="space-y-6">
-      <PageHeader title="Visa and relocation" country />
+      <PageHeader title="Visa and relocation" />
       <p className="text-[13px] text-text-muted">
         {countryName(country)} checklist.{' '}
         {intake_start
@@ -98,6 +135,11 @@ export function Visa() {
           : <>Choose your intake in <Link to="/profile/preferences" className="text-accent">preferences</Link> to get dates.</>}{' '}
         This helps you organise; it is not immigration advice, so check each official page.
       </p>
+      {items.length > 0 && (
+        <p className="text-[13px] font-medium">
+          {closed} of {items.length} done{next && ` · next: ${next.title}`}
+        </p>
+      )}
       {!items.length ? (
         <EmptyState icon={IdCard} title="No steps yet">The checklist is made the first time you open this page.</EmptyState>
       ) : (

@@ -1,10 +1,11 @@
-import { Link, useSearchParams } from 'react-router'
+import { useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { headButton, PageHead } from '../../components/layout'
 import { EligibilityBar, StatusPill, VerdictLabel } from '../../components/planner'
-import { ErrorState, Loading } from '../../components/ui'
+import { Button, ErrorState, Loading } from '../../components/ui'
 import { termLabel } from '../../lib/countries'
 import {
-  formatDay, formatMoney, GPA_SCALES, periodLabel, policyLabel, SETTLED, useCompare, type ProgrammeDetail,
+  formatDay, formatMoney, GPA_SCALES, periodLabel, policyLabel, SETTLED, useCompare, useProgrammes, type ProgrammeDetail,
 } from '../../lib/planner'
 
 const missing = <span className="text-[13px] text-warning">Not added</span>
@@ -12,6 +13,42 @@ const missing = <span className="text-[13px] text-warning">Not added</span>
 /** Requirements line up when they ask for the same thing. */
 const requirementKey = (r: ProgrammeDetail['requirements'][number]) =>
   `${r.kind}:${(r.kind === 'test' ? r.test_name : r.kind === 'document' ? r.document_slot : r.label)?.toLowerCase().trim()}`
+
+/** Choosing right here, when the page was opened without a selection. */
+function Picker() {
+  const programmes = useProgrammes()
+  const navigate = useNavigate()
+  const [picked, setPicked] = useState<string[]>([])
+  if (programmes.error) return <ErrorState error={programmes.error} onRetry={() => void programmes.refetch()} />
+  if (!programmes.data) return <Loading />
+  const list = programmes.data.programmes
+  return (
+    <div className="max-w-xl space-y-3">
+      <p className="text-[13px] text-text-muted">
+        {list.length < 2 ? 'Add at least two programmes to compare them.' : 'Pick two to four programmes.'}
+      </p>
+      <ul className="divide-y divide-border border-y border-border">
+        {list.map((p) => (
+          <li key={p.id}>
+            <label className="flex min-h-11 items-center gap-3 py-2 text-[13px]">
+              <input
+                type="checkbox"
+                className="size-4 accent-accent"
+                checked={picked.includes(p.id)}
+                disabled={!picked.includes(p.id) && picked.length >= 4}
+                onChange={() => setPicked((l) => (l.includes(p.id) ? l.filter((x) => x !== p.id) : [...l, p.id]))}
+              />
+              {p.university.name} · {p.name}
+            </label>
+          </li>
+        ))}
+      </ul>
+      <Button disabled={picked.length < 2} onClick={() => void navigate(`/universities/compare?ids=${picked.join(',')}`)}>
+        Compare
+      </Button>
+    </div>
+  )
+}
 
 export function Compare() {
   const [params] = useSearchParams()
@@ -32,7 +69,7 @@ export function Compare() {
     return (
       <div className="space-y-6">
         {head}
-        <p className="text-[13px] text-text-muted">Pick two to four programmes in the list, then choose Compare.</p>
+        <Picker />
       </div>
     )
   }

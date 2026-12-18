@@ -1,3 +1,4 @@
+import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { linkClass } from '../../components/AuthLayout'
@@ -5,6 +6,46 @@ import { Panel, SettingRow } from '../../components/layout'
 import { Button, Field, Notice } from '../../components/ui'
 import { useAccount, useUpdateMe } from '../../lib/me'
 import { supabase } from '../../lib/supabase'
+
+/** The new address takes over once its owner has confirmed it. */
+function ChangeEmail() {
+  const [open, setOpen] = useState(false)
+  const [email, setEmail] = useState('')
+  const change = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.auth.updateUser({ email })
+      if (error) throw new Error(error.message)
+      return data.user.new_email
+    },
+  })
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="min-h-9 text-[13px] font-medium text-accent">
+        Change email
+      </button>
+    )
+  }
+  return (
+    <form
+      className="flex flex-wrap items-end gap-2"
+      onSubmit={(event) => {
+        event.preventDefault()
+        change.mutate()
+      }}
+    >
+      <div className="min-w-52 flex-1">
+        <Field label="New email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+      </div>
+      <Button type="submit" busy={change.isPending} className="min-h-9 px-3 text-[13px]">Send</Button>
+      {change.isSuccess && (
+        <Notice tone="success">
+          {change.data ? 'Check your inbox and confirm the new address.' : 'Email changed. It shows here after you sign in again.'}
+        </Notice>
+      )}
+      {change.error && <Notice tone="danger">{change.error.message}</Notice>}
+    </form>
+  )
+}
 
 export function AccountSection() {
   const me = useAccount()
@@ -26,7 +67,7 @@ export function AccountSection() {
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        <Field label="Email" type="email" readOnly value={me.email} />
+        <Field label="Sign-in email" type="email" readOnly value={me.email} />
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
           <Button type="submit" busy={update.isPending} className="min-h-9 px-3 text-[13px]">
             Save changes
@@ -35,6 +76,7 @@ export function AccountSection() {
           {update.error && <Notice tone="danger">{update.error.message}</Notice>}
         </div>
       </form>
+      <ChangeEmail />
       <div className="divide-y divide-border border-t border-border pt-3">
         <SettingRow title="Sign out" note="On this device only.">
           <Button variant="secondary" className="min-h-9 px-3 text-[13px]" onClick={() => supabase.auth.signOut({ scope: 'local' })}>

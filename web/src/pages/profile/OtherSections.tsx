@@ -114,7 +114,7 @@ export function LettersSection({ profile, kind }: { profile: Profile; kind: 'sop
         sop
           ? 'Write your statements elsewhere and keep the files here.'
           : 'Keep the letters your referees send you here.'
-      } Linking a file to an application comes with the application tracker.`}
+      } Attach one to an application on that programme's Application tab.`}
     >
       <Documents
         profile={profile}

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 import { SessionProvider } from './lib/session'
@@ -126,9 +126,7 @@ describe('syllabus', () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <SessionProvider>
-          <MemoryRouter initialEntries={['/profile/syllabus']}>
-            <App />
-          </MemoryRouter>
+          <RouterProvider router={createMemoryRouter([{ path: '*', element: <App /> }], { initialEntries: ['/profile/syllabus'] })} />
         </SessionProvider>
       </QueryClientProvider>,
     )

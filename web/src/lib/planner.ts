@@ -1,6 +1,6 @@
 // Universities, applications, tasks and the calendar: types, queries and small helpers.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, call } from './api'
+import { ApiError, api, call } from './api'
 import { useAccount } from './me'
 import { useRefreshAll } from './refresh'
 import type { components } from './api-schema'
@@ -286,3 +286,15 @@ export type Funding = ProgrammeDetail['funding'][number]
 export type FitItem = ProgrammeDetail['fit_items'][number]
 export type DocumentItem = ProgrammeDetail['documents'][number]
 export type Recommender = ProgrammeDetail['recommenders'][number]
+
+/** Marking an application as sent with things still open: the server lists them and we ask once. */
+export async function confirmingSubmit<T>(send: (confirmed?: boolean) => Promise<T>): Promise<T> {
+  try {
+    return await send()
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'not_ready' && window.confirm(`${error.message}\n\nMark it as submitted anyway?`)) {
+      return send(true)
+    }
+    throw error
+  }
+}

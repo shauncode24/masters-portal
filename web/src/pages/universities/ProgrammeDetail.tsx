@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react'
+import { Ellipsis, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { headButton, PageHead } from '../../components/layout'
@@ -8,8 +8,9 @@ import { api, call } from '../../lib/api'
 import { ApiError } from '../../lib/api'
 import { countryName, termLabel } from '../../lib/countries'
 import { useUpdateMe } from '../../lib/me'
+import { useActiveInView } from '../../lib/useActiveInView'
 import {
-  formatDay, formatMoney, SETTLED, STAGES, useAction, useProgramme, useProgrammeChange,
+  confirmingSubmit, formatDay, formatMoney, SETTLED, STAGES, useAction, useProgramme, useProgrammeChange,
   type ProgrammeDetail as Programme,
 } from '../../lib/planner'
 import { AcceptSheet, MoveSheet } from './detail/Readiness'
@@ -27,7 +28,9 @@ import { isTab, TABS, type TabKey } from './tabs'
 /** The stage, at the top: always visible, one choice moves the programme there. */
 function StageSelect({ p }: { p: Programme }) {
   const change = useProgrammeChange((status: Programme['status']) =>
-    call(api.PATCH('/api/applications/{application_id}', { params: { path: { application_id: p.application_id } }, body: { status } })),
+    confirmingSubmit((confirm_submit) =>
+      call(api.PATCH('/api/applications/{application_id}', { params: { path: { application_id: p.application_id } }, body: { status, confirm_submit } })),
+    ),
   )
   return (
     <div className="flex flex-col items-end gap-1">
@@ -71,7 +74,7 @@ function Summary({ p }: { p: Programme }) {
           <p className="text-[13px] text-warning">Not added</p>
         )}
       </Tile>
-      <Tile title="Eligibility"><EligibilityBar eligibility={p.eligibility} /></Tile>
+      <Tile title="Listed requirements"><EligibilityBar eligibility={p.eligibility} /></Tile>
       {p.university.country === 'de' && <Tile title="Credits"><CreditTile programmeId={p.id} /></Tile>}
       <Tile title="Documents"><Meter label="Final" done={p.documents_done} total={p.documents_total} /></Tile>
       <Tile title="Letters"><Meter label="Received" done={p.recommenders_done} total={p.recommenders_total} /></Tile>
@@ -96,6 +99,7 @@ function Content({ p }: { p: Programme }) {
   const [params, setParams] = useSearchParams()
   const tabs = TABS.filter((t) => t.key !== 'credits' || p.university.country === 'de')
   const tab: TabKey = isTab(params.get('tab')) && tabs.some((t) => t.key === params.get('tab')) ? (params.get('tab') as TabKey) : 'overview'
+  const strip = useActiveInView<HTMLDivElement>(tab)
   const go = (next: TabKey) => {
     setParams(next === 'overview' ? {} : { tab: next }, { replace: true })
     window.scrollTo({ top: 0 })
@@ -126,7 +130,8 @@ function Content({ p }: { p: Programme }) {
             <span className="min-w-0">
               {p.name}
               <span className="mt-1 flex flex-wrap items-center gap-2 font-sans text-sm font-normal tracking-normal">
-                <StatusPill status={p.status} outcome={p.outcome} />
+                {/* The stage is in the box beside; the pill only adds how it ended. */}
+                {p.outcome && <StatusPill status={p.status} outcome={p.outcome} />}
                 {p.degree && <span className="text-text-muted">{p.degree}</span>}
               </span>
             </span>
@@ -139,19 +144,30 @@ function Content({ p }: { p: Programme }) {
           <button type="button" onClick={() => accept.mutate(undefined)} className={headButton('dark')}>Accept from research</button>
         )}
         <Link to={`/universities/${p.id}/edit`} className={headButton('outline')}>Edit</Link>
-        <button type="button" className={headButton('outline')} onClick={() => setSheet('move')}>
-          Move to {p.university.country === 'de' ? 'the US' : 'Germany'}
-        </button>
-        <button
-          type="button"
-          className={headButton('ghost')}
-          onClick={() =>
-            window.confirm(`Remove ${p.name} and everything tracked for it (requirements, documents, letters, funding, tasks, offers)?`) &&
-            remove.mutate(undefined, { onSuccess: () => void navigate('/universities') })
-          }
+        {/* The rare actions. Closes when the focus moves elsewhere. */}
+        <details
+          className="relative"
+          onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && event.currentTarget.removeAttribute('open')}
         >
-          <Trash2 aria-hidden className="size-4" /> Remove
-        </button>
+          <summary className={`${headButton('ghost')} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+            <Ellipsis aria-hidden className="size-4" /> More
+          </summary>
+          <div className="absolute right-0 z-20 mt-2 w-60 rounded-xl border border-border bg-surface p-2 shadow-card">
+            <button type="button" className="flex min-h-11 w-full items-center gap-2 rounded-md px-2.5 text-left text-[13px] hover:bg-surface-muted" onClick={() => setSheet('move')}>
+              Move to {p.university.country === 'de' ? 'the US' : 'Germany'}
+            </button>
+            <button
+              type="button"
+              className="flex min-h-11 w-full items-center gap-2 rounded-md px-2.5 text-left text-[13px] text-danger hover:bg-surface-muted"
+              onClick={() =>
+                window.confirm(`Remove ${p.name} and everything tracked for it? It stays in the bin under Settings for 30 days.`) &&
+                remove.mutate(undefined, { onSuccess: () => void navigate('/universities') })
+              }
+            >
+              <Trash2 aria-hidden className="size-4" /> Remove programme
+            </button>
+          </div>
+        </details>
       </PageHead>
       {remove.error && <Notice tone="danger">{remove.error.message}</Notice>}
       {answered && (
@@ -165,7 +181,7 @@ function Content({ p }: { p: Programme }) {
 
       <Summary p={p} />
 
-      <div role="tablist" aria-label="Programme sections" className="-mx-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-4 lg:mx-0 lg:px-0">
+      <div ref={strip} role="tablist" aria-label="Programme sections" className="relative -mx-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-4 lg:mx-0 lg:px-0">
         {tabs.map((t) => (
           <button
             key={t.key}

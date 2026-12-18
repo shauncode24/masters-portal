@@ -1,32 +1,42 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 import { AppShell } from './components/AppShell'
 import { Gate } from './components/Gate'
 import { OfflineBanner } from './components/OfflineBanner'
+import { Loading } from './components/ui'
+import { UnsavedGuard } from './components/UnsavedGuard'
 import { ForgotPassword } from './pages/auth/ForgotPassword'
 import { Login } from './pages/auth/Login'
 import { ResetPassword } from './pages/auth/ResetPassword'
 import { SignUp } from './pages/auth/SignUp'
 import { Dashboard } from './pages/Dashboard'
-import { Calendar } from './pages/calendar/Calendar'
-import { Copilot, NotFound } from './pages/placeholders'
-import { Visa } from './pages/Visa'
-import { FinancePage } from './pages/finance/Finance'
-import { Compare } from './pages/universities/Compare'
-import { ProgrammeDetail } from './pages/universities/ProgrammeDetail'
-import { EditProgramme, NewProgramme } from './pages/universities/ProgrammeForm'
-import { Universities } from './pages/universities/Universities'
-import { Privacy } from './pages/Privacy'
-import { Onboarding } from './pages/onboarding/Wizard'
-import { CreditsPage } from './pages/profile/Credits'
-import { SectionPage, UploadsPage } from './pages/profile/ProfilePages'
-import { Profile } from './pages/profile/Profile'
-import { SearchPage } from './pages/Search'
-import { Settings } from './pages/settings/Settings'
+
+const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })))
+const Calendar = lazy(() => import('./pages/calendar/Calendar').then((m) => ({ default: m.Calendar })))
+const Copilot = lazy(() => import('./pages/placeholders').then((m) => ({ default: m.Copilot })))
+const NotFound = lazy(() => import('./pages/placeholders').then((m) => ({ default: m.NotFound })))
+const Visa = lazy(() => import('./pages/Visa').then((m) => ({ default: m.Visa })))
+const FinancePage = lazy(() => import('./pages/finance/Finance').then((m) => ({ default: m.FinancePage })))
+const Compare = lazy(() => import('./pages/universities/Compare').then((m) => ({ default: m.Compare })))
+const ProgrammeDetail = lazy(() => import('./pages/universities/ProgrammeDetail').then((m) => ({ default: m.ProgrammeDetail })))
+const EditProgramme = lazy(() => import('./pages/universities/ProgrammeForm').then((m) => ({ default: m.EditProgramme })))
+const NewProgramme = lazy(() => import('./pages/universities/ProgrammeForm').then((m) => ({ default: m.NewProgramme })))
+const Universities = lazy(() => import('./pages/universities/Universities').then((m) => ({ default: m.Universities })))
+const Privacy = lazy(() => import('./pages/Privacy').then((m) => ({ default: m.Privacy })))
+const Onboarding = lazy(() => import('./pages/onboarding/Wizard').then((m) => ({ default: m.Onboarding })))
+const CreditsPage = lazy(() => import('./pages/profile/Credits').then((m) => ({ default: m.CreditsPage })))
+const SectionPage = lazy(() => import('./pages/profile/ProfilePages').then((m) => ({ default: m.SectionPage })))
+const UploadsPage = lazy(() => import('./pages/profile/ProfilePages').then((m) => ({ default: m.UploadsPage })))
+const Profile = lazy(() => import('./pages/profile/Profile').then((m) => ({ default: m.Profile })))
+const SearchPage = lazy(() => import('./pages/Search').then((m) => ({ default: m.SearchPage })))
+const Settings = lazy(() => import('./pages/settings/Settings').then((m) => ({ default: m.Settings })))
 
 export function App() {
   return (
     <>
       <OfflineBanner />
+      <UnsavedGuard />
+      <Suspense fallback={<Loading />}>
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<SignUp />} />
@@ -52,10 +62,12 @@ export function App() {
             <Route path="/copilot" element={<Copilot />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Route>
       </Routes>
+      </Suspense>
     </>
   )
 }

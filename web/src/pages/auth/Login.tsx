@@ -39,7 +39,7 @@ export function Login() {
     })
     captcha.reset()
     setBusy(undefined)
-    if (failed) setError(failed.message)
+    if (failed) setError(failed.message === 'Invalid login credentials' ? 'Email or password is wrong.' : failed.message)
   }
 
 //   async function sendLink() {

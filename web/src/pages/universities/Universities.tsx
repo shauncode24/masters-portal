@@ -1,20 +1,21 @@
 import { Columns2, GraduationCap, Plus, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { CountryToggle } from '../../components/CountryToggle'
 import { headButton, PageHead } from '../../components/layout'
 import { DaysLeft, EligibilityBar, StatusPill, UniLogo } from '../../components/planner'
 import { Button, controlClass, EmptyState, ErrorState, Loading } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import { countryName, termLabel } from '../../lib/countries'
+import { useRates } from '../../lib/finance'
 import { useCreditSummaries, type Summary } from '../../lib/credits'
 import { useAccount } from '../../lib/me'
+import { useWide } from '../../lib/useWide'
 import {
   daysWords, formatDay, formatMoney, periodLabel, SETTLED, STAGES, useAction, useProgrammes,
   type ProgrammeRow, type Status,
 } from '../../lib/planner'
-import { useWide } from '../../lib/useWide'
 import { CreditStatus } from './detail/CreditStatus'
+import { QuickAdd } from './QuickAdd'
 import { Timeline } from './Timeline'
 
 const MAX_COMPARE = 4
@@ -30,13 +31,13 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: 'eligibility', label: 'Most requirements met' },
 ]
 
-function sorted(list: ProgrammeRow[], by: Sort) {
+function sorted(list: ProgrammeRow[], by: Sort, convert: Convert) {
   const rank = (p: ProgrammeRow) => (p.eligibility.total ? p.eligibility.met / p.eligibility.total : -1)
   const order: Record<Sort, (a: ProgrammeRow, b: ProgrammeRow) => number> = {
     deadline: (a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999') || a.name.localeCompare(b.name),
     ranking: (a, b) => (a.university.ranking ?? Infinity) - (b.university.ranking ?? Infinity) || a.university.name.localeCompare(b.university.name),
     name: (a, b) => a.university.name.localeCompare(b.university.name) || a.name.localeCompare(b.name),
-    tuition: (a, b) => (yearly(a) ?? Infinity) - (yearly(b) ?? Infinity),
+    tuition: (a, b) => (yearly(a, convert) ?? Infinity) - (yearly(b, convert) ?? Infinity),
     eligibility: (a, b) => rank(b) - rank(a),
   }
   return [...list].sort(order[by])
@@ -61,18 +62,21 @@ const intakeLabel = (key: string, country?: 'us' | 'de') => {
   return `${termLabel(term as never, country ?? 'us')} ${year}`
 }
 
-/** Tuition per year, so programmes billed by semester or in total can be compared with a limit. */
-function yearly(p: ProgrammeRow) {
+type Convert = (amount: number, currency: string) => number | null
+
+/** Tuition per year in the country's currency, so a limit and a sort compare like with like. */
+function yearly(p: ProgrammeRow, convert: Convert) {
   if (p.tuition_amount === null) return null
-  const n = Number(p.tuition_amount)
+  const n = convert(Number(p.tuition_amount), p.tuition_currency ?? '')
+  if (n === null) return null
   if (p.tuition_period === 'semester') return n * 2
   if (p.tuition_period === 'total') return p.duration_months ? (n / p.duration_months) * 12 : n
   return n
 }
 
-function matches(p: ProgrammeRow, f: Filters) {
+function matches(p: ProgrammeRow, f: Filters, convert: Convert) {
   const q = f.q.trim().toLowerCase()
-  const tuition = yearly(p)
+  const tuition = yearly(p, convert)
   return (
     (!f.field || p.field_match !== false) &&
     (!f.intake || intakeKey(p) === f.intake) &&
@@ -122,7 +126,7 @@ function FilterPanel({
       {select('Language', 'language', plain(programmes.map((p) => p.language)))}
       {select('Route', 'route', [{ value: 'direct', label: 'Direct' }, { value: 'uni_assist', label: 'uni-assist' }])}
       <label className="block space-y-1 text-xs text-text-muted">
-        Tuition up to, per year
+        Tuition up to, per year ({useAccount().preferences.country === 'de' ? 'EUR' : 'USD'})
         <input
           type="number"
           min={0}
@@ -293,7 +297,6 @@ function Overview({ rows }: { rows: ProgrammeRow[] }) {
 function List({ country }: { country: 'us' | 'de' }) {
   const { preferences } = useAccount()
   const intake = preferences.intake?.[country]
-  const wide = useWide()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const pendingView = params.get('pending') === '1'
@@ -308,12 +311,22 @@ function List({ country }: { country: 'us' | 'de' }) {
   const [open, setOpen] = useState(false)
   const [sort, setSort] = useState<Sort>('deadline')
   const [picked, setPicked] = useState<string[]>([])
+  const [quick, setQuick] = useState(false)
+  const wide = useWide()
+  const rates = useRates().data
+  const convert: Convert = (amount, currency) => {
+    const local = country === 'de' ? 'EUR' : 'USD'
+    if (!amount || currency === local) return amount
+    const rate = rates?.rates?.find((r) => r.base === currency && r.quote === local)
+    return rate ? amount * Number(rate.rate) : null
+  }
   const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }))
 
   const all = query.data?.programmes
   const shown = useMemo(() => (all ?? []).filter((p) => p.accepted !== pendingView), [all, pendingView])
-  const filtered = shown.filter((p) => matches(p, filters))
-  const rows = sorted(status === 'all' ? filtered : filtered.filter((p) => p.status === status), sort)
+  const filtered = shown.filter((p) => matches(p, filters, convert))
+  const rows = sorted(status === 'all' ? filtered : filtered.filter((p) => p.status === status), sort, convert)
+  const hidden = shown.length - filtered.length
   const count = (s: Status | 'all') => (s === 'all' ? filtered : filtered.filter((p) => p.status === s)).length
 
   const chips: { key: keyof Filters; text: string }[] = []
@@ -328,7 +341,8 @@ function List({ country }: { country: 'us' | 'de' }) {
 
   const toggle = (id: string) =>
     setPicked((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]))
-  const chosen = picked.filter((id) => rows.some((p) => p.id === id))
+  // A choice stays when a tab or a filter hides it.
+  const chosen = picked.filter((id) => shown.some((p) => p.id === id))
   const total = shown.length
 
   return (
@@ -340,7 +354,6 @@ function List({ country }: { country: 'us' | 'de' }) {
           country === 'us' ? 'United States' : countryName(country)
         } · private to you`}
       >
-        {!wide && <CountryToggle />}
         {/* The "Pending from research" link returns with the research assistant. A pending list still opens at ?pending=1. */}
         {pendingView && (
           <Link to="/universities" className={headButton('ghost')}>
@@ -348,11 +361,17 @@ function List({ country }: { country: 'us' | 'de' }) {
             Back to programmes
           </Link>
         )}
+        {!pendingView && (
+          <button type="button" onClick={() => setQuick(true)} className={headButton('outline')}>
+            Quick add
+          </button>
+        )}
         <Link to="/universities/new" className={headButton('dark')}>
           <Plus aria-hidden className="size-4" />
           Add programme
         </Link>
       </PageHead>
+      {quick && <QuickAdd onClose={() => setQuick(false)} />}
 
       {query.error ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
@@ -376,8 +395,22 @@ function List({ country }: { country: 'us' | 'de' }) {
         </EmptyState>
       ) : (
         <div className="space-y-4">
-          {!pendingView && <Overview rows={shown} />}
-          {!pendingView && <Timeline programmes={shown} />}
+          {!pendingView &&
+            (wide ? (
+              <>
+                <Overview rows={shown} />
+                <Timeline programmes={shown} />
+              </>
+            ) : (
+              // On a phone the list comes first; the summary opens on request.
+              <details className="space-y-3">
+                <summary className="flex min-h-11 cursor-pointer items-center rounded-lg border border-border bg-surface px-3 text-[13px] font-medium">
+                  Summary and deadlines
+                </summary>
+                <Overview rows={shown} />
+                <Timeline programmes={shown} />
+              </details>
+            ))}
           <nav aria-label="Status" className="flex gap-6 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {[{ value: 'all' as const, label: 'All' }, ...STAGES.filter((s) => CORE.includes(s.value) || count(s.value))].map((s) => (
               <button
@@ -450,6 +483,14 @@ function List({ country }: { country: 'us' | 'de' }) {
             </div>
           </div>
           {open && <FilterPanel filters={filters} set={set} programmes={shown} />}
+          {hidden > 0 && (
+            <p className="text-[13px] text-text-muted">
+              {hidden} {hidden === 1 ? 'programme is' : 'programmes are'} hidden by filters.{' '}
+              <button type="button" onClick={() => setFilters(NONE)} className="min-h-9 font-medium text-accent">
+                Show all
+              </button>
+            </p>
+          )}
 
           {rows.length ? (
             <ul className="space-y-3">

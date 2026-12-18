@@ -10,7 +10,7 @@ const CHOICES: [ThemeChoice, string][] = [
 export function AppearanceSection() {
   const current = useThemeChoice()
   return (
-    <Panel title="Appearance" note="Colours follow the theme file; this only picks light or dark.">
+    <Panel title="Appearance" note="Light or dark.">
       <SettingRow title="Theme" note="Same as device follows your system setting.">
         <div role="group" aria-label="Theme" className="inline-flex rounded-lg border border-border-strong p-0.5">
           {CHOICES.map(([value, label]) => (
