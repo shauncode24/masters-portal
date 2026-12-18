@@ -13,6 +13,7 @@ import {
   type ProgrammeDetail as Programme,
 } from '../../lib/planner'
 import { AcceptSheet, MoveSheet } from './detail/Readiness'
+import { CreditTile } from './detail/CreditStatus'
 import { AdmissionTab } from './detail/Admission'
 import { ApplyTab } from './detail/Apply'
 import { CreditMatchTab } from './detail/CreditMatch'
@@ -20,6 +21,7 @@ import { FitTab } from './detail/Fit'
 import { MoneyTab } from './detail/Money'
 import { OverviewTab } from './detail/Overview'
 import { ProgressTab } from './detail/Progress'
+import { Collapsible } from './detail/shared'
 import { isTab, TABS, type TabKey } from './tabs'
 
 /** The stage, at the top: always visible, one choice moves the programme there. */
@@ -58,7 +60,7 @@ function Tile({ title, children }: { title: string; children: React.ReactNode })
 function Summary({ p }: { p: Programme }) {
   const c = p.cost
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+    <div className={`grid grid-cols-2 gap-3 ${p.university.country === 'de' ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-5'}`}>
       <Tile title="Deadline">
         {p.deadline ? (
           <>
@@ -70,6 +72,7 @@ function Summary({ p }: { p: Programme }) {
         )}
       </Tile>
       <Tile title="Eligibility"><EligibilityBar eligibility={p.eligibility} /></Tile>
+      {p.university.country === 'de' && <Tile title="Credits"><CreditTile programmeId={p.id} /></Tile>}
       <Tile title="Documents"><Meter label="Final" done={p.documents_done} total={p.documents_total} /></Tile>
       <Tile title="Letters"><Meter label="Received" done={p.recommenders_done} total={p.recommenders_total} /></Tile>
       <Tile title="Estimated cost">
@@ -184,6 +187,7 @@ function Content({ p }: { p: Programme }) {
         ))}
       </div>
 
+      <Collapsible.Provider value={p.university.country === 'de'}>
       <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === 'overview' && <OverviewTab p={p} go={go} />}
         {tab === 'admission' && <AdmissionTab p={p} />}
@@ -193,6 +197,7 @@ function Content({ p }: { p: Programme }) {
         {tab === 'fit' && <FitTab p={p} />}
         {tab === 'progress' && <ProgressTab p={p} />}
       </div>
+      </Collapsible.Provider>
     </div>
   )
 }

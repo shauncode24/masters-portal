@@ -1451,6 +1451,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/credit-summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Summaries */
+        get: operations["read_summaries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/programmes/{programme_id}/credit-match": {
         parameters: {
             query?: never;
@@ -2268,6 +2285,8 @@ export interface components {
             degree_ects: number;
             /** Degree Ects From */
             degree_ects_from: string;
+            /** Conversion */
+            conversion: string;
             /** Topics */
             topics: components["schemas"]["TopicChoice"][];
             /** Courses */
@@ -2486,6 +2505,30 @@ export interface components {
             honours: "base" | "earned";
             /** Total Courses */
             total_courses?: number | null;
+        };
+        /**
+         * CreditSummary
+         * @description One German programme's standing, for its card in the list.
+         */
+        CreditSummary: {
+            /**
+             * Programme Id
+             * Format: uuid
+             */
+            programme_id: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "no_rules" | "cannot_tell" | "sufficient" | "sufficient_if_passed" | "may_be_conditional" | "short" | "short_beyond_limit";
+            /** Message */
+            message: string;
+            /** Total Missing */
+            total_missing: string;
+            /** Areas Met */
+            areas_met: number;
+            /** Areas Total */
+            areas_total: number;
         };
         /** Document */
         Document: {
@@ -8484,6 +8527,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CreditOverview"];
+                };
+            };
+        };
+    };
+    read_summaries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditSummary"][];
                 };
             };
         };

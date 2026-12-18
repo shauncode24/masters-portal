@@ -5363,6 +5363,36 @@
         ]
       }
     },
+    "/api/credit-summaries": {
+      "get": {
+        "tags": [
+          "credits"
+        ],
+        "summary": "Read Summaries",
+        "operationId": "read_summaries",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CreditSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Read Summaries"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/programmes/{programme_id}/credit-match": {
       "get": {
         "tags": [
@@ -8042,6 +8072,10 @@
             "type": "string",
             "title": "Degree Ects From"
           },
+          "conversion": {
+            "type": "string",
+            "title": "Conversion"
+          },
           "topics": {
             "items": {
               "$ref": "#/components/schemas/TopicChoice"
@@ -8077,6 +8111,7 @@
           "settings",
           "degree_ects",
           "degree_ects_from",
+          "conversion",
           "topics",
           "courses",
           "completed_ects",
@@ -8735,6 +8770,55 @@
         "additionalProperties": false,
         "type": "object",
         "title": "CreditSettings"
+      },
+      "CreditSummary": {
+        "properties": {
+          "programme_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Programme Id"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "no_rules",
+              "cannot_tell",
+              "sufficient",
+              "sufficient_if_passed",
+              "may_be_conditional",
+              "short",
+              "short_beyond_limit"
+            ],
+            "title": "Outcome"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "total_missing": {
+            "type": "string",
+            "title": "Total Missing"
+          },
+          "areas_met": {
+            "type": "integer",
+            "title": "Areas Met"
+          },
+          "areas_total": {
+            "type": "integer",
+            "title": "Areas Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "programme_id",
+          "outcome",
+          "message",
+          "total_missing",
+          "areas_met",
+          "areas_total"
+        ],
+        "title": "CreditSummary",
+        "description": "One German programme's standing, for its card in the list."
       },
       "Document": {
         "properties": {

@@ -8,6 +8,7 @@ type Schemas = components['schemas']
 export type Overview = Schemas['CreditOverview']
 export type Course = Schemas['CourseCredit']
 export type Match = Schemas['CreditMatch']
+export type Summary = Schemas['CreditSummary']
 export type Rules = Schemas['CreditRules-Output']
 
 export const creditsKey = ['credits']
@@ -34,4 +35,9 @@ export function useMatch(programmeId: string) {
     queryKey: ['credit-match', programmeId],
     queryFn: () => call(api.GET('/api/programmes/{programme_id}/credit-match', { params: { path: { programme_id: programmeId } } })),
   })
+}
+
+/** Where each German programme stands, for the list. Refreshed with the matches. */
+export function useCreditSummaries(enabled: boolean) {
+  return useQuery({ queryKey: ['credit-match', 'summaries'], enabled, queryFn: () => call(api.GET('/api/credit-summaries')) })
 }

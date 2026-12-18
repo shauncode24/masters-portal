@@ -12,17 +12,10 @@ import { api, call } from '../../../lib/api'
 import { useMatch, type Match, type Rules } from '../../../lib/credits'
 import { asInput } from '../../../lib/profile'
 import { useRefreshAll } from '../../../lib/refresh'
+import { CreditGuide, Help, matchHelp, rulesHelp } from './creditHelp'
+import { OUTCOMES } from './CreditStatus'
 import { Block, empty, type Detail } from './shared'
 
-const OUTCOMES: Record<Match['outcome'], [string, 'success' | 'warning' | 'danger' | 'neutral']> = {
-  no_rules: ['No rules yet', 'neutral'],
-  cannot_tell: ['Cannot tell yet', 'warning'],
-  sufficient: ['Looks sufficient', 'success'],
-  sufficient_if_passed: ['Sufficient if you pass', 'success'],
-  may_be_conditional: ['Short, may be conditional', 'warning'],
-  short: ['Short', 'danger'],
-  short_beyond_limit: ['Short beyond the limit', 'danger'],
-}
 const VERDICTS = { pass: 'Passes outright', second_stage: 'Second stage', fail: 'Below the line', unknown: 'Cannot tell' }
 
 const blank = (v: unknown) => (v === null || v === undefined ? '' : String(v))
@@ -78,6 +71,7 @@ function Result({ match, name }: { match: Match; name: string }) {
   return (
     <Block
       title="Your match"
+      help={<Help title="Your match">{matchHelp}</Help>}
       aside={match.areas.length > 0 && (
         <span className="inline-flex gap-3">
           <button type="button" className="inline-flex min-h-8 items-center gap-1 text-accent" onClick={() => csv(match, name)}>
@@ -242,80 +236,120 @@ function RulesForm({ p, match }: { p: Detail; match: Match }) {
     onChange: (e: { target: { value: string } }) => set({ [key]: e.target.value }),
   })
   const grid = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'
+  const topicName = (key: string) => match.topics.find((x) => x.key === key)?.label ?? key
+  const saved = (match.rules.areas ?? []).length > 0
+  const addArea = () => set({ areas: [...draft.areas, areaDraft()] })
   return (
     <Block
-      title="This programme's rules"
-      intro="Copy them from the examination or admission regulations. Leave empty what the programme does not say."
+      title="What this university requires"
+      help={<Help title="What this university requires">{rulesHelp}</Help>}
+      aside={saved ? `${match.areas.length} subject ${match.areas.length === 1 ? 'area' : 'areas'} saved` : 'Nothing saved yet'}
+      intro="Copy the subject minimums from this programme's regulations. The app compares your courses with them."
+      defaultOpen={!saved}
     >
       {match.sources.length > 0 && (
-        <Select label="Start from another programme's rules" value="" onChange={(e) => e.target.value && copy.mutate(e.target.value)}>
-          <option value="">Choose…</option>
-          {match.sources.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-        </Select>
+        <label className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+          Start from another programme's rules
+          <select
+            aria-label="Start from another programme's rules"
+            value=""
+            onChange={(e) => e.target.value && copy.mutate(e.target.value)}
+            className="min-h-9 min-w-0 max-w-full rounded-lg border border-border-strong bg-surface px-2 text-[13px] text-text"
+          >
+            <option value="">Choose…</option>
+            {match.sources.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+          </select>
+        </label>
       )}
-      <form className="space-y-5" onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate() }}>
-        <div className="space-y-3">
-          <h3 className="text-sm font-medium">Subject areas</h3>
-          <p className="text-xs text-text-muted">A topic listed in several areas goes to the first one, unless a later one takes what the first does not need.</p>
-          {draft.areas.length === 0 && empty('No areas yet. Add one for each subject area or required module group.')}
+      <form
+        className="space-y-3"
+        onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate() }}
+        onInvalidCapture={(e) => {
+          // A wrong value inside a folded part is opened so the browser can point at it.
+          for (let el = (e.target as Element).closest('details'); el; el = el.parentElement?.closest('details') ?? null) el.open = true
+        }}
+      >
+        {draft.areas.length === 0 && empty('No subject areas yet. Add one for each subject the regulations list, for example Mathematics, 24 ECTS.')}
+        {draft.areas.length > 0 && (
+          <div aria-hidden className="flex gap-2 px-2 text-xs text-text-muted">
+            <span className="flex-1">Subject area</span>
+            <span className="w-24">Minimum ECTS</span>
+            <span className="w-10" />
+          </div>
+        )}
+        <ul className="space-y-2">
           {draft.areas.map((a, i) => (
-            <fieldset key={i} className="space-y-3 rounded-xl border border-border p-3">
-              <legend className="px-1 text-xs text-text-muted">Area {i + 1}</legend>
-              <div className="flex flex-wrap items-end gap-2">
-                <div className="min-w-0 flex-1 basis-full sm:basis-0"><Field label="Name" required maxLength={120} value={a.name} onChange={(e) => setArea(i, { name: e.target.value })} /></div>
-                <div className="w-28"><Field label="Minimum ECTS" required type="number" step="any" min="0" max="300" value={a.min_ects} onChange={(e) => setArea(i, { min_ects: e.target.value })} /></div>
+            <li key={i} className="space-y-1 rounded-xl border border-border p-2">
+              <div className="flex items-center gap-2">
+                <input
+                  aria-label={`Name of area ${i + 1}`} required maxLength={120} placeholder="Subject, e.g. Mathematics"
+                  value={a.name} onChange={(e) => setArea(i, { name: e.target.value })}
+                  className="min-w-0 flex-1 rounded-lg border border-border-strong bg-surface px-3"
+                />
+                <input
+                  aria-label={`Minimum ECTS of area ${i + 1}`} required type="number" step="any" min="0" max="300"
+                  value={a.min_ects} onChange={(e) => setArea(i, { min_ects: e.target.value })}
+                  className="w-24 rounded-lg border border-border-strong bg-surface px-3"
+                />
                 <RemoveButton label={`Remove area ${i + 1}`} onClick={() => set({ areas: draft.areas.filter((_, j) => j !== i) })} />
               </div>
-              <details open={a.topics.length === 0}>
-                <summary className="cursor-pointer text-[13px]">
-                  Topics that count: {a.topics.map((t) => match.topics.find((x) => x.key === t)?.label ?? t).join(', ') || 'none chosen'}
+              <details>
+                <summary className="cursor-pointer px-1 text-xs text-text-muted">
+                  <span className={a.topics.length ? '' : 'text-warning'}>
+                    {a.topics.length ? `Counts: ${a.topics.map(topicName).join(', ')}` : 'Choose which topics count'}
+                  </span>
+                  {a.modules.length > 0 && ` · ${a.modules.length} required ${a.modules.length === 1 ? 'module' : 'modules'}`}
                 </summary>
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3">
-                  {match.topics.map((t) => (
-                    <Checkbox
-                      key={t.key}
-                      label={t.label}
-                      checked={a.topics.includes(t.key)}
-                      onChange={(on) => setArea(i, { topics: on ? [...a.topics, t.key] : a.topics.filter((x) => x !== t.key) })}
-                    />
-                  ))}
+                <div className="space-y-3 pt-2">
+                  <div className="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3 [&_label]:min-h-8">
+                    {match.topics.map((t) => (
+                      <Checkbox
+                        key={t.key}
+                        label={t.label}
+                        checked={a.topics.includes(t.key)}
+                        onChange={(on) => setArea(i, { topics: on ? [...a.topics, t.key] : a.topics.filter((x) => x !== t.key) })}
+                      />
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap gap-x-5 border-t border-border pt-2 [&_label]:min-h-8">
+                    <Checkbox label="Core subject" checked={a.core} onChange={(core) => setArea(i, { core })} />
+                    <Checkbox label="A gap can be made up later (conditions allowed)" checked={a.conditions_allowed} onChange={(v) => setArea(i, { conditions_allowed: v })} />
+                    <Checkbox label="Takes surplus from areas above" checked={a.takes_surplus} onChange={(v) => setArea(i, { takes_surplus: v })} />
+                  </div>
+                  {draft.uses_points && (
+                    <div className="max-w-48"><Field label="Points for this area" type="number" step="any" min="0" value={a.points} onChange={(e) => setArea(i, { points: e.target.value })} /></div>
+                  )}
+                  {a.modules.map((m, k) => {
+                    const setModule = (patch: Partial<typeof m>) => setArea(i, { modules: a.modules.map((x, j) => (j === k ? { ...x, ...patch } : x)) })
+                    return (
+                      <div key={k} className="space-y-2 rounded-lg bg-surface-muted p-2">
+                        <div className="flex flex-wrap items-end gap-2">
+                          <div className="min-w-0 flex-1 basis-full sm:basis-0"><Field label="Required module" required maxLength={200} value={m.name} onChange={(e) => setModule({ name: e.target.value })} /></div>
+                          <div className="w-24"><Field label="ECTS" required type="number" step="any" min="0.5" max="60" value={m.ects} onChange={(e) => setModule({ ects: e.target.value })} /></div>
+                          <RemoveButton label="Remove module" onClick={() => setArea(i, { modules: a.modules.filter((_, j) => j !== k) })} />
+                        </div>
+                        <TextArea label="Its topics, one per line (end a word with * to accept endings)" required rows={Math.min(12, Math.max(3, m.keywords.split('\n').length + 1))} value={m.keywords} onChange={(e) => setModule({ keywords: e.target.value })} />
+                      </div>
+                    )
+                  })}
+                  <button type="button" className="inline-flex min-h-9 items-center gap-2 text-[13px] font-medium text-accent" onClick={() => setArea(i, { modules: [...a.modules, { name: '', ects: '', keywords: '' }] })}>
+                    <Plus aria-hidden className="size-4" /> Add a required module
+                  </button>
                 </div>
               </details>
-              <div className="flex flex-wrap gap-x-5">
-                <Checkbox label="Core (see limit below)" checked={a.core} onChange={(core) => setArea(i, { core })} />
-                <Checkbox label="Conditions allowed" checked={a.conditions_allowed} onChange={(v) => setArea(i, { conditions_allowed: v })} />
-                <Checkbox label="Also takes surplus from areas above" checked={a.takes_surplus} onChange={(v) => setArea(i, { takes_surplus: v })} />
-              </div>
-              <div className="space-y-2">
-                <p className="text-xs text-text-muted">Required modules inside this area (optional)</p>
-                {a.modules.map((m, k) => {
-                  const setModule = (patch: Partial<typeof m>) => setArea(i, { modules: a.modules.map((x, j) => (j === k ? { ...x, ...patch } : x)) })
-                  return (
-                    <div key={k} className="space-y-2 rounded-lg bg-surface-muted p-2">
-                      <div className="flex flex-wrap items-end gap-2">
-                        <div className="min-w-0 flex-1 basis-full sm:basis-0"><Field label="Module" required maxLength={200} value={m.name} onChange={(e) => setModule({ name: e.target.value })} /></div>
-                        <div className="w-24"><Field label="ECTS" required type="number" step="any" min="0.5" max="60" value={m.ects} onChange={(e) => setModule({ ects: e.target.value })} /></div>
-                        <RemoveButton label="Remove module" onClick={() => setArea(i, { modules: a.modules.filter((_, j) => j !== k) })} />
-                      </div>
-                      <TextArea label="Its topics, one per line (end a word with * to accept endings)" required rows={Math.min(12, Math.max(3, m.keywords.split('\n').length + 1))} value={m.keywords} onChange={(e) => setModule({ keywords: e.target.value })} />
-                    </div>
-                  )
-                })}
-                <button type="button" className="inline-flex min-h-9 items-center gap-2 text-[13px] font-medium text-accent" onClick={() => setArea(i, { modules: [...a.modules, { name: '', ects: '', keywords: '' }] })}>
-                  <Plus aria-hidden className="size-4" /> Add a required module
-                </button>
-              </div>
-              {draft.uses_points && (
-                <div className="max-w-48"><Field label="Points for this area" type="number" step="any" min="0" value={a.points} onChange={(e) => setArea(i, { points: e.target.value })} /></div>
-              )}
-            </fieldset>
+            </li>
           ))}
-          <button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-border-strong px-3 text-[13px] font-medium text-accent" onClick={() => set({ areas: [...draft.areas, areaDraft()] })}>
-            <Plus aria-hidden className="size-4" /> Add an area
-          </button>
-        </div>
+        </ul>
+        <button type="button" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-border-strong px-3 text-[13px] font-medium text-accent" onClick={addArea}>
+          <Plus aria-hidden className="size-4" /> Add a subject area
+        </button>
 
-        <div className="space-y-3">
+        <details className="rounded-xl border border-border p-3">
+          <summary className="cursor-pointer text-[13px] font-medium">
+            More settings <span className="font-normal text-text-muted">(all optional): grade, conditional admission, points, source</span>
+          </summary>
+          <div className="space-y-4 pt-3">
+<div className="space-y-3">
           <h3 className="text-sm font-medium">Counting</h3>
           <div className={grid}>
             <Field label="Your degree counts as (ECTS)" type="number" min="60" max="360" placeholder="Your own setting" {...field('degree_ects')} />
@@ -386,6 +420,8 @@ function RulesForm({ p, match }: { p: Detail; match: Match }) {
           </div>
           <TextArea label="Notes" maxLength={4000} {...field('notes')} />
         </div>
+          </div>
+        </details>
 
         {(save.error || copy.error) && <Notice tone="danger">{(save.error ?? copy.error)!.message}</Notice>}
         <div className="flex flex-wrap items-center gap-3">
@@ -402,7 +438,8 @@ export function CreditMatchTab({ p }: { p: Detail }) {
   if (query.error) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   if (!query.data) return <Loading />
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
+      <div className="flex justify-end"><CreditGuide /></div>
       {query.data.areas.length > 0 && <Result match={query.data} name={p.university.name} />}
       {/* Keyed by programme, so what you are typing is not replaced by a background refresh. */}
       <RulesForm key={p.id} p={p} match={query.data} />

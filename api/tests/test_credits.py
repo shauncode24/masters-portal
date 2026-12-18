@@ -167,6 +167,10 @@ def test_rules_are_typed_per_programme_and_matched(client, alice, bob):
     after = ok(client.get(f"{path}/credit-match", headers=alice.headers))
     assert after["outcome"] == "sufficient"
 
+    cards = ok(client.get("/api/credit-summaries", headers=alice.headers))
+    assert [(card["outcome"], card["areas_met"] == card["areas_total"]) for card in cards] == [("sufficient", True)]
+    assert "ECTS" in credits["conversion"]
+
     # Nobody else reads or writes it.
     ok(client.patch("/api/me", headers=bob.headers, json={"country": "de"}))
     course_id = credits["courses"][0]["course_id"]
@@ -174,6 +178,8 @@ def test_rules_are_typed_per_programme_and_matched(client, alice, bob):
     assert client.put(f"{path}/credit-rules", headers=bob.headers, json=rules).status_code == 404
     assert client.patch(f"/api/credits/courses/{course_id}", headers=bob.headers,
                         json={"kind": "lab"}).status_code == 404
+
+    assert ok(client.get("/api/credit-summaries", headers=bob.headers)) == []
 
     too_much = {"topics": [{"topic": "databases", "share": "0.7"}, {"topic": "logic", "share": "0.7"}]}
     assert client.patch(f"/api/credits/courses/{course_id}", headers=alice.headers,

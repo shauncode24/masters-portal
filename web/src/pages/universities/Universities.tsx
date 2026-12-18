@@ -7,12 +7,14 @@ import { DaysLeft, EligibilityBar, StatusPill, UniLogo } from '../../components/
 import { Button, controlClass, EmptyState, ErrorState, Loading } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import { countryName, termLabel } from '../../lib/countries'
+import { useCreditSummaries, type Summary } from '../../lib/credits'
 import { useAccount } from '../../lib/me'
 import {
   daysWords, formatDay, formatMoney, periodLabel, SETTLED, STAGES, useAction, useProgrammes,
   type ProgrammeRow, type Status,
 } from '../../lib/planner'
 import { useWide } from '../../lib/useWide'
+import { CreditStatus } from './detail/CreditStatus'
 import { Timeline } from './Timeline'
 
 const MAX_COMPARE = 4
@@ -168,8 +170,11 @@ function ApplicationBar({ p }: { p: ProgrammeRow }) {
 }
 
 function Card({
-  p, selected, toggle, canSelect, onAccept,
-}: { p: ProgrammeRow; selected: boolean; toggle: () => void; canSelect: boolean; onAccept?: () => void }) {
+  p, selected, toggle, canSelect, onAccept, credit,
+}: {
+  p: ProgrammeRow; selected: boolean; toggle: () => void; canSelect: boolean; onAccept?: () => void
+  credit?: Summary | null
+}) {
   const settled = SETTLED.includes(p.status)
   const title = `${p.name}, ${p.university.name}`
   const facts = [
@@ -226,7 +231,7 @@ function Card({
           </label>
         </div>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3 sm:grid-cols-4">
+      <div className={`mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3 ${p.university.country === 'de' ? 'sm:grid-cols-3 lg:grid-cols-5' : 'sm:grid-cols-4'}`}>
         <Stat label="Deadline">
           {p.deadline ? (
             <span className="block text-sm tabular-nums">
@@ -239,6 +244,9 @@ function Card({
         </Stat>
         <Stat label="Tuition"><Tuition p={p} /></Stat>
         <Stat label="Requirements"><EligibilityBar eligibility={p.eligibility} /></Stat>
+        {p.university.country === 'de' && (
+          <Stat label="Credit requirement">{credit !== undefined && <CreditStatus programmeId={p.id} credit={credit} />}</Stat>
+        )}
         <Stat label="Application documents"><ApplicationBar p={p} /></Stat>
       </div>
     </li>
@@ -290,6 +298,7 @@ function List({ country }: { country: 'us' | 'de' }) {
   const [params] = useSearchParams()
   const pendingView = params.get('pending') === '1'
   const query = useProgrammes()
+  const credits = useCreditSummaries(country === 'de')
   const accept = useAction((id: string) =>
     call(api.POST('/api/programmes/{programme_id}/accept', { params: { path: { programme_id: id } } })),
   )
@@ -446,6 +455,7 @@ function List({ country }: { country: 'us' | 'de' }) {
             <ul className="space-y-3">
               {rows.map((p) => (
                 <Card
+                  credit={credits.data ? credits.data.find((c) => c.programme_id === p.id) ?? null : undefined}
                   key={p.id}
                   p={p}
                   selected={picked.includes(p.id)}

@@ -107,7 +107,7 @@ def fill(api: httpx.Client) -> None:
     call("PATCH", "/me", json={
         "display_name": "Demo Germany", "country": "de",
         "intake": {"de": {"term": "winter", "year": 2027}},
-        "study_field": "Computer Science", "onboarding_step": None,
+        "onboarding_step": None,
     })
     call("PUT", "/profile/education/bachelor", json={
         "institution": "Example Institute of Technology", "board": "Example University",

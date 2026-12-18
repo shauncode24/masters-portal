@@ -313,7 +313,8 @@ def decide(rules: CreditRules, areas: list[AreaResult], degree: int, unreviewed:
     core = sum((a.missing for r, a in zip(rules.areas, areas) if r.core), ZERO)
     missing = f"Short by {_n(total)} ECTS."
     if total > 0 and unreviewed:
-        return "cannot_tell", f"Short by {_n(total)} ECTS so far, but {unreviewed} courses still need checking."
+        left = "1 course still needs" if unreviewed == 1 else f"{unreviewed} courses still need"
+        return "cannot_tell", f"Short by {_n(total)} ECTS so far, but {left} checking."
     if rules.max_core_missing is not None and core >= rules.max_core_missing:
         return "short_beyond_limit", (
             f"{_n(core)} core ECTS are missing; {_n(rules.max_core_missing)} or more rules it out."

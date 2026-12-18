@@ -15,7 +15,7 @@ from ..pipeline import overlap as overlap_rules
 from ..pipeline import topics as topic_rules
 from ..pipeline import units as unit_rules
 from ..schemas_credits import (
-    CourseCredit, CourseFactIn, CourseUnit, CreditMatch, CreditOverview, CreditRules, CreditSettings, Repeat,
+    CourseCredit, CourseFactIn, CourseUnit, CreditMatch, CreditOverview, CreditRules, CreditSettings, CreditSummary, Repeat,
     TopicChoice, TopicShare,
 )
 from . import curricular, syllabus
@@ -191,6 +191,23 @@ def _engine_course(c: dict) -> curricular.Course:
     )
 
 
+def _conversion(s: CreditSettings, courses: list, degree: int) -> str:
+    """How home credits become ECTS under the user's settings, in one sentence."""
+    if note := curricular.missing_setting(s, s.method):
+        return note
+    short = lambda v: f"{curricular.round2(Decimal(v)):f}".rstrip("0").rstrip(".")  # noqa: E731
+    if s.method == "contact_hours":
+        each = s.weeks * s.multiplier / s.hours_per_ects
+        return (f"1 weekly hour = {short(each)} ECTS ({s.weeks} weeks x {short(s.multiplier)} "
+                f"/ {short(s.hours_per_ects)} hours).")
+    if s.method == "course_count":
+        return f"Each course = {short(Decimal(degree) / s.total_courses)} ECTS ({degree} / {s.total_courses} courses)."
+    base = s.total_credits
+    if s.honours == "earned":
+        base = max(base, sum((c.credits for c in courses if c.credits and c.status != "failed"), Decimal(0)))
+    return f"1 of your credits = {short(Decimal(degree) / base)} ECTS ({degree} / {short(base)})."
+
+
 def overview(conn: Conn, user_id: UUID) -> CreditOverview:
     s = settings(conn, user_id)
     rows = _courses(conn, user_id)
@@ -209,7 +226,8 @@ def overview(conn: Conn, user_id: UUID) -> CreditOverview:
     if s.method == "contact_hours" and any(c.weekly_hours is None for c in courses):
         notes.append("Enter the weekly hours of each course.")
     return CreditOverview(
-        settings=s, degree_ects=degree, degree_ects_from=degree_from, topics=_CHOICES, courses=out, completed_ects=curricular.round2(totals["completed"]),
+        settings=s, degree_ects=degree, degree_ects_from=degree_from,
+        conversion=_conversion(s, courses, degree), topics=_CHOICES, courses=out, completed_ects=curricular.round2(totals["completed"]),
         in_progress_ects=curricular.round2(totals["in_progress"]), notes=notes,
     )
 
@@ -278,7 +296,33 @@ def save_rules(conn: Conn, user_id: UUID, programme_id: UUID, rules: CreditRules
     )
 
 
-def match(conn: Conn, user_id: UUID, programme_id: UUID, facts: Facts, today: date) -> CreditMatch:
+def summaries(conn: Conn, user_id: UUID, facts: Facts, today: date) -> list[CreditSummary]:
+    """Every German programme with rules, measured against the same courses."""
+    ids = conn.execute(
+        "select r.programme_id from app.credit_rule r "
+        "join app.programme p on p.id = r.programme_id and p.user_id = r.user_id "
+        "join app.university u on u.id = p.university_id and u.user_id = p.user_id "
+        "where r.user_id = %s and u.country = 'de'",
+        [user_id],
+    ).fetchall()
+    if not ids:
+        return []
+    rows = _courses(conn, user_id)
+    out = []
+    for row in ids:
+        found = match(conn, user_id, row["programme_id"], facts, today, rows)
+        if found.areas:
+            out.append(CreditSummary(
+                programme_id=row["programme_id"], outcome=found.outcome, message=found.message,
+                total_missing=found.total_missing, areas_met=sum(a.missing == 0 for a in found.areas),
+                areas_total=len(found.areas),
+            ))
+    return out
+
+
+def match(
+    conn: Conn, user_id: UUID, programme_id: UUID, facts: Facts, today: date, rows: list[dict] | None = None,
+) -> CreditMatch:
     programme = _programme(conn, user_id, programme_id, facts.country)
     stored = conn.execute(
         "select rules from app.credit_rule where programme_id = %s and user_id = %s", [programme_id, user_id]
@@ -289,7 +333,7 @@ def match(conn: Conn, user_id: UUID, programme_id: UUID, facts: Facts, today: da
     target = rules.degree_ects or degree_ects(conn, user_id, s)[0]
     hours = rules.hours_per_ects or s.hours_per_ects
 
-    rows = _courses(conn, user_id)
+    rows = _courses(conn, user_id) if rows is None else rows
     courses = [_engine_course(c) for c in rows]
     counted, unreviewed, graded = [], [], []
     transcript = Decimal(0)

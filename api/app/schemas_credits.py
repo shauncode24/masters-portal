@@ -101,6 +101,8 @@ class CreditOverview(BaseModel):
     # What the degree counts as, and where that comes from.
     degree_ects: int
     degree_ects_from: str
+    # The conversion in one sentence, for the screen.
+    conversion: str
     topics: list[TopicChoice]
     courses: list[CourseCredit]
     completed_ects: Decimal
@@ -222,6 +224,17 @@ Outcome = Literal[
     "no_rules", "cannot_tell", "sufficient", "sufficient_if_passed", "may_be_conditional", "short",
     "short_beyond_limit",
 ]
+
+
+class CreditSummary(BaseModel):
+    """One German programme's standing, for its card in the list."""
+
+    programme_id: UUID
+    outcome: Outcome
+    message: str
+    total_missing: Decimal
+    areas_met: int
+    areas_total: int
 
 
 class CreditMatch(BaseModel):

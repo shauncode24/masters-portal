@@ -1,25 +1,42 @@
 // Pieces the tabs of the programme page share.
-import { Plus, Trash2 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { ChevronDown, Plus, Trash2 } from 'lucide-react'
+import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Button, Notice } from '../../../components/ui'
 import type { ProgrammeDetail } from '../../../lib/planner'
 
 export type Detail = ProgrammeDetail
 
+/** Whether the blocks below can be folded away. */
+export const Collapsible = createContext(false)
+
 /** A titled block of a tab, with an optional note on the right. */
 export function Block({
-  title, aside, intro, children,
-}: { title: string; aside?: ReactNode; intro?: ReactNode; children: ReactNode }) {
+  title, aside, intro, help, defaultOpen = true, children,
+}: { title: string; aside?: ReactNode; intro?: ReactNode; help?: ReactNode; defaultOpen?: boolean; children: ReactNode }) {
+  const folds = useContext(Collapsible)
+  const [open, setOpen] = useState(defaultOpen)
+  const shown = !folds || open
   return (
-    <section className="space-y-3 rounded-2xl border border-border bg-surface p-4 sm:p-6 [&_input]:text-[13px] [&_select]:text-[13px] [&_textarea]:text-[13px] [&_input]:min-h-9 [&_select]:min-h-9 [&_label]:text-xs">
+    <section className="space-y-3 rounded-2xl border border-border bg-surface p-4 sm:px-6 sm:py-5 [&_input]:text-[13px] [&_select]:text-[13px] [&_textarea]:text-[13px] [&_input]:min-h-9 [&_select]:min-h-9 [&_label]:text-xs">
       <div className="space-y-1">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 className="font-serif text-lg font-medium">{title}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <div className="flex min-w-0 items-center gap-1">
+            <h2 className="font-serif text-lg font-medium">
+              {folds ? (
+                <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-9 items-center gap-2 text-left">
+                  <ChevronDown aria-hidden className={`size-4 shrink-0 text-text-muted ${open ? '' : '-rotate-90'}`} />
+                  {title}
+                </button>
+              ) : title}
+            </h2>
+            {help}
+          </div>
           {aside && <span className="text-xs text-text-muted">{aside}</span>}
         </div>
-        {intro && <p className="text-[13px] text-text-muted">{intro}</p>}
+        {intro && shown && <p className="text-[13px] text-text-muted">{intro}</p>}
       </div>
-      {children}
+      {/* Folded, not removed: what was typed inside stays. */}
+      <div hidden={!shown} className="space-y-3">{children}</div>
     </section>
   )
 }
