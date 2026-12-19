@@ -30,7 +30,7 @@ def recent(conn: Conn, user_id: UUID, programme_id: UUID | None = None, limit: i
     rows = conn.execute(
         "select id, action, detail, created_at from app.activity_log where user_id = %s "
         "and (action like 'auto.%%' or action in ('offer.answered', 'programme.moved', 'programme.created', "
-        "'application.status', 'document.uploaded', 'document.replaced', 'document.deleted', 'expense.created')) "
+        "'application.status', 'document.uploaded', 'document.replaced', 'document.deleted', 'expense.created', 'copilot.added')) "
         "and (%s::text is null or detail->>'programme_id' = %s or detail->>'programme' = %s) "
         "and coalesce(detail->>'country', %s) = %s "
         "order by created_at desc limit %s",
