@@ -14,6 +14,7 @@ import {
 } from '../../../lib/planner'
 import { useCopyRequirements } from './Readiness'
 import { Block, empty, Facts, FormActions, Remove, useFieldState, type Detail } from './shared'
+import { PasteRequirements } from './Paste'
 
 const SOURCE = { official: 'Official', third_party: 'Third party', ai: 'AI summary' }
 
@@ -277,6 +278,7 @@ export function AdmissionTab({ p }: { p: Detail }) {
     <div className="space-y-6">
       <Policy p={p} />
       <Requirements p={p} />
+      <PasteRequirements programmeId={p.id} officialUrl={p.official_url} />
       <Checks p={p} />
     </div>
   )

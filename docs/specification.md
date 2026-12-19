@@ -246,4 +246,5 @@ These override the sections above where they differ.
 - **Removing:** programmes, files and expenses go to a bin for 30 days. A removed programme takes its unpaid application fee with it; a paid one is kept.
 - **Exports:** calendar as `.ics`, expenses as CSV.
 - **Admin (2, 15):** accounts (email, dates, storage) and failed jobs; delete an account. No access to records.
-- **AI Copilot:** hidden from navigation until it is built.
+- **AI Copilot (12):** built as [copilot-plan.md](copilot-plan.md) describes, on Groq's free plan only, for admin accounts and those an admin enables. The other agents are not built.
+- **Pasted requirements (7):** the AI may read requirement text the user pastes, into suggestions the user adds one by one. Document extraction stays OCR and rules.

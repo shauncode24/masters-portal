@@ -1659,6 +1659,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/accounts/{user_id}/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Admin Set Ai */
+        patch: operations["admin_set_ai"];
+        trace?: never;
+    };
     "/api/admin/accounts/{user_id}": {
         parameters: {
             query?: never;
@@ -1671,6 +1688,196 @@ export interface paths {
         post?: never;
         /** Admin Delete Account */
         delete: operations["admin_delete_account"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/copilot/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Copilot Status */
+        get: operations["copilot_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/copilot/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Copilot Settings */
+        put: operations["copilot_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/copilot/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Conversations */
+        get: operations["list_conversations"];
+        put?: never;
+        post?: never;
+        /** Delete All Conversations */
+        delete: operations["delete_all_conversations"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/copilot/conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Conversation */
+        get: operations["read_conversation"];
+        put?: never;
+        post?: never;
+        /** Delete Conversation */
+        delete: operations["delete_conversation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/copilot/messages/{message_id}/sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What The Ai Saw */
+        get: operations["what_the_ai_saw"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/copilot/instant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Instant Answer */
+        post: operations["instant_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/copilot/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Message */
+        post: operations["send_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/copilot/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Weekly Summary */
+        post: operations["weekly_summary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/copilot/programmes/{programme_id}/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open Suggestions */
+        get: operations["open_suggestions"];
+        put?: never;
+        /** Read Pasted */
+        post: operations["read_pasted"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/copilot/proposals/{proposal_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Proposal */
+        post: operations["dismiss_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/copilot/proposals/{proposal_id}/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Proposal */
+        post: operations["add_proposal"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1760,6 +1967,11 @@ export interface components {
             role: string;
             /** Storage Bytes */
             storage_bytes: number;
+            /**
+             * Ai Enabled
+             * @default false
+             */
+            ai_enabled: boolean;
         };
         /** AdminOverview */
         AdminOverview: {
@@ -1783,6 +1995,11 @@ export interface components {
             verdict: "met" | "not_met" | "verify" | "unspecified";
             /** Message */
             message: string;
+        };
+        /** AiSwitch */
+        AiSwitch: {
+            /** Enabled */
+            enabled: boolean;
         };
         /** ApplicationIn */
         ApplicationIn: {
@@ -2225,6 +2442,38 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** Conversation */
+        Conversation: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ConversationDetail */
+        ConversationDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Messages */
+            messages: components["schemas"]["Message"][];
+        };
         /** Converted */
         Converted: {
             /** Amount */
@@ -2237,6 +2486,20 @@ export interface components {
             source: string | null;
             /** Locked */
             locked: boolean;
+        };
+        /** CopilotStatus */
+        CopilotStatus: {
+            /** Allowed */
+            allowed: boolean;
+            /** Consented */
+            consented: boolean;
+            /** Configured */
+            configured: boolean;
+            switches: components["schemas"]["Switches"];
+            /** Remaining */
+            remaining: number;
+            /** Daily Limit */
+            daily_limit: number;
         };
         /** CostEstimate */
         CostEstimate: {
@@ -3396,6 +3659,18 @@ export interface components {
             /** Count */
             count?: number | null;
         };
+        /** InstantIn */
+        InstantIn: {
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "due" | "missing" | "budget" | "visa";
+            /** Timezone */
+            timezone?: string | null;
+        };
         /** Intake */
         Intake: {
             /**
@@ -3532,6 +3807,46 @@ export interface components {
             /** Timezone */
             timezone?: string | null;
         };
+        /** Message */
+        Message: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "chat" | "instant" | "facts" | "summary";
+            /** Content */
+            content: string;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: components["schemas"]["Source"][];
+            /**
+             * Was Sent
+             * @default false
+             */
+            was_sent: boolean;
+            /**
+             * Proposals
+             * @default []
+             */
+            proposals: components["schemas"]["Proposal"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** ModuleResult */
         ModuleResult: {
             /** Name */
@@ -3665,6 +3980,23 @@ export interface components {
              * @enum {string}
              */
             response: "pending" | "accepted" | "declined";
+        };
+        /**
+         * Page
+         * @description Where the question was asked from.
+         */
+        Page: {
+            /** Programme Id */
+            programme_id?: string | null;
+            /** Screen */
+            screen?: ("finance" | "visa") | null;
+        };
+        /** PasteIn */
+        PasteIn: {
+            /** Text */
+            text: string;
+            /** Source Url */
+            source_url?: string | null;
         };
         /** Payment */
         Payment: {
@@ -4485,6 +4817,54 @@ export interface components {
             /** Field Match */
             field_match?: boolean | null;
         };
+        /** Proposal */
+        Proposal: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "task" | "requirement";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "added" | "dismissed";
+            /** Programme Id */
+            programme_id?: string | null;
+            task?: components["schemas"]["TaskProposal"] | null;
+            requirement?: components["schemas"]["RequirementProposal"] | null;
+        };
+        /**
+         * ProposalEdit
+         * @description The card as the user left it when pressing Add.
+         */
+        ProposalEdit: {
+            /** Title */
+            title?: string | null;
+            /** Due Date */
+            due_date?: string | null;
+            /** Priority */
+            priority?: ("low" | "normal" | "high") | null;
+            /** Category */
+            category?: ("application" | "document" | "test" | "lor" | "fee" | "visa" | "accommodation" | "travel" | "other") | null;
+            /** Programme Id */
+            programme_id?: string | null;
+            /** Kind */
+            kind?: ("cgpa" | "test" | "other") | null;
+            /** Label */
+            label?: string | null;
+            /** Min Value */
+            min_value?: number | string | null;
+            /** Test Name */
+            test_name?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+        };
         /** Provenance */
         Provenance: {
             /** Record Type */
@@ -4774,6 +5154,24 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** RequirementProposal */
+        RequirementProposal: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cgpa" | "test" | "other";
+            /** Label */
+            label: string;
+            /** Min Value */
+            min_value?: string | null;
+            /** Test Name */
+            test_name?: string | null;
+            /** Quote */
+            quote: string;
+            /** Source Url */
+            source_url?: string | null;
+        };
         /** ScopeRow */
         ScopeRow: {
             /**
@@ -4858,6 +5256,46 @@ export interface components {
             /** Courses */
             courses: components["schemas"]["CourseOut"][];
             gpa: components["schemas"]["Calc"];
+        };
+        /** SendIn */
+        SendIn: {
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /** Text */
+            text: string;
+            page?: components["schemas"]["Page"] | null;
+            /** Timezone */
+            timezone?: string | null;
+        };
+        /**
+         * SentToAi
+         * @description Exactly what left the server for one answer.
+         */
+        SentToAi: {
+            /** Messages */
+            messages: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** SettingsIn */
+        SettingsIn: {
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Academics */
+            academics?: boolean | null;
+            /** Money */
+            money?: boolean | null;
+            /** Notes */
+            notes?: boolean | null;
+        };
+        /** Source */
+        Source: {
+            /** Ref */
+            ref: string;
+            /** Label */
+            label: string;
+            /** To */
+            to: string;
         };
         /** StageCount */
         StageCount: {
@@ -4967,6 +5405,34 @@ export interface components {
              * @default []
              */
             gaps: components["schemas"]["Gap"][];
+        };
+        /** SummaryIn */
+        SummaryIn: {
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+        };
+        /**
+         * Switches
+         * @description What may be shared with the AI beyond programmes, deadlines and stages.
+         */
+        Switches: {
+            /**
+             * Academics
+             * @default false
+             */
+            academics: boolean;
+            /**
+             * Money
+             * @default false
+             */
+            money: boolean;
+            /**
+             * Notes
+             * @default false
+             */
+            notes: boolean;
         };
         /** SyllabusCounts */
         SyllabusCounts: {
@@ -5193,6 +5659,27 @@ export interface components {
             blocked_by: string[];
             /** Programme */
             programme?: string | null;
+        };
+        /** TaskProposal */
+        TaskProposal: {
+            /** Title */
+            title: string;
+            /** Due Date */
+            due_date?: string | null;
+            /**
+             * Priority
+             * @default normal
+             * @enum {string}
+             */
+            priority: "low" | "normal" | "high";
+            /**
+             * Category
+             * @default other
+             * @enum {string}
+             */
+            category: "application" | "document" | "test" | "lor" | "fee" | "visa" | "accommodation" | "travel" | "other";
+            /** Programme Id */
+            programme_id?: string | null;
         };
         /** TestIn */
         TestIn: {
@@ -9125,6 +9612,41 @@ export interface operations {
             };
         };
     };
+    admin_set_ai: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiSwitch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_delete_account: {
         parameters: {
             query?: never;
@@ -9147,6 +9669,419 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copilot_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopilotStatus"];
+                };
+            };
+        };
+    };
+    copilot_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopilotStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_conversations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversation"][];
+                };
+            };
+        };
+    };
+    delete_all_conversations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    read_conversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_conversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    what_the_ai_saw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentToAi"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    instant_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstantIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    weekly_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SummaryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_suggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proposal"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_pasted: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proposal"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proposal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proposal"];
                 };
             };
             /** @description Validation Error */

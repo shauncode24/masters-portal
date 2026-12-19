@@ -130,7 +130,7 @@ Settings live in one `.env` at the repository root (template: `.env.example`), r
 - Phase 5 done except its gate. Phase 6 (visa, relocation, arrival) is next.
 - The web bundle is about 610 kB (177 kB compressed); split it if first load feels slow.
 - App icons are placeholders.
-- The privacy policy is a draft (`draft-1`).
+- The privacy policy is a draft (`draft-2`).
 
 ## Decisions
 
@@ -150,14 +150,23 @@ Settings live in one `.env` at the repository root (template: `.env.example`), r
 ## Open
 
 - Screens in `designs/` for unbuilt phases (universities, finance, calendar, visa, copilot, admin and others): follow them when those phases are built.
-- AI features for other users? (Suggested: off unless the admin enables them.)
 - Where backups are kept.
-- A free AI option (phase 7).
+- AI Copilot: built, waiting for a Groq key and a live check (see the section above and `docs/owner-actions.md`).
 - Before deploying: run the job worker inside the API (free hosts have no worker), and measure OCR on the free server's 0.1 CPU.
 
 ## Interface polish pass (16 December 2026, not committed)
 
 UI only, no backend change. Programme form and tabs use smaller fields; styled `ChoiceField` replaces browser datalists; the Stage select sits at the top of the programme page and form (no focus ring); "Pending from research" hidden for now. Finance overview rebuilt with Panels and Tiles (month-by-month chart above spend vs budget), tab strip without scrollbars, Add expense and Add task dialogs share one grouped layout. Settings is now Panel based (Account, Appearance, Your data, Security) with label-left and control-right rows (`SettingRow`). Review queue (`pages/profile/Uploads.tsx`) now has summary tiles, a "Needs your review" panel and an Uploads panel. Checked in Edge at 1280px; dark theme and phone not yet checked.
+
+## AI Copilot (18 December 2026, not committed)
+
+All five phases of [copilot-plan.md](copilot-plan.md) are built. Migration `20261229000000_copilot.sql` (applied to the local database): chats, messages, suggestion cards, `role.ai_enabled`.
+
+- **Backend:** `agents/` (`guard` outbound filter, `views` allowlist, `groq`, `chat`, `tools`, `instant`, `requirements`, `dates`, `store`), `routers/copilot.py`. The AI is off without consent and `GROQ_API_KEY`, and only for admin or enabled accounts; 60 requests per user a day.
+- **Web:** `/copilot` (instant answers, chat, weekly summary, task cards, "What the AI saw", three sharing switches), "Paste requirements" on a programme's Admission tab, "Ask about this" links, a Settings section, "Allow AI" on Admin, privacy policy `draft-2`.
+- **Checked:** API suite 506 passed, 1 failed (`test_second_factor_is_enforced_once_enabled`, the known local two-factor setting); web type check, 39 unit tests, colour check, build; Edge at 1366 and 390 px and dark theme against a fake Groq.
+- **Not checked:** a real Groq call (no key in `.env`), so answer quality, tool calling and the real limits are untried; a real phone; the Docker images; a hosted deployment. The "Try again" button was added after the browser run.
+- **Limit:** the filter removes known formats and your own stored values; a private detail typed in other words can still get through.
 
 ## Audit follow-up (18 December 2026, not committed)
 

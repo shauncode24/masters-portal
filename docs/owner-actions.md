@@ -68,7 +68,17 @@ The free database keeps no backups of its own, so these matter.
 - [ ] Syllabus: run `.\run` (new migration), then check the third-year syllabus sections for leftover header lines, books or split tables, and try "Add syllabus" on a subject that has none
 - [ ] Phase 6: check the visa checklists against current official pages
 - [ ] Before opening sign-up to others: approve the privacy policy
-- [ ] Phase 7: choose a free AI option (no spending)
+- [x] Phase 7: choose a free AI option: Groq with gpt-oss (18 December 2026)
+- [x] Copilot: plan approved and built (18 December 2026)
+- [ ] Copilot: run the `git add` and `git commit` commands Claude gave you, one phase at a time
+- [ ] Copilot: run `.\run` (applies migration `20261229000000_copilot.sql` elsewhere and rebuilds the API and worker images)
+- [ ] Copilot: make your account admin ([deployment.md](deployment.md), step 2), or AI answers stay off for it
+- [ ] Copilot: create a free Groq account and API key and put it in `.env` as `GROQ_API_KEY` (never in chat or the repository), then run `.\run` again
+- [ ] Copilot: switch on Zero Data Retention in Groq's Data Controls before using real data
+- [ ] Copilot: check the limits on your Groq account's Limits page and tell Claude if they differ from 10 requests a minute, 100 a day, 8,000 tokens a minute
+- [ ] Copilot: read Groq's services agreement (18 or older, "not for consumer use") before enabling it for anyone else
+- [ ] Copilot: read the new privacy policy (`draft-2`) and approve it
+- [ ] Copilot: try a few questions with the real key, open "What the AI saw", and tell Claude about wrong answers or anything sent that should not be
 
 ## Decisions waiting for you
 
@@ -97,7 +107,7 @@ The free database keeps no backups of its own, so these matter.
 - [ ] Connectivity check: open Visa for each country; blocked account or deposit expenses marked paid tick their steps
 - [ ] Tell Claude about anything that looks wrong; the new behaviour was tested through the API and the web unit tests, not by clicking through every screen
 
-- [ ] Should other users get AI features? (Suggested: off unless you enable them.)
+- [x] AI for other users: off unless you enable them on the Admin screen (as built)
 
 - **Email verification is off (sign-up signs in at once).** Local: restart Supabase (`npx supabase@3.6.0 stop` then `npx supabase@3.6.0 start`, or just stop it and run `.\run`) to apply `enable_confirmations = false`. Hosted project: Authentication > Providers > Email > turn off "Confirm email". Turn it back on before opening sign-up to the public.
 
