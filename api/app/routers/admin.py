@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from ..db import Conn
 from ..deps import User, UserDb
 from ..errors import api_error
-from ..schemas import AccountDeletion
+from ..schemas import AccountDeletion, Strict
 from ..services import account
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -22,6 +22,8 @@ class AdminAccount(BaseModel):
     last_sign_in_at: datetime | None
     role: str
     storage_bytes: int
+    # Switched on by an administrator. Administrators can always use the AI.
+    ai_enabled: bool = False
 
 
 class JobFailure(BaseModel):
@@ -44,9 +46,10 @@ def _require_admin(db: Conn) -> None:
 
 
 def _overview(request: Request, db: Conn) -> AdminOverview:
+    ai = {r["admin_ai_accounts"] for r in db.execute("select * from app.admin_ai_accounts()").fetchall()}
     return AdminOverview(
         storage_quota_mb=request.app.state.settings.storage_quota_mb,
-        accounts=[AdminAccount(**r) for r in db.execute("select * from app.admin_accounts()").fetchall()],
+        accounts=[AdminAccount(**r, ai_enabled=r["user_id"] in ai) for r in db.execute("select * from app.admin_accounts()").fetchall()],
         failures=[JobFailure(**r) for r in db.execute("select * from app.admin_job_failures()").fetchall()],
     )
 
@@ -54,6 +57,18 @@ def _overview(request: Request, db: Conn) -> AdminOverview:
 @router.get("")
 def admin_overview(request: Request, user: User, db: UserDb) -> AdminOverview:
     _require_admin(db)
+    return _overview(request, db)
+
+
+class AiSwitch(Strict):
+    enabled: bool
+
+
+@router.patch("/accounts/{user_id}/ai")
+def admin_set_ai(user_id: UUID, data: AiSwitch, request: Request, user: User, db: UserDb) -> AdminOverview:
+    _require_admin(db)
+    if not db.execute("select app.admin_set_ai(%s, %s) as done", [user_id, data.enabled]).fetchone()["done"]:
+        raise api_error(404, "account_not_found", "That account no longer exists.")
     return _overview(request, db)
 
 

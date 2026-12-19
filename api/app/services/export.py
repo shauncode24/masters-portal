@@ -62,6 +62,9 @@ USER_TABLES: dict[str, set[str]] = {
     "course_fact": set(),
     "credit_rule": set(),
     "bin": set(),
+    "ai_conversation": set(),
+    "ai_message": set(),
+    "ai_proposal": set(),
 }
 
 # Stored encrypted. The job result keeps them that way; they are opened on download.

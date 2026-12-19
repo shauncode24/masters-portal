@@ -19,6 +19,12 @@ export function Admin() {
     onSuccess: () => queries.invalidateQueries({ queryKey: ['admin'] }),
   })
 
+  const ai = useMutation({
+    mutationFn: (account: { id: string; enabled: boolean }) =>
+      call(api.PATCH('/api/admin/accounts/{user_id}/ai', { params: { path: { user_id: account.id } }, body: { enabled: account.enabled } })),
+    onSuccess: () => queries.invalidateQueries({ queryKey: ['admin'] }),
+  })
+
   if (overview.error) return <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />
   if (!overview.data) return <Loading />
   const { accounts, failures, storage_quota_mb } = overview.data
@@ -39,6 +45,16 @@ export function Admin() {
               title={a.email}
               note={`${a.role} · joined ${day(a.created_at)} · last sign-in ${day(a.last_sign_in_at)} · ${size(a.storage_bytes)}`}
             >
+              {a.role !== 'admin' && (
+                <Button
+                  variant="secondary"
+                  className="min-h-9 px-3 text-[13px]"
+                  aria-pressed={a.ai_enabled}
+                  onClick={() => ai.mutate({ id: a.user_id, enabled: !a.ai_enabled })}
+                >
+                  {a.ai_enabled ? 'AI allowed: turn off' : 'Allow AI'}
+                </Button>
+              )}
               {a.user_id !== me.user_id && (
                 <Button variant="secondary" className="min-h-9 px-3 text-[13px]" onClick={() => ask(a.user_id, a.email)}>
                   Delete
@@ -48,6 +64,7 @@ export function Admin() {
           ))}
         </div>
         {remove.error && <Notice tone="danger">{remove.error.message}</Notice>}
+        {ai.error && <Notice tone="danger">{ai.error.message}</Notice>}
       </Panel>
       <Panel title="Failed background jobs" aside={String(failures.length)}>
         {failures.length ? (

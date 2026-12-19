@@ -90,6 +90,18 @@ def seed_planner(admin_db, user_id):
         "programme (user_id, university_id, name) values (%s, %s, 'P')", user_id, university["id"]
     )
     add("credit_rule (user_id, programme_id, rules) values (%s, %s, '{}')", user_id, programme["id"])
+    chat = add("ai_conversation (user_id, title, country) values (%s, 'C', 'us')", user_id)
+    message = add(
+        "ai_message (user_id, conversation_id, role, content) values (%s, %s, 'user', 'm')",
+        user_id,
+        chat["id"],
+    )
+    add(
+        "ai_proposal (user_id, kind, message_id, programme_id, data) values (%s, 'task', %s, %s, '{}')",
+        user_id,
+        message["id"],
+        programme["id"],
+    )
     add(
         "programme_requirement (user_id, programme_id, kind, label) values (%s, %s, 'other', 'R')",
         user_id,

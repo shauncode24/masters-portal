@@ -1,5 +1,6 @@
 import { COMPACT, PageHead } from '../../components/layout'
 import { AccountSection } from './AccountSection'
+import { AiSection } from './AiSection'
 import { AppearanceSection } from './AppearanceSection'
 import { BinSection } from './BinSection'
 import { DataSection } from './DataSection'
@@ -23,6 +24,7 @@ export function Settings() {
         </div>
         <div className="min-w-0 space-y-5">
           <SecuritySection />
+          <AiSection />
           <BinSection />
         </div>
       </div>
