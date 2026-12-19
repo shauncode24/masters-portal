@@ -119,7 +119,7 @@ describe('shell', () => {
     const tabs = await screen.findByRole('navigation', { name: 'Tabs' })
     expect(within(tabs).getAllByRole('link')).toHaveLength(5)
     const sidebar = screen.getByRole('navigation', { name: 'Main' })
-    expect(within(sidebar).getAllByRole('link')).toHaveLength(8)
+    expect(within(sidebar).getAllByRole('link')).toHaveLength(9)
     expect(requests[0].authorization).toBe('Bearer token')
   })
 

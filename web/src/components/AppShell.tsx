@@ -4,6 +4,7 @@ import {
   GraduationCap,
   House,
   IdCard,
+  MessageSquare,
   ShieldCheck,
   PanelLeftClose,
   PanelLeftOpen,
@@ -62,6 +63,7 @@ const REVIEW: Destination = { to: '/profile/uploads', label: 'Review queue', ico
 /** In the avatar menu on phones; the sidebar lists them under the review queue. */
 const MORE: Destination[] = [
   { to: '/visa', label: 'Visa and relocation', icon: IdCard },
+  { to: '/copilot', label: 'AI Copilot', icon: MessageSquare },
   { to: '/settings', label: 'Settings', icon: SlidersHorizontal },
 ]
 
@@ -293,7 +295,7 @@ export function AppShell() {
   const first = `/${pathname.split('/')[1]}`
   const title =
     ALL.find((destination) => destination.to === first)?.label ??
-    ({ '/search': 'Search', '/copilot': 'AI Copilot' }[first] || 'Not found')
+    (first === '/search' ? 'Search' : 'Not found')
 
   useEffect(() => {
     document.title = `${title} · ${APP_NAME}`
@@ -340,7 +342,7 @@ export function AppShell() {
       {/* The dashboard, profile, universities and calendar use the full width, with a small margin at each end. */}
       <main
         className={`mx-auto px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10 ${
-          pathname === '/' || pathname.startsWith('/universities') || pathname.startsWith('/calendar') || pathname.startsWith('/finance') || pathname.startsWith('/settings')
+          pathname === '/' || pathname.startsWith('/universities') || pathname.startsWith('/calendar') || pathname.startsWith('/finance') || pathname.startsWith('/settings') || pathname.startsWith('/copilot')
             ? 'space-y-6 lg:px-5'
             : pathname.startsWith('/profile')
               ? 'space-y-3 lg:px-5'

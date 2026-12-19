@@ -22,6 +22,7 @@ export const SHARED_KEYS = [
   ['activity'],
   ['referees'],
   ['accept-plan'],
+  ['copilot'],
 ] as const
 
 export function refreshAll(queries: QueryClient, except: readonly string[] = []) {

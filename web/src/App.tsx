@@ -13,7 +13,7 @@ import { Dashboard } from './pages/Dashboard'
 
 const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })))
 const Calendar = lazy(() => import('./pages/calendar/Calendar').then((m) => ({ default: m.Calendar })))
-const Copilot = lazy(() => import('./pages/placeholders').then((m) => ({ default: m.Copilot })))
+const Copilot = lazy(() => import('./pages/copilot/Copilot').then((m) => ({ default: m.CopilotPage })))
 const NotFound = lazy(() => import('./pages/placeholders').then((m) => ({ default: m.NotFound })))
 const Visa = lazy(() => import('./pages/Visa').then((m) => ({ default: m.Visa })))
 const FinancePage = lazy(() => import('./pages/finance/Finance').then((m) => ({ default: m.FinancePage })))

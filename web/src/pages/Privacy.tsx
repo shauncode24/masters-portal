@@ -28,7 +28,20 @@ export function Privacy() {
           significant actions on your account, and whatever you add: personal and passport details,
           marks, test scores, experience, preferences, the files you upload and the text read from
           them. Passport number and date of birth are stored encrypted. Files are read on our own
-          server; they are not sent to any AI service.
+          server; they are not sent to any AI service. Copilot chats are stored until you delete them.
+        </p>
+      </Section>
+      <Section title="AI Copilot" id="ai">
+        <p>
+          AI answers are off until you turn them on. When you ask a question, the app sends it to
+          Groq, a company in the United States, with your university and programme names,
+          requirements, deadlines, stages, checklist, task titles and visa steps. Text you paste to
+          read requirements is sent too. Marks, money and your own notes are sent only if you switch
+          each one on. Passport details, date of birth, your name and contact details, recommender
+          names, application numbers and uploaded files are never sent. A filter removes such details
+          from what you type, but it cannot catch everything. Groq does not train on this data and by
+          default does not keep it, though it may log it for up to 30 days to check for faults or
+          misuse. You can turn the AI off at any time.
         </p>
       </Section>
       <Section title="Who can see it">
