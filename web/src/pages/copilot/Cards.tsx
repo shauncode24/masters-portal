@@ -1,5 +1,5 @@
-// A suggestion from the AI: edit it, then Add or Dismiss. Nothing is saved before Add.
-import { useState } from 'react'
+// A suggestion from the AI: Approve or Dismiss, or edit it first. Nothing is saved before Approve.
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Field, Button, Notice } from '../../components/ui'
 import { Select } from '../../components/form'
@@ -7,7 +7,7 @@ import { COMPACT, Pill } from '../../components/layout'
 import { api, call } from '../../lib/api'
 import { timezone, type Proposal } from '../../lib/copilot'
 import { countryName, TERMS, termName } from '../../lib/countries'
-import { CATEGORIES, useAction, useProgrammes } from '../../lib/planner'
+import { CATEGORIES, formatDay, useAction, useProgrammes } from '../../lib/planner'
 import { asInput, text } from '../../lib/profile'
 import { normalizeUrl } from '../../lib/url'
 
@@ -15,7 +15,32 @@ export function ProposalCard({ card }: { card: Proposal }) {
   return card.programme ? <ProgrammeCard card={card} /> : <OtherCard card={card} />
 }
 
-/** A university and programme read from what was typed; saved only on "Yes". */
+/** The short form of a suggestion. */
+function Summary({ kicker, title, detail, edit, approve, dismiss, error }: {
+  kicker: string
+  title: string
+  detail: ReactNode
+  edit: () => void
+  approve: { run: () => void; busy: boolean }
+  dismiss: { run: () => void; busy: boolean }
+  error: Error | null
+}) {
+  return (
+    <article aria-label={title} className="space-y-1.5 rounded-xl border border-border bg-surface p-3">
+      <p className="text-xs text-text-muted">{kicker}</p>
+      <h3 className="text-[13px] font-semibold break-words">{title}</h3>
+      <p className="text-xs break-words text-text-muted">{detail}</p>
+      <div className="flex flex-wrap items-center gap-2 pt-1.5">
+        <Button size="sm" busy={approve.busy} onClick={approve.run}>Approve</Button>
+        <Button variant="secondary" size="sm" busy={dismiss.busy} onClick={dismiss.run}>Dismiss</Button>
+        <Button variant="tertiary" size="sm" onClick={edit}>Edit</Button>
+      </div>
+      {error && <Notice tone="danger">{error.message}</Notice>}
+    </article>
+  )
+}
+
+/** A university and programme read from what was typed; saved only on "Approve". */
 function ProgrammeCard({ card }: { card: Proposal }) {
   const found = card.programme!
   const [draft, setDraft] = useState({
@@ -45,12 +70,14 @@ function ProgrammeCard({ card }: { card: Proposal }) {
   const dismiss = useAction(() => call(api.POST('/api/copilot/proposals/{proposal_id}/dismiss', { params: { path } })))
   const status = add.data ? 'added' : dismiss.data ? 'dismissed' : card.status
   const money = found.country === 'de' ? 'EUR' : 'USD'
+  // A card missing a required value opens straight as a form.
+  const [editing, setEditing] = useState(!found.university_name || !found.name)
 
   if (status !== 'open') {
     const id = add.data?.programme_id ?? card.programme_id
     const label = `${draft.university_name}${draft.name ? ` · ${draft.name}` : ''}`
     return (
-      <p className="flex items-center gap-2 text-xs text-text-muted">
+      <p className="col-span-full flex items-center gap-2 text-xs text-text-muted">
         <Pill tone={status === 'added' ? 'success' : 'neutral'}>{status === 'added' ? 'Added' : 'Not added'}</Pill>
         {status === 'added' && id ? (
           <Link to={`/universities/${id}`} className="min-w-0 truncate font-medium text-accent">{label}</Link>
@@ -61,10 +88,33 @@ function ProgrammeCard({ card }: { card: Proposal }) {
     )
   }
 
+  if (!editing) {
+    const intake = draft.intake_term && draft.intake_year ? `${termName(draft.intake_term as (typeof TERMS)[number])} ${draft.intake_year}` : null
+    return (
+      <Summary
+        kicker={`Add programme (${countryName(found.country)}) · check against the official page`}
+        title={`${draft.university_name} · ${draft.name}`}
+        detail={[
+          draft.degree,
+          draft.city,
+          intake,
+          draft.deadline && `Deadline ${formatDay(draft.deadline)}`,
+          draft.fee_amount && `Fee ${money} ${draft.fee_amount}`,
+          draft.tuition_amount && `Tuition ${money} ${draft.tuition_amount}${draft.tuition_period ? ` (${draft.tuition_period})` : ''}`,
+          draft.official_url,
+        ].filter(Boolean).join(' · ')}
+        edit={() => setEditing(true)}
+        approve={{ run: () => add.mutate(undefined), busy: add.isPending }}
+        dismiss={{ run: () => dismiss.mutate(undefined), busy: dismiss.isPending }}
+        error={add.error ?? dismiss.error}
+      />
+    )
+  }
+
   return (
     <form
       aria-label="Suggested programme"
-      className={`space-y-3 rounded-xl border border-border bg-surface-muted p-3 ${COMPACT}`}
+      className={`col-span-full space-y-3 rounded-xl border border-border bg-surface p-3 ${COMPACT}`}
       onSubmit={(event) => {
         event.preventDefault()
         add.mutate(undefined)
@@ -97,9 +147,9 @@ function ProgrammeCard({ card }: { card: Proposal }) {
       </div>
       <Field label="Official page" maxLength={500} {...field('official_url')} />
       <div className="flex gap-2">
-        <Button type="submit" size="sm" busy={add.isPending}>Yes, add it</Button>
+        <Button type="submit" size="sm" busy={add.isPending}>Approve</Button>
         <Button variant="secondary" size="sm" busy={dismiss.isPending} onClick={() => dismiss.mutate(undefined)}>
-          No
+          Dismiss
         </Button>
       </div>
       {(add.error ?? dismiss.error) && <Notice tone="danger">{(add.error ?? dismiss.error)!.message}</Notice>}
@@ -148,20 +198,40 @@ function OtherCard({ card }: { card: Proposal }) {
   )
   const dismiss = useAction(() => call(api.POST('/api/copilot/proposals/{proposal_id}/dismiss', { params: { path } })))
   const status = add.data ? 'added' : dismiss.data ? 'dismissed' : card.status
+  const [editing, setEditing] = useState(task ? !task.title || !task.due_date : !found?.label)
 
   if (status !== 'open') {
     return (
-      <p className="flex items-center gap-2 text-xs text-text-muted">
+      <p className="col-span-full flex items-center gap-2 text-xs text-text-muted">
         <Pill tone={status === 'added' ? 'success' : 'neutral'}>{status === 'added' ? 'Added' : 'Dismissed'}</Pill>
         <span className="min-w-0 truncate">{task ? draft.title : draft.label}</span>
       </p>
     )
   }
 
+  if (!editing) {
+    const about = programmes.data?.programmes.find((p) => p.id === draft.programme_id)
+    return (
+      <Summary
+        kicker="Proposed change"
+        title={task ? `Add task: ${draft.title}` : `Add requirement: ${draft.label}`}
+        detail={
+          task
+            ? [draft.due_date && `Due ${formatDay(draft.due_date)}`, about && `${about.university.name} · ${about.name}`].filter(Boolean).join(' · ')
+            : `“${found?.quote}”`
+        }
+        edit={() => setEditing(true)}
+        approve={{ run: () => add.mutate(undefined), busy: add.isPending }}
+        dismiss={{ run: () => dismiss.mutate(undefined), busy: dismiss.isPending }}
+        error={add.error ?? dismiss.error}
+      />
+    )
+  }
+
   return (
     <form
       aria-label={task ? 'Suggested task' : 'Suggested requirement'}
-      className={`space-y-3 rounded-xl border border-border bg-surface-muted p-3 ${COMPACT}`}
+      className={`col-span-full space-y-3 rounded-xl border border-border bg-surface p-3 ${COMPACT}`}
       onSubmit={(event) => {
         event.preventDefault()
         add.mutate(undefined)
@@ -207,7 +277,7 @@ function OtherCard({ card }: { card: Proposal }) {
         </>
       )}
       <div className="flex gap-2">
-        <Button type="submit" size="sm" busy={add.isPending}>Add</Button>
+        <Button type="submit" size="sm" busy={add.isPending}>Approve</Button>
         <Button variant="secondary" size="sm" busy={dismiss.isPending} onClick={() => dismiss.mutate(undefined)}>
           Dismiss
         </Button>

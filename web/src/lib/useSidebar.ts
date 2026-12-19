@@ -11,7 +11,6 @@ export interface Size {
 }
 
 export const SIDEBAR: Size = { key: 'sidebar', collapsed: 64, min: 176, max: 320, initial: 208 }
-export const CHATS: Size = { key: 'copilot-side', collapsed: 44, min: 224, max: 448, initial: 272 }
 
 interface Stored {
   width: number

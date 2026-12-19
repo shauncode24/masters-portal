@@ -293,6 +293,8 @@ export function AppShell() {
   useAutoRates()
   const secondary = useSecondary()
   const first = `/${pathname.split('/')[1]}`
+  // The Copilot is exactly one screen tall: its conversation scrolls, the page does not.
+  const fitted = first === '/copilot'
   const title =
     ALL.find((destination) => destination.to === first)?.label ??
     (first === '/search' ? 'Search' : 'Not found')
@@ -304,7 +306,7 @@ export function AppShell() {
 
   return (
     <div
-      className="min-h-dvh lg:pl-[var(--sidebar)]"
+      className={`lg:pl-[var(--sidebar)] ${fitted ? 'flex h-dvh flex-col' : 'min-h-dvh'}`}
       style={{ '--sidebar': `${sidebar.width}px` } as CSSProperties}
     >
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-[var(--sidebar)] flex-col gap-4 border-r border-sidebar-border bg-sidebar p-3 lg:flex">
@@ -341,8 +343,8 @@ export function AppShell() {
       {/* Bottom padding keeps content clear of the phone tab bar. */}
       {/* The dashboard, profile, universities and calendar use the full width, with a small margin at each end. */}
       <main
-        className={`mx-auto px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10 ${
-          pathname === '/' || pathname.startsWith('/universities') || pathname.startsWith('/calendar') || pathname.startsWith('/finance') || pathname.startsWith('/settings') || pathname.startsWith('/copilot')
+        className={fitted ? 'flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto px-4 pt-4 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:px-5 lg:pb-3' : `mx-auto px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10 ${
+          pathname === '/' || pathname.startsWith('/universities') || pathname.startsWith('/calendar') || pathname.startsWith('/finance') || pathname.startsWith('/settings')
             ? 'space-y-6 lg:px-5'
             : pathname.startsWith('/profile')
               ? 'space-y-3 lg:px-5'

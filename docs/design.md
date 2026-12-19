@@ -68,7 +68,7 @@ Places that cannot read CSS variables (the PWA manifest, the `theme-color` meta 
 - **Profile tabs:** related tabs are grouped with a divider. A "To check" mark means a value was read and not confirmed, or a figure does not add up; "Complete" means filled in, not checked by a university.
 - **Field errors:** where the server names a field, the message shows under it.
 - **Programme form:** sections are labelled Required or Optional, the footer names what is still needed to save, and after saving the programme page says what is still open before it is ready to apply.
-- **Copilot:** conversation and composer share one card. An empty chat shows two AI suggestions and "More suggestions"; once a chat has messages the quick answers fold away. "What the AI saw" reads plainly first, with the exact data under "Technical details".
+- **Copilot:** follows the owner's mockup: conversation on the left with the composer at its foot; chat history and the sharing switches in a right column (a "Chats" drawer on phones). Answers carry a "Written by AI" or "From your records" label and a "Records used" row. Suggestions are short cards with Approve, Dismiss and Edit. "What the AI saw" opens under the answer. Starter questions, including the no-AI answers, show only in an empty chat (and when the AI is off). The page is exactly one screen tall: only the conversation (and the right column) scroll.
 
 ## Accessibility and writing
 

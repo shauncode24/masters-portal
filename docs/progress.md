@@ -215,3 +215,13 @@ The owner's UI/UX audit was checked against the code and turned into [ui-audit-p
 - **AI Copilot:** one card for chat and composer, fewer suggestions at once, quick answers fold away, a plainer "What the AI saw".
 - **Waiting:** the structure of AI answers waits for a live Groq key.
 - **Checked:** web type check, colour check, 39 web tests, build, Edge at 1366 and 390 px with a stand-in for Groq and a throwaway account (since deleted). No API code changed. Not checked: dark theme, a real phone, a real Groq call.
+
+## AI Copilot redesign (19 December 2026, not committed, owner's mockup)
+
+- **Layout:** new heading, conversation without a surrounding box, composer at the foot, chat history with dates and sharing toggles on the right.
+- **Answers:** AI or records label, "Records used" links, suggestion cards with Approve, Dismiss and Edit, "What the AI saw" opens in place.
+- **Removed:** the drag-to-resize and hide control on the chat list, and quick answers inside a started chat (they show in an empty chat).
+- **Changed from the mockup:** the privacy line says programmes, deadlines and checklist are always sent. "Move a task" cards are not possible yet: the Copilot can only add.
+- **Checked:** web type check, colour check, 39 web tests, build, Edge at 1366 and 390 px and dark theme with a stand-in for Groq. No API code changed. Not checked: a real phone, a real Groq call.
+- **Follow-up (owner):** the page is one screen tall with the conversation scrolling inside it, and the message box text is centred.
+- **Follow-up (owner):** 4 px scrollbars; in the right column only the chat list scrolls, so sharing and the privacy line stay on screen (checked at 900, 730 and 620 px tall).
