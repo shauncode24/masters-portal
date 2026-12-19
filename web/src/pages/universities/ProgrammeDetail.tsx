@@ -143,6 +143,7 @@ function Content({ p }: { p: Programme }) {
         {!p.accepted && (
           <button type="button" onClick={() => accept.mutate(undefined)} className={headButton('dark')}>Accept from research</button>
         )}
+        <Link to={`/copilot?programme=${p.id}`} className={headButton('outline')}>Ask about this</Link>
         <Link to={`/universities/${p.id}/edit`} className={headButton('outline')}>Edit</Link>
         {/* The rare actions. Closes when the focus moves elsewhere. */}
         <details

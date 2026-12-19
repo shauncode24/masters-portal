@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
+from .agents.groq import Groq
 from .auth import TokenVerifier
 from .config import Settings
 from .db import Database
@@ -14,6 +15,7 @@ from .pipeline.templates import load_templates
 from .routers import (
     admin,
     bin,
+    copilot,
     credits,
     documents, finance, health, jobs, planner, profile, sections, syllabus, universities, visa,
 )
@@ -49,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             thread.join(timeout=10)
         app.state.database.close()
         app.state.storage.close()
+        app.state.groq.close()
 
     production = settings.environment == "production"
     app = FastAPI(
@@ -66,6 +69,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.fx = Frankfurter(settings.frankfurter_url)
     app.state.cipher = FieldCipher(settings.field_encryption_key.get_secret_value())
     app.state.templates = load_templates(settings.templates_dir)
+    app.state.groq = Groq(settings)
     app.state.verifier = TokenVerifier.for_supabase(settings.auth_url, settings.server_url)
 
     # Stops an oversized upload before it is read. The exact limit is checked per file.
@@ -89,7 +93,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Authorization", "Content-Type"],
         expose_headers=["Content-Disposition"],
     )
-    routers = (health, profile, sections, documents, jobs, universities, planner, finance, syllabus, visa, credits, settings_router, bin, admin)
+    routers = (health, profile, sections, documents, jobs, universities, planner, finance, syllabus, visa, credits, settings_router, bin, admin, copilot)
     for module in routers:
         app.include_router(module.router, prefix="/api")
     return app

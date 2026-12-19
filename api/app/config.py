@@ -6,7 +6,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Bump when the privacy policy changes; users are then asked to accept it again.
 # web/src/lib/config.ts holds the same value, and a test keeps them equal.
-PRIVACY_POLICY_VERSION = "draft-1"
+PRIVACY_POLICY_VERSION = "draft-2"
+# Bump when what the Copilot sends changes; users must turn it on again.
+AI_CONSENT_VERSION = "1"
 
 
 # The one settings file, at the repository root. In the container there is none and
@@ -42,6 +44,15 @@ class Settings(BaseSettings):
     smtp_password: SecretStr = SecretStr("")
     smtp_from: str = "departure@localhost"
     smtp_starttls: bool = True
+    # AI Copilot, on Groq's free plan only. An empty key switches the AI off.
+    groq_api_key: SecretStr = SecretStr("")
+    groq_url: str = "https://api.groq.com/openai/v1"
+    groq_model: str = "openai/gpt-oss-120b"
+    # Tried once when the first model is rate limited.
+    groq_fallback_model: str = "openai/gpt-oss-20b"
+    # Requests per user per day; one answer can take up to three.
+    ai_daily_limit: int = 60
+    ai_max_output_tokens: int = 900
     # For a host with no separate worker: run the job worker inside the API process.
     run_worker: bool = False
 

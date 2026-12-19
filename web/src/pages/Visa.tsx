@@ -3,7 +3,7 @@
 import { ExternalLink, IdCard } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { PageHeader } from '../components/layout'
+import { headButton, PageHeader } from '../components/layout'
 import { TextArea } from '../components/form'
 import { Documents, download } from '../components/profile/Documents'
 import { ViewerContext } from '../components/profile/viewerContext'
@@ -127,7 +127,9 @@ export function Visa() {
   const next = items.find((i) => i.status === 'todo' || i.status === 'in_progress')
   return (
     <div className="space-y-6">
-      <PageHeader title="Visa and relocation" />
+      <PageHeader title="Visa and relocation">
+        <Link to="/copilot?screen=visa" className={headButton('outline')}>Ask about this</Link>
+      </PageHeader>
       <p className="text-[13px] text-text-muted">
         {countryName(country)} checklist.{' '}
         {intake_start

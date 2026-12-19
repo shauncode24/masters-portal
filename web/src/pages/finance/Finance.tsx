@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { NavLink, Route, Routes } from 'react-router'
+import { Link, NavLink, Route, Routes } from 'react-router'
 import { COMPACT, headButton, PageHead } from '../../components/layout'
 import { CURRENCIES, useCurrency, useExpenses, useRates, type Horizon } from '../../lib/finance'
 import { useAccount } from '../../lib/me'
@@ -47,6 +47,7 @@ export function FinancePage() {
               </button>
             ))}
           </div>
+          <Link to="/copilot?screen=finance" className={headButton('outline')}>Ask about this</Link>
           <button type="button" onClick={() => setTarget({})} className={headButton('dark')}>
             <Plus aria-hidden className="size-4" />Expense
           </button>
