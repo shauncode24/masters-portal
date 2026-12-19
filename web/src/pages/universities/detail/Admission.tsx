@@ -105,7 +105,7 @@ function Requirements({ p }: { p: Detail }) {
   )
   return (
     <Block
-      title="Requirements"
+      title="Requirements tracked against your profile"
       intro="Each one is compared with your profile. Documents are on the Application tab; the minimum grade is in the admission rules above. Add language test minimums here, with the section minimum and how long a result stays valid."
       aside={
         <button type="button" onClick={() => flag.mutate(!p.recheck)} className="inline-flex min-h-9 items-center gap-1 text-accent">
@@ -128,6 +128,11 @@ function Requirements({ p }: { p: Detail }) {
                 )}
               </div>
               <p className="text-xs text-text-muted">{r.message}</p>
+              {r.section_mins && Object.keys(r.section_mins).length > 0 && (
+                <p className="text-xs text-text-muted">
+                  At least {Object.entries(r.section_mins).map(([part, v]) => `${part} ${v}`).join(', ')}
+                </p>
+              )}
               {r.kind === 'test' && (r.section_min || r.validity_months) && (
                 <p className="text-xs text-text-muted">
                   {r.section_min ? `At least ${r.section_min} in each section` : ''}
@@ -167,6 +172,7 @@ function Requirements({ p }: { p: Detail }) {
       ) : (
         empty('No requirements yet. Add the ones from the official page; each is compared with your profile.')
       )}
+      <Checks p={p} />
       {toRule.error && <Notice tone="danger">{toRule.error.message}</Notice>}
       {siblings.length > 0 && (
         <label className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
@@ -198,7 +204,7 @@ function Policy({ p }: { p: Detail }) {
   const german = p.university.country === 'de' || p.gpa_scale === 'de'
   return (
     <Block
-      title="Their admission rules"
+      title="Official admission rules"
       intro="What the programme asks, and how your profile measures up. Change these with Edit."
       aside={<Link to={`/universities/${p.id}/edit`} className="text-accent">Edit</Link>}
     >
@@ -219,7 +225,7 @@ function Policy({ p }: { p: Detail }) {
       )}
       {p.grade_converted && german && (
         <p className="rounded-lg bg-surface-muted p-3 text-[13px]">
-          Your CGPA is about <strong className="tabular-nums">{p.grade_converted}</strong> on the German scale (1.0 is best, 4.0 is the lowest pass).
+          Your CGPA is about <strong className="text-xl tabular-nums">{p.grade_converted}</strong> on the German scale (1.0 is best, 4.0 is the lowest pass).
           <span className="block text-xs text-text-muted">{p.grade_how}</span>
         </p>
       )}
@@ -255,21 +261,24 @@ function Checks({ p }: { p: Detail }) {
   const colour = { missing: 'danger', expired: 'warning', unreadable: 'warning', incomplete: 'warning' } as const
   const names = { missing: 'Missing', expired: 'Expired', unreadable: 'Unreadable', incomplete: 'Incomplete' }
   return (
-    <Block title="Missing from your profile" intro="Documents and test results the requirements above need that your profile does not have yet.">
+    <div className="space-y-2">
+      <h3 className="text-xs font-medium text-text-muted">Missing from your profile</h3>
       {p.checks.length ? (
-        <ul className="divide-y divide-border border-y border-border">
-          {p.checks.map((c, i) => (
-            <li key={i} className="flex items-center justify-between gap-3 py-2 text-[13px]">
-              <span>{c.message}</span>
-              <Pill tone={colour[c.code]}>{names[c.code]}</Pill>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="divide-y divide-border border-y border-border">
+            {p.checks.map((c, i) => (
+              <li key={i} className="flex items-center justify-between gap-3 py-2 text-[13px]">
+                <span>{c.message}</span>
+                <Pill tone={colour[c.code]}>{names[c.code]}</Pill>
+              </li>
+            ))}
+          </ul>
+          <Link to="/profile/uploads" className="text-xs font-medium text-accent">Open uploads →</Link>
+        </>
       ) : (
         empty(p.requirements.some((r) => r.kind !== 'other') ? 'Nothing is missing for the requirements listed.' : 'Add document and test requirements to run this check.')
       )}
-      {p.checks.length > 0 && <Link to="/profile/uploads" className="text-xs font-medium text-accent">Open uploads →</Link>}
-    </Block>
+    </div>
   )
 }
 
@@ -279,7 +288,6 @@ export function AdmissionTab({ p }: { p: Detail }) {
       <Policy p={p} />
       <Requirements p={p} />
       <PasteRequirements programmeId={p.id} officialUrl={p.official_url} />
-      <Checks p={p} />
     </div>
   )
 }

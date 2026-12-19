@@ -3,13 +3,14 @@ import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { TextArea } from '../../../components/form'
-import { headButton, Panel } from '../../../components/layout'
+import { headButton } from '../../../components/layout'
 import { Modal } from '../../../components/Modal'
 import { Button, Notice, UrlField } from '../../../components/ui'
 import { api, call } from '../../../lib/api'
 import { useCopilotStatus } from '../../../lib/copilot'
 import { normalizeUrl } from '../../../lib/url'
 import { ProposalCard } from '../../copilot/Cards'
+import { Block } from './shared'
 
 const MAX = 6000
 
@@ -41,12 +42,19 @@ export function PasteRequirements({ programmeId, officialUrl }: { programmeId: s
       }
     },
   })
-  if (!ai?.allowed || !ai.configured) return null
+  if (!ai) return null
+  if (!ai.allowed || !ai.configured) {
+    return (
+      <Block title="AI suggestions waiting for you">
+        <p className="text-xs text-text-muted">The AI assistant is not available for this account. Add requirements by hand above.</p>
+      </Block>
+    )
+  }
 
   return (
-    <Panel
-      title="Paste requirements"
-      note="The AI reads text you copy from the official page. Nothing is saved until you press Add."
+    <Block
+      title="AI suggestions waiting for you"
+      intro="The AI reads text you copy from the official page. Nothing is saved until you press Add."
       aside={
         ai.consented ? (
           <button type="button" onClick={() => setOpen(true)} className={headButton('outline')}>Paste text</button>
@@ -58,7 +66,7 @@ export function PasteRequirements({ programmeId, officialUrl }: { programmeId: s
       {suggestions.data?.length ? (
         suggestions.data.map((card) => <ProposalCard key={card.id} card={card} />)
       ) : (
-        <p className="text-xs text-text-muted">No suggestions waiting.</p>
+        <p className="text-xs text-text-muted">No suggestions waiting. To get some, use “Paste text” with the requirements from the official page.</p>
       )}
       {open && (
         <Modal label="Paste requirements" dirty={!!text} onClose={() => setOpen(false)} className="">
@@ -88,6 +96,6 @@ export function PasteRequirements({ programmeId, officialUrl }: { programmeId: s
           )}
         </Modal>
       )}
-    </Panel>
+    </Block>
   )
 }

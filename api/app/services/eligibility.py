@@ -183,12 +183,13 @@ def _compare(
         if expired:
             when = f" on {expires:%d %b %Y}" if expires else ""
             return "verify", f"Your {requirement['test_name']} result has expired{when}."
-        if minimum is None:
+        asked_in_parts = requirement.get("section_mins") or requirement.get("section_min") is not None
+        if minimum is None and not asked_in_parts:
             return "met", f"{requirement['test_name']} taken; no minimum is stated."
         value = _number(score)
-        if value is None:
+        if value is None and minimum is not None:
             return "verify", f"Your {requirement['test_name']} score is not recorded."
-        if value < minimum:
+        if minimum is not None and value < minimum:
             return "not_met", f"Your score is {value:g}; {minimum:g} is asked.{_other_attempt(facts, name, value, minimum)}"
         verdict, message = _test_details(requirement, facts, key, value, minimum, today)
         if verdict == "met" and expires and deadline and expires < deadline:
@@ -229,8 +230,19 @@ def _other_attempt(facts: Facts, name: str, used: Decimal, minimum: Decimal) -> 
 def _test_details(
     requirement: dict, facts: Facts, name: str, value: Decimal, minimum: Decimal, today: date | None
 ) -> tuple[str, str]:
-    """Overall score is enough; now the section minimum and the validity window."""
+    """Overall score is enough; now the section minimums and the validity window."""
     label = requirement["test_name"]
+    overall = f"Overall {value:g} is enough, but " if minimum is not None else ""
+    asked: dict = requirement.get("section_mins") or {}
+    if asked:
+        sections = facts.test_sections.get(name) or {}
+        scores = {part: _number(sections.get(part.lower())) for part in asked}
+        low = [f"{part} {v:g} is below {asked[part]:g}" for part, v in scores.items() if v is not None and v < asked[part]]
+        if low:
+            return "not_met", f"{overall}{', '.join(low)}."
+        absent = [part for part, v in scores.items() if v is None]
+        if absent:
+            return "verify", f"Your {label} {', '.join(absent)} score is not recorded."
     section_min: Decimal | None = requirement.get("section_min")
     if section_min is not None:
         sections = facts.test_sections.get(name) or {}
@@ -239,7 +251,7 @@ def _test_details(
             return "verify", f"Your {label} section scores are not all recorded; {section_min:g} is asked in each."
         low = [f"{k.title()} {v:g}" for k, v in scores.items() if v is not None and v < section_min]
         if low:
-            return "not_met", f"Overall {value:g} is enough, but {', '.join(low)} is below {section_min:g}."
+            return "not_met", f"{overall}{', '.join(low)} is below {section_min:g}."
     months: int | None = requirement.get("validity_months")
     if months:
         taken = facts.test_dates.get(name)
@@ -247,6 +259,8 @@ def _test_details(
             return "verify", f"Your {label} date is not recorded; it must be at most {months} months old."
         if today and taken + timedelta(days=round(months * 30.4)) < today:
             return "verify", f"Your {label} result from {taken:%d %b %Y} is older than {months} months."
+    if minimum is None:
+        return "met", f"Every part of your {label} meets what is asked."
     return "met", f"Your score is {value:g}; {minimum:g} is asked."
 
 

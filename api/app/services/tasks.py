@@ -95,7 +95,7 @@ def evidence(conn: Conn, user_id: UUID, application_id: UUID, key: str) -> str |
         ).fetchall()
         if not items:
             return "The checklist is empty."
-        open_ = sum(1 for x in items if x["status"] not in ("final", "submitted"))
+        open_ = sum(1 for x in items if x["status"] != "final")
         return f"{open_} document{'s are' if open_ != 1 else ' is'} not final yet." if open_ else None
     if key == "fee":
         row = q(

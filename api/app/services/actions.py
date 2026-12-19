@@ -319,7 +319,7 @@ def copy_requirements(conn: Conn, user_id: UUID, programme_id: UUID, source_id: 
             continue
         values = {k: r[k] for k in (
             "kind", "label", "test_name", "min_value", "document_slot", "subject_area", "waived", "source_url",
-            "source_kind", "verified_on", "evidence", "section_min", "validity_months")}
+            "source_kind", "verified_on", "evidence", "section_min", "section_mins", "validity_months")}
         insert_row(conn, "programme_requirement", {"user_id": user_id, "programme_id": programme_id, "position": position, **values})
         position += 1
         copied += 1

@@ -86,7 +86,12 @@ export const DOC_STATUS = [
   { value: 'not_started', label: 'Not started' },
   { value: 'drafted', label: 'Drafted' },
   { value: 'final', label: 'Final' },
+] as const
+
+export const DOC_SUBMISSION = [
+  { value: 'not_submitted', label: 'Not submitted' },
   { value: 'submitted', label: 'Submitted' },
+  { value: 'accepted', label: 'Accepted' },
 ] as const
 
 export const LOR_STATUS = [

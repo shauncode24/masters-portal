@@ -1,6 +1,6 @@
 // How a German programme's credit requirement stands, in a few words.
 import { Link } from 'react-router'
-import { useCreditSummaries, type Match, type Summary } from '../../../lib/credits'
+import { type Match, type Summary } from '../../../lib/credits'
 
 export const OUTCOMES: Record<Match['outcome'], [string, 'success' | 'warning' | 'danger' | 'neutral']> = {
   no_rules: ['No rules yet', 'neutral'],
@@ -37,10 +37,4 @@ export function CreditStatus({ programmeId, credit }: { programmeId: string; cre
       </p>
     </div>
   )
-}
-
-export function CreditTile({ programmeId }: { programmeId: string }) {
-  const query = useCreditSummaries(true)
-  if (!query.data) return null
-  return <CreditStatus programmeId={programmeId} credit={query.data.find((c) => c.programme_id === programmeId) ?? null} />
 }

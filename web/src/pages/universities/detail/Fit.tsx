@@ -43,10 +43,10 @@ function Items({ p }: { p: Detail }) {
             return (
               <div key={kind.value} className="space-y-1">
                 <h3 className="text-xs font-medium text-text-muted">{kind.label}</h3>
-                <ul className="divide-y divide-border border-y border-border">
+                <ul className="space-y-2">
                   {rows.map((i) => (
-                    <li key={i.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2">
-                      <div className="min-w-0 flex-1">
+                    <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border p-3">
+                      <div className="min-w-0 flex-1 basis-full sm:basis-0">
                         <p className="text-[13px] font-medium">
                           {i.name}
                           {i.url && (
@@ -62,13 +62,15 @@ function Items({ p }: { p: Detail }) {
                           </p>
                         )}
                       </div>
+                      <span className="[&_select]:w-40">
                       <InlineSelect
                         label={`Interest in ${i.name}`}
                         value={i.interest ?? ('' as 'low')}
                         options={[{ value: '' as 'low', label: 'Interest…' }, ...INTEREST]}
                         onChange={(interest) => change.mutate({ id: i.id, body: { interest: interest || null } })}
                       />
-                      <Remove label={`Remove ${i.name}`} onConfirm={() => remove.mutate(i.id)} />
+                      </span>
+                      <span className="ml-auto"><Remove label={`Remove ${i.name}`} onConfirm={() => remove.mutate(i.id)} /></span>
                     </li>
                   ))}
                 </ul>

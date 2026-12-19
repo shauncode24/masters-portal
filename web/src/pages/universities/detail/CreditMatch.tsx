@@ -1,5 +1,6 @@
 // The programme's side of German credit matching: its rules, typed by the user, and how the
 // user's courses measure up. The server does all the matching.
+import { headButton } from '../../../components/layout'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Download, Plus, Printer } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
@@ -341,9 +342,16 @@ function RulesForm({ p, match }: { p: Detail; match: Match }) {
             </li>
           ))}
         </ul>
-        <button type="button" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-border-strong px-3 text-[13px] font-medium text-accent" onClick={addArea}>
+        <button
+          type="button"
+          className={draft.areas.length
+            ? 'inline-flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-border-strong px-3 text-[13px] font-medium text-accent'
+            : headButton('primary')}
+          onClick={addArea}
+        >
           <Plus aria-hidden className="size-4" /> Add a subject area
         </button>
+        {!draft.areas.length && <p className="text-xs text-text-muted">Save the rules to compare them with your courses.</p>}
 
         <details className="rounded-xl border border-border p-3">
           <summary className="cursor-pointer text-[13px] font-medium">

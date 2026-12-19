@@ -10179,8 +10179,7 @@
                 "enum": [
                   "not_started",
                   "drafted",
-                  "final",
-                  "submitted"
+                  "final"
                 ]
               },
               {
@@ -10188,6 +10187,22 @@
               }
             ],
             "title": "Status"
+          },
+          "submission": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "not_submitted",
+                  "submitted",
+                  "accepted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submission"
           },
           "note": {
             "anyOf": [
@@ -10259,10 +10274,48 @@
             "enum": [
               "not_started",
               "drafted",
-              "final",
-              "submitted"
+              "final"
             ],
             "title": "Status"
+          },
+          "submission": {
+            "type": "string",
+            "enum": [
+              "not_submitted",
+              "submitted",
+              "accepted"
+            ],
+            "title": "Submission",
+            "default": "not_submitted"
+          },
+          "file": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "available"
+            ],
+            "title": "File",
+            "default": "missing"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "profile",
+              "programme"
+            ],
+            "title": "Source",
+            "default": "programme"
+          },
+          "attention": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attention"
           },
           "note": {
             "anyOf": [
@@ -10812,6 +10865,73 @@
           "rationale"
         ],
         "title": "EvidenceOut"
+      },
+      "ExamIn": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "test_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Test Name"
+          },
+          "min_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Value"
+          },
+          "section_mins": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 10000.0,
+                  "minimum": 0.0
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "propertyNames": {
+              "maxLength": 60,
+              "minLength": 1
+            },
+            "type": "object",
+            "maxProperties": 12,
+            "title": "Section Mins",
+            "default": {}
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "test_name"
+        ],
+        "title": "ExamIn",
+        "description": "An exam the programme asks for, as typed on the programme form. The overall is never worked out."
       },
       "ExpenseIn": {
         "properties": {
@@ -13406,6 +13526,17 @@
           "tab": {
             "type": "string",
             "title": "Tab"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "in_progress",
+              "ready",
+              "waiting"
+            ],
+            "title": "Group",
+            "default": "not_started"
           }
         },
         "type": "object",
@@ -16545,6 +16676,21 @@
               }
             ],
             "title": "Confirm Submit"
+          },
+          "exams": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ExamIn"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exams"
           }
         },
         "additionalProperties": false,
@@ -18456,6 +18602,20 @@
             ],
             "title": "Section Min"
           },
+          "section_mins": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Mins"
+          },
           "validity_months": {
             "anyOf": [
               {
@@ -20126,6 +20286,18 @@
           "done": {
             "type": "boolean",
             "title": "Done"
+          },
+          "done_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done At"
           },
           "depends_on": {
             "items": {

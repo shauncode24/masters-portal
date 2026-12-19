@@ -267,27 +267,27 @@ function Overview({ rows }: { rows: ProgrammeRow[] }) {
   const count = (o: string) => live.filter((p) => p.outcome === o).length
   return (
     <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <div className="rounded-xl border border-border bg-surface p-3">
+      <div className="rounded-xl border border-border bg-surface px-3 py-2">
         <dt className="text-xs text-text-muted">Programmes</dt>
-        <dd className="font-serif text-xl tabular-nums">{live.length}</dd>
+        <dd className="font-serif text-lg tabular-nums">{live.length}</dd>
         <dd className="text-xs text-text-muted">{applying} applying · {applied} applied</dd>
       </div>
-      <div className="rounded-xl border border-border bg-surface p-3">
+      <div className="rounded-xl border border-border bg-surface px-3 py-2">
         <dt className="text-xs text-text-muted">Next deadline</dt>
-        <dd className="font-serif text-xl">{next ? formatDay(next.deadline) : '—'}</dd>
+        <dd className="font-serif text-lg">{next ? formatDay(next.deadline) : '—'}</dd>
         <dd className="truncate text-xs text-text-muted">{next ? `${next.name} · ${daysWords(next.days_left!)}` : 'None coming up'}</dd>
       </div>
-      <div className="rounded-xl border border-border bg-surface p-3">
+      <div className="rounded-xl border border-border bg-surface px-3 py-2">
         <dt className="text-xs text-text-muted">Applications ready</dt>
-        <dd className="font-serif text-xl tabular-nums">
+        <dd className="font-serif text-lg tabular-nums">
           {live.filter((p) => p.documents_total > 0 && p.documents_done === p.documents_total).length}
           <span className="text-sm text-text-muted"> of {live.filter((p) => p.documents_total > 0).length}</span>
         </dd>
         <dd className="text-xs text-text-muted">With every required document final</dd>
       </div>
-      <div className="rounded-xl border border-border bg-surface p-3">
+      <div className="rounded-xl border border-border bg-surface px-3 py-2">
         <dt className="text-xs text-text-muted">Decisions</dt>
-        <dd className="font-serif text-xl tabular-nums">{count('admitted')} <span className="text-sm text-text-muted">admitted</span></dd>
+        <dd className="font-serif text-lg tabular-nums">{count('admitted')} <span className="text-sm text-text-muted">admitted</span></dd>
         <dd className="text-xs text-text-muted">{count('waitlisted')} waitlisted · {count('rejected')} rejected</dd>
       </div>
     </dl>
@@ -382,15 +382,13 @@ function List({ country }: { country: 'us' | 'de' }) {
           icon={GraduationCap}
           title={pendingView ? 'Nothing is waiting' : `No programmes in ${countryName(country)} yet`}
           action={
-            pendingView ? undefined : (
-              <Link to="/universities/new" className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 text-sm font-medium text-on-accent">
-                Add a programme
-              </Link>
-            )
+            <Link to="/universities/new" className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 text-sm font-medium text-on-accent">
+              Add a programme
+            </Link>
           }
         >
           {pendingView
-            ? 'Programmes the research assistant finds will wait here until you accept them.'
+            ? 'The research assistant is not built yet, so nothing can arrive here and research cannot be started. Add programmes yourself for now.'
             : 'Add a programme with its deadline and requirements to start tracking it.'}
         </EmptyState>
       ) : (
@@ -451,7 +449,8 @@ function List({ country }: { country: 'us' | 'de' }) {
               <SlidersHorizontal aria-hidden className="size-4" />
               Filters
             </button>
-            {chips.map((chip) => (
+            {/* With the panel open its fields already show these; only the search stays. */}
+            {chips.filter((chip) => !open || chip.key === 'q').map((chip) => (
               <span key={chip.key} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-surface-muted px-3 text-[13px]">
                 {chip.text}
                 <button type="button" aria-label={`Remove filter ${chip.text}`} onClick={() => set({ [chip.key]: '' })}>
@@ -471,9 +470,12 @@ function List({ country }: { country: 'us' | 'de' }) {
                 </select>
               </label>
               {chosen.length > 0 && <span className="text-[13px] text-text-muted">{chosen.length} selected</span>}
+              {chosen.length < 2 && <span id="compare-hint" className="text-xs text-text-muted">Choose at least two programmes</span>}
               <button
                 type="button"
                 disabled={chosen.length < 2}
+                title={chosen.length < 2 ? 'Choose at least two programmes' : undefined}
+                aria-describedby={chosen.length < 2 ? 'compare-hint' : undefined}
                 onClick={() => void navigate(`/universities/compare?ids=${chosen.join(',')}`)}
                 className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 text-[13px] font-medium disabled:opacity-50"
               >

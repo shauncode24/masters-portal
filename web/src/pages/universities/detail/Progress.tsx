@@ -19,37 +19,50 @@ function Tasks({ p }: { p: Detail }) {
   const done = useAction(({ id, done }: { id: string; done: boolean }) =>
     call(api.POST(done ? '/api/tasks/{task_id}/reopen' : '/api/tasks/{task_id}/complete', { params: { path: { task_id: id } } })),
   )
+  const open = p.tasks.filter((t) => !t.done)
+  const finished = p.tasks.filter((t) => t.done)
+  const row = (t: Task) => (
+    <li key={t.id} className="flex items-start gap-3 py-2">
+      <input
+        type="checkbox"
+        aria-label={`Done: ${t.title}`}
+        checked={t.done}
+        disabled={!t.done && t.blocked_by.length > 0}
+        onChange={() => {
+          // The app can see the work is not done; say so before it is ticked by hand.
+          if (!t.done && t.evidence && !window.confirm(`${t.evidence} Mark it done anyway?`)) return
+          done.mutate({ id: t.id, done: t.done })
+        }}
+        className="mt-1 size-4 accent-accent"
+      />
+      <button type="button" onClick={() => setSheet({ task: t })} className="min-w-0 flex-1 text-left">
+        <span className={`block text-[13px] font-medium ${t.done ? 'text-text-muted line-through' : ''}`}>{t.title}</span>
+        <span className="block text-xs text-text-muted">
+          {t.done && t.done_at ? `Done ${formatDay(t.done_at.slice(0, 10))}` : formatDay(t.due_date)} · {categoryName(t.category)}
+          {t.blocked_by.length > 0 && !t.done && ` · waits for ${t.blocked_by.join('; ')}`}
+          {t.auto_done && t.done && ' · ticked by the app'}
+          {!t.done && t.evidence && ` · ${t.evidence}`}
+        </span>
+      </button>
+      {t.priority === 'high' && !t.done && <Pill tone="warning">High</Pill>}
+    </li>
+  )
   return (
-    <Block title="Tasks" aside={`${p.tasks.filter((t) => !t.done).length} open`} intro="Steps counted back from the deadline, or your own.">
+    <Block title="Tasks" aside={`${open.length} open`} intro="Steps counted back from the deadline, or your own.">
       {p.tasks.length ? (
-        <ul className="divide-y divide-border border-y border-border">
-          {p.tasks.map((t) => (
-            <li key={t.id} className="flex items-start gap-3 py-2">
-              <input
-                type="checkbox"
-                aria-label={`Done: ${t.title}`}
-                checked={t.done}
-                disabled={!t.done && t.blocked_by.length > 0}
-                onChange={() => {
-                  // The app can see the work is not done; say so before it is ticked by hand.
-                  if (!t.done && t.evidence && !window.confirm(`${t.evidence} Mark it done anyway?`)) return
-                  done.mutate({ id: t.id, done: t.done })
-                }}
-                className="mt-1 size-4 accent-accent"
-              />
-              <button type="button" onClick={() => setSheet({ task: t })} className="min-w-0 flex-1 text-left">
-                <span className={`block text-[13px] font-medium ${t.done ? 'text-text-muted line-through' : ''}`}>{t.title}</span>
-                <span className="block text-xs text-text-muted">
-                  {formatDay(t.due_date)} · {categoryName(t.category)}
-                  {t.blocked_by.length > 0 && !t.done && ` · waits for ${t.blocked_by.join('; ')}`}
-                  {t.auto_done && t.done && ' · ticked by the app'}
-                  {!t.done && t.evidence && ` · ${t.evidence}`}
-                </span>
-              </button>
-              {t.priority === 'high' && !t.done && <Pill tone="warning">High</Pill>}
-            </li>
-          ))}
-        </ul>
+        <>
+          {open.length ? (
+            <ul className="divide-y divide-border border-y border-border">{open.map(row)}</ul>
+          ) : (
+            empty('No open tasks.')
+          )}
+          {finished.length > 0 && (
+            <details>
+              <summary className="flex min-h-9 cursor-pointer items-center text-[13px] font-medium text-text-muted">Completed ({finished.length})</summary>
+              <ul className="divide-y divide-border border-y border-border">{finished.map(row)}</ul>
+            </details>
+          )}
+        </>
       ) : (
         empty('No tasks yet. Build a timeline counted back from the deadline, or add your own.')
       )}
@@ -143,7 +156,7 @@ function Offers({ p }: { p: Detail }) {
           </div>
         </form>
       ) : (
-        <button type="button" onClick={() => setAdding(true)} className={headButton('outline')}>
+        <button type="button" onClick={() => setAdding(true)} className={headButton(p.offers.length ? 'outline' : 'primary')}>
           <Plus aria-hidden className="size-4" /> Record a decision
         </button>
       )}
@@ -170,18 +183,46 @@ function History({ p }: { p: Detail }) {
   )
 }
 
+// Ticks are in the task list and stage changes in History; neither is repeated here.
+const ELSEWHERE = ['auto.task_done', 'auto.task_reopened', 'application.status']
+const GROUPED: Record<string, (n: number) => string> = {
+  'auto.document_drafted': (n) => `Updated ${n} document statuses`,
+  'auto.document_reset': (n) => `Set ${n} documents back to not started`,
+  'auto.checklist': (n) => `Changed the document checklist ${n} times`,
+  'document.uploaded': (n) => `${n} files uploaded`,
+}
+
 function Changes({ p }: { p: Detail }) {
-  const feed = useActivity(p.id).data
-  if (!feed?.length) return null
+  const feed = (useActivity(p.id).data ?? []).filter((a) => !ELSEWHERE.includes(a.action))
+  if (!feed.length) return null
+  // The same kind of event on the same day reads as one line.
+  const groups = new Map<string, typeof feed>()
+  for (const a of feed) {
+    const key = a.action in GROUPED ? `${a.action}|${a.created_at.slice(0, 10)}` : a.id
+    groups.set(key, [...(groups.get(key) ?? []), a])
+  }
   return (
-    <Block title="What changed" intro="Things you did and things the app did for you. Automatic ones are marked.">
+    <Block title="What changed" intro="What the app and your files changed. Automatic ones are marked.">
       <ul className="divide-y divide-border border-y border-border text-[13px]">
-        {feed.slice(0, 15).map((a) => (
-          <li key={a.id} className="flex flex-wrap justify-between gap-2 py-2">
-            <span>{a.automatic && <Pill tone="neutral">Automatic</Pill>} {a.message}</span>
-            <span className="text-text-muted">{formatDay(a.created_at.slice(0, 10))}</span>
-          </li>
-        ))}
+        {[...groups.values()].slice(0, 10).map((rows) => {
+          const [first] = rows
+          const day = <span className="text-text-muted">{formatDay(first.created_at.slice(0, 10))}</span>
+          const mark = first.automatic && <Pill tone="neutral">Automatic</Pill>
+          return (
+            <li key={first.id} className="py-2">
+              {rows.length === 1 ? (
+                <div className="flex flex-wrap justify-between gap-2"><span>{mark} {first.message}</span>{day}</div>
+              ) : (
+                <details>
+                  <summary className="flex cursor-pointer flex-wrap justify-between gap-2">
+                    <span>{mark} {GROUPED[first.action](rows.length)}</span>{day}
+                  </summary>
+                  <ul className="list-disc space-y-1 pt-1 pl-5 text-text-muted">{rows.map((a) => <li key={a.id}>{a.message}</li>)}</ul>
+                </details>
+              )}
+            </li>
+          )
+        })}
       </ul>
     </Block>
   )

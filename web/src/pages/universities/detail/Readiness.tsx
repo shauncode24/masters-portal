@@ -14,41 +14,31 @@ import type { TabKey } from '../tabs'
 const href = (id: string, line: { to?: string | null; tab?: string | null }) =>
   line.to ?? `/universities/${id}${line.tab ? `?tab=${line.tab}` : ''}`
 
-export function FitList({ id, fit }: { id: string; fit: Fit }) {
+/** What is missing, as one card each with the way to fix it, documents apart from the rest. */
+function Needs({ id, lines }: { id: string; lines: Fit['need'] }) {
+  const groups = [
+    { title: 'Grades and tests', rows: lines.filter((l) => !l.key.startsWith('adm:doc:')) },
+    { title: 'Documents', rows: lines.filter((l) => l.key.startsWith('adm:doc:')) },
+  ].filter((g) => g.rows.length)
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <div>
-        <p className="mb-1 text-xs font-medium text-text-muted">You have</p>
-        {fit.have.length ? (
-          <ul className="divide-y divide-border border-y border-border">
-            {fit.have.map((l) => (
-              <li key={l.key} className="flex items-start gap-2 py-2 text-[13px]">
-                <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
-                <span className="min-w-0 flex-1">{l.label}<span className="block text-xs text-text-muted">{l.message}</span></span>
+    <>
+      {groups.map((g) => (
+        <div key={g.title} className="space-y-1.5">
+          <h3 className="text-xs font-medium text-text-muted">{g.title} to add · {g.rows.length}</h3>
+          <ul className="grid gap-2 lg:grid-cols-2">
+            {g.rows.map((l) => (
+              <li key={l.key} className="flex items-center gap-3 rounded-lg border border-border border-l-4 border-l-warning px-3 py-2 text-[13px]">
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{l.label}</span>
+                  <span className="block text-xs text-text-muted">{l.message}</span>
+                </span>
+                <Link to={href(id, l)} aria-label={`Fix ${l.label}`} className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-border-strong px-3 text-xs font-medium text-accent">Fix</Link>
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="text-[13px] text-text-muted">Nothing from your profile applies yet.</p>
-        )}
-      </div>
-      <div>
-        <p className="mb-1 text-xs font-medium text-text-muted">You need</p>
-        {fit.need.length ? (
-          <ul className="divide-y divide-border border-y border-border">
-            {fit.need.map((l) => (
-              <li key={l.key} className="flex items-start gap-2 py-2 text-[13px]">
-                <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-                <span className="min-w-0 flex-1">{l.label}<span className="block text-xs text-text-muted">{l.message}</span></span>
-                <Link to={href(id, l)} className="shrink-0 text-accent">Fix</Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-[13px] text-success">Everything this programme asks for is in your profile.</p>
-        )}
-      </div>
-    </div>
+        </div>
+      ))}
+    </>
   )
 }
 
@@ -68,14 +58,54 @@ export function Warnings({ p, go }: { p: Pick<ProgrammeRow, 'warnings'> & { id: 
 }
 
 export function ReadinessBlock({ p, go }: { p: Detail; go: (tab: TabKey) => void }) {
+  const e = p.eligibility
+  const done = !p.fit.need.length && (p.fit.have.length > 0 || e.total > 0)
+  const total = p.fit.have.length + p.fit.need.length
+  const facts = [
+    e.total > 0 && e.met === e.total && `Programme requirements ${e.met}/${e.total} met`,
+    e.total > 0 && !e.not_met && !e.verify && !e.unspecified && 'All academic requirements satisfied',
+    !p.checks.length && p.requirements.some((r) => r.kind !== 'other') && 'Required profile documents available',
+    p.documents_done < p.documents_total && 'Programme-specific submission documents may still need to be finalised',
+  ].filter(Boolean) as string[]
   return (
     <Block
       title="You have / You need"
-      intro="Worked out from your profile, so nothing here is typed twice. Add something once in your profile and every programme sees it."
+      intro="Worked out from your profile. Having a file in your profile is not the same as being ready to submit."
       aside={p.field_match === false ? 'Your field of study is not in this programme’s name' : undefined}
     >
       <Warnings p={p} go={go} />
-      <FitList id={p.id} fit={p.fit} />
+      {done ? (
+        <div className="space-y-2 rounded-lg bg-success/12 p-3 text-[13px]">
+          <p className="flex items-center gap-2 font-medium">
+            <CircleCheck aria-hidden className="size-4 shrink-0 text-success" />
+            Your profile currently satisfies all listed admission requirements
+          </p>
+          <ul className="list-disc pl-6 text-text-muted">{facts.map((f) => <li key={f}>{f}</li>)}</ul>
+        </div>
+      ) : total > 0 ? (
+        <div className="space-y-1.5">
+          <p className="text-sm font-medium">{p.fit.have.length} of {total} in place</p>
+          <div aria-hidden className="h-2 overflow-hidden rounded-full bg-border">
+            <span className="block h-full bg-success" style={{ width: `${(p.fit.have.length / total) * 100}%` }} />
+          </div>
+        </div>
+      ) : (
+        <p className="text-[13px] text-text-muted">Nothing is listed to check yet. Add the requirements on the Admission tab.</p>
+      )}
+      <Needs id={p.id} lines={p.fit.need} />
+      {p.fit.have.length > 0 && (
+        <div className="space-y-1.5">
+          <h3 className="text-xs font-medium text-text-muted">You have · {p.fit.have.length}</h3>
+          <ul className="flex flex-wrap gap-2">
+            {p.fit.have.map((l) => (
+              <li key={l.key} title={l.message} className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-3 py-1 text-xs font-medium">
+                <CircleCheck aria-hidden className="size-3.5 shrink-0 text-success" />
+                {l.label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </Block>
   )
 }

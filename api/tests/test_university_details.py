@@ -193,3 +193,73 @@ def test_a_ranking_is_kept_on_the_university_and_can_be_cleared(client, alice):
     assert kept["university"]["ranking"] == 42
     cleared = ok(client.patch(url, headers=alice.headers, json={"ranking": None}))
     assert cleared["university"]["ranking"] is None
+
+
+def test_preparation_and_submission_are_separate(client, alice):
+    # A new programme comes with its checklist.
+    programme = add_programme(client, alice, university_name="MIT")
+    cv = next(d for d in programme["documents"] if d["kind"] == "cv")
+    assert (cv["status"], cv["submission"], cv["file"], cv["attention"]) == ("not_started", "not_submitted", "missing", None)
+
+    def edit(**body):
+        changed = ok(client.patch(f"/api/checklist/{cv['id']}", headers=alice.headers, json=body))
+        return next(d for d in changed["documents"] if d["id"] == cv["id"])
+
+    assert edit(status="drafted")["attention"] == "No file selected"
+    # Sending makes it final; taking "final" back means it was not sent.
+    sent = edit(submission="submitted")
+    assert (sent["status"], sent["submission"]) == ("final", "submitted")
+    assert edit(submission="accepted")["submission"] == "accepted"
+    back = edit(status="drafted")
+    assert (back["status"], back["submission"]) == ("drafted", "not_submitted")
+
+
+def test_two_documents_cannot_share_a_name(client, alice):
+    programme = add_programme(client, alice, country="de", university_name="TUM")
+    app = programme["application_id"]
+    again = client.post(f"/api/applications/{app}/documents", headers=alice.headers,
+                        json={"kind": "other", "label": "motivation letter"})
+    assert again.status_code == 409
+    cv = next(d for d in programme["documents"] if d["kind"] == "cv")
+    renamed = client.patch(f"/api/checklist/{cv['id']}", headers=alice.headers, json={"label": "Passport"})
+    assert renamed.status_code == 409
+    labels = [a["label"] for a in programme["next_actions"]]
+    assert len(labels) == len(set(labels))
+
+
+def test_an_uploaded_passport_counts_without_a_typed_number(client, alice):
+    from io import BytesIO
+
+    from PIL import Image
+
+    picture = BytesIO()
+    Image.new("RGB", (40, 40), "white").save(picture, "PNG")
+    ok(client.post("/api/documents", headers=alice.headers, data={"slot": "passport"},
+                   files={"file": ("passport.png", picture.getvalue(), "image/png")}), 201)
+    programme = add_programme(client, alice, university_name="MIT")
+    item = next(d for d in programme["documents"] if d["kind"] == "passport")
+    assert item["have"] is True and item["file"] == "available"
+    assert not [line for line in programme["fit"]["need"] if line["label"] == "Passport"]
+
+
+def test_exams_on_the_form_keep_the_typed_overall_and_each_part(client, alice):
+    programme = add_programme(client, alice, university_name="MIT", exams=[
+        {"test_name": "IELTS", "min_value": "7", "section_mins": {"Writing": "6.5", "Reading": "6"}},
+    ])
+    [ielts] = programme["requirements"]
+    assert (ielts["label"], float(ielts["min_value"])) == ("IELTS 7", 7)
+    assert ielts["section_mins"] == {"Writing": 6.5, "Reading": 6}
+
+    def save(exams):
+        return ok(client.patch(f"/api/programmes/{programme['id']}", headers=alice.headers, json={"exams": exams}))
+
+    # No overall typed: none is made up from the parts.
+    changed = save([{"id": ielts["id"], "test_name": "IELTS", "min_value": "", "section_mins": {"Writing": "6"}},
+                    {"test_name": "My entrance test", "min_value": "50"}])
+    first, second = changed["requirements"]
+    assert (first["id"], first["min_value"], first["label"]) == (ielts["id"], None, "IELTS score")
+    assert second["label"] == "My entrance test 50"
+    # Saving without the list leaves them; an empty list removes them.
+    untouched = ok(client.patch(f"/api/programmes/{programme['id']}", headers=alice.headers, json={"city": "Boston"}))
+    assert len(untouched["requirements"]) == 2
+    assert save([])["requirements"] == []

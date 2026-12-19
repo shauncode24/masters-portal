@@ -50,7 +50,7 @@ function Cost({ p }: { p: Detail }) {
           </li>
         )}
         {Number(c.funding) > 0 && (
-          <li className="flex items-baseline justify-between gap-3 py-2 text-sm font-medium">
+          <li className="-mx-2 flex items-baseline justify-between gap-3 rounded-lg bg-surface-muted px-2 py-2.5 text-base font-semibold">
             <span>After funding</span>
             <span className="tabular-nums">{money(c.net)}</span>
           </li>
@@ -58,7 +58,7 @@ function Cost({ p }: { p: Detail }) {
       </ul>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-xl bg-surface-muted p-3 text-[13px]">
-          <p className="text-xs text-text-muted">Your budget</p>
+          <p className="text-xs text-text-muted">Your budget, against the estimated cost</p>
           <p className="text-base font-medium tabular-nums">{c.budget === null ? 'Not set' : money(c.budget)}</p>
           <p className={c.within_budget === false ? 'text-danger' : c.within_budget ? 'text-success' : 'text-text-muted'}>
             {verdict}
@@ -68,9 +68,10 @@ function Cost({ p }: { p: Detail }) {
           {c.budget === null && <Link to="/finance/budgets" className="text-xs text-accent">Set a budget →</Link>}
         </div>
         <div className="rounded-xl bg-surface-muted p-3 text-[13px]">
-          <p className="text-xs text-text-muted">{p.university.country === 'de' ? 'Blocked account for the visa' : 'Proof of funds'}</p>
+          <p className="text-xs text-text-muted">{p.university.country === 'de' ? 'Visa blocked-account requirement' : 'Visa proof of funds'}</p>
           <p className="text-base font-medium tabular-nums">{c.funds_proof === null ? 'Not added' : money(c.funds_proof)}</p>
-          <p className="text-xs text-text-muted">{p.funds_note ?? 'Shown to the visa office; not part of the total above.'}</p>
+          <p className="text-xs text-text-muted">Money to show for the visa, not an extra tuition or living cost. It is not part of the total above.</p>
+          {p.funds_note && <p className="text-xs text-text-muted">{p.funds_note}</p>}
         </div>
       </div>
       {c.missing.length > 0 && (
@@ -120,6 +121,11 @@ function FundingList({ p }: { p: Detail }) {
                 />
                 <Remove label={`Remove ${f.name}`} ask={`Remove ${f.name}?`} onConfirm={() => remove.mutate(f.id)} />
               </div>
+              <p className={`text-xs ${f.status === 'awarded' ? 'text-success' : 'text-text-muted'}`}>
+                {f.status !== 'awarded'
+                  ? 'Not counted in the cost yet'
+                  : f.amount ? 'Lowers the estimated cost above' : 'Awarded; add the amount to lower the cost'}
+              </p>
               {f.eligibility && <p className="text-xs text-text-muted">Eligibility: {f.eligibility}</p>}
               {f.note && <p className="text-xs text-text-muted">{f.note}</p>}
               {f.url && (
@@ -174,20 +180,26 @@ function FundingList({ p }: { p: Detail }) {
   )
 }
 
+/** The rates behind the total, kept out of the way: only the application fee's state is new here. */
 function Charges({ p }: { p: Detail }) {
   const money = (v: string | null) => formatMoney(v, p.tuition_currency)
+  const fee = p.fee_status === 'waived' ? 'Waived' : p.fee_amount ? `${formatMoney(p.fee_amount, p.fee_currency)} · ${p.fee_status === 'paid' ? 'paid' : 'not paid'}` : null
   return (
-    <Block title="Charges" aside={p.tuition_currency}>
-      <Facts
-        rows={[
-          ['Tuition', p.tuition_amount !== null ? (Number(p.tuition_amount) === 0 ? 'None' : `${money(p.tuition_amount)} ${periodLabel(p.tuition_period)}`) : null],
-          [p.university.country === 'de' ? 'Semester contribution' : 'Mandatory fees', p.semester_contribution ? `${money(p.semester_contribution)} / sem` : null],
-          ['Living costs', p.living_cost_monthly ? `${money(p.living_cost_monthly)} / month` : null],
-          [p.university.country === 'de' ? 'Blocked account' : 'Proof of funds', p.funds_proof_amount ? money(p.funds_proof_amount) : null],
-          ['Application fee', p.fee_status === 'waived' ? 'Waived' : p.fee_amount ? `${formatMoney(p.fee_amount, p.fee_currency)} · ${p.fee_status === 'paid' ? 'paid' : 'not paid'}` : null],
-        ]}
-      />
-    </Block>
+    <details className="rounded-2xl border border-border bg-surface p-4 sm:px-6">
+      <summary className="flex min-h-9 cursor-pointer flex-wrap items-center justify-between gap-2 text-[13px]">
+        <span className="font-medium">Rates and application fee</span>
+        <span className="text-text-muted">Application fee: {fee ?? 'not added'}</span>
+      </summary>
+      <div className="pt-2">
+        <Facts
+          rows={[
+            ['Tuition', p.tuition_amount !== null ? (Number(p.tuition_amount) === 0 ? 'None' : `${money(p.tuition_amount)} ${periodLabel(p.tuition_period)}`) : null],
+            [p.university.country === 'de' ? 'Semester contribution' : 'Mandatory fees', p.semester_contribution ? `${money(p.semester_contribution)} / sem` : null],
+            ['Living costs', p.living_cost_monthly ? `${money(p.living_cost_monthly)} / month` : null],
+          ]}
+        />
+      </div>
+    </details>
   )
 }
 
@@ -195,8 +207,8 @@ export function MoneyTab({ p }: { p: Detail }) {
   return (
     <div className="space-y-6">
       <Cost p={p} />
-      <Charges p={p} />
       <FundingList p={p} />
+      <Charges p={p} />
     </div>
   )
 }

@@ -46,7 +46,8 @@ DocKind = Literal[
     "sop", "cv", "transcripts", "degree_certificate", "lor", "passport", "aps", "language_scores",
     "motivation_letter", "portfolio", "writing_sample", "school10", "school12", "syllabus", "other",
 ]
-DocStatus = Literal["not_started", "drafted", "final", "submitted"]
+DocStatus = Literal["not_started", "drafted", "final"]
+Submission = Literal["not_submitted", "submitted", "accepted"]
 LorStatus = Literal["to_ask", "requested", "submitted", "declined"]
 FundingKind = Literal["scholarship", "assistantship", "fellowship", "other"]
 FundingPeriod = Literal["month", "semester", "year", "total"]
@@ -57,6 +58,21 @@ Grade = Annotated[Num, Field(ge=0, le=1000)]
 
 
 # Inputs -----------------------------------------------------------------------
+
+
+Score = Annotated[Num, Field(ge=0, le=10000)]
+# Minimum per part of an exam, by the part's name.
+SectionMins = Annotated[dict[Annotated[str, Field(min_length=1, max_length=60)], Score], Field(max_length=12)]
+
+
+class ExamIn(Input):
+    """An exam the programme asks for, as typed on the programme form. The overall is never worked out."""
+
+    # The requirement being edited; absent for a new one.
+    id: UUID | None = None
+    test_name: Annotated[str, Field(min_length=1, max_length=100)]
+    min_value: Score | None = None
+    section_mins: SectionMins = {}
 
 
 class ProgrammeIn(Input):
@@ -132,6 +148,8 @@ class ProgrammeIn(Input):
     submitted_on: date | None = None
     # "Yes, mark it as sent even though things are still open."
     confirm_submit: bool | None = None
+    # Every exam the programme asks for; null leaves them as they are, a list replaces them.
+    exams: Annotated[list[ExamIn], Field(max_length=20)] | None = None
 
 
 class RequirementIn(Input):
@@ -173,6 +191,8 @@ class DocumentItemIn(Input):
     label: Text | None = None
     required: bool | None = None
     status: DocStatus | None = None
+    # "accepted" is only ever set by the owner.
+    submission: Submission | None = None
     note: LongText | None = None
     # The profile file used for this application (a statement of purpose, a letter).
     document_id: UUID | None = None
@@ -340,6 +360,7 @@ class NextAction(BaseModel):
     label: str
     # The programme tab where it is done.
     tab: str
+    group: Literal["not_started", "in_progress", "ready", "waiting"] = "not_started"
 
 
 class AdmissionCheck(BaseModel):
@@ -363,6 +384,7 @@ class RequirementOut(BaseModel):
     verified_on: date | None
     evidence: str | None
     section_min: Num | None = None
+    section_mins: dict[str, float] | None = None
     validity_months: int | None = None
     confirmed_on: date | None = None
     verdict: Verdict
@@ -412,6 +434,7 @@ class TaskOut(BaseModel):
     recurrence: Recurrence
     recurrence_until: date | None
     done: bool
+    done_at: datetime | None = None
     depends_on: list[UUID]
     # Titles of the unfinished tasks this one waits for.
     blocked_by: list[str]
@@ -424,6 +447,12 @@ class DocumentItemOut(BaseModel):
     label: str
     required: bool
     status: DocStatus
+    submission: Submission = "not_submitted"
+    # Worked out, never typed: whether there is a file for this item, and where it belongs.
+    file: Literal["missing", "available"] = "missing"
+    source: Literal["profile", "programme"] = "programme"
+    # Why the owner has to look at it; null when nothing is wrong.
+    attention: str | None = None
     note: str | None
     profile_slot: str | None = None
     status_source: Literal["manual", "auto"] = "manual"

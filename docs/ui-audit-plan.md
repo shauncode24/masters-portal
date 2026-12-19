@@ -2,7 +2,7 @@
 
 Written 19 December 2026 from the owner's "Departure — Comprehensive UI/UX Audit", checked against the code. The audit was made from screenshots, so some of what it asks for already exists, and reading the code turned up problems it did not see (marked **new**).
 
-**Status: phases 1 to 3 built (19 December 2026); see [progress.md](progress.md). Next: phase 3b.**
+**Status: phases 1 to 3 built (19 December 2026); see [progress.md](progress.md). Phase 5 (Universities) built 20 December 2026. Next: phase 3b.**
 
 ## Ground rules
 
@@ -22,6 +22,8 @@ Written 19 December 2026 from the owner's "Departure — Comprehensive UI/UX Aud
 | Shared-with-AI stays as three checkboxes, with fuller text | Cards would add weight without adding information |
 | Visa orderings are hints; no step is ever "blocked" | The real order varies by university and mission, so blocking could mislead |
 | AI answer structure waits for a live Groq key | It cannot be judged with the stand-in |
+| Phase 5: a checklist document gets separate preparation and submission states, including "Accepted" (a migration) | The audit asks not to overload one dropdown; one field cannot say "final but not sent" and "sent and accepted" clearly |
+| Phase 5: the research assistant is not offered as a manual action | It is not built |
 
 ## Already done (no work)
 
@@ -168,6 +170,122 @@ Measured from `theme.css`: text colours pass AA in both themes (lowest 4.95:1, f
 - Raise 10 and 11 px text that carries information (chart labels, weekday names) to 12 px.
 - Keyboard walk: sidebar, menus, every dialog, focus returns on close. Screen-reader names on icon buttons. Errors announced.
 - Widths 390, 768, 1024, 1366; both themes; both countries. A real phone is for the owner.
+
+## Phase 5: Universities
+
+The list, the add and edit form, and every programme tab, from the owner's second audit, "Departure — Programme Management UI/UX Audit" (14 screenshots, added 20 December 2026). Checked against the code; section numbers in brackets are the audit's. It stands apart from phases 3b and 4 and can be built before or after them.
+
+The programme header, the six summary cards, the tabs, the neutral cards, the serif headings and the credit-match view stay. No redesign.
+
+Audit priorities: (1) status that is hard to reconcile, (2) a dense Application tab, (3) a weakly balanced Overview, (4) a cramped form on narrow screens, (5) history competing with tasks. Build in the order below; 5.1 comes first because the tabs depend on it.
+
+### Already done
+
+| Audit asks for | Where it is |
+| --- | --- |
+| Blue "Add programme" instead of black | Phase 1 |
+| Required and Optional labels on form sections; footer names what is missing; save disabled until both names are given | Phase 2 |
+| Unsaved-change warning and "Not saved yet" | `UnsavedGuard.tsx`, `ProgrammeForm.tsx` |
+| Add and Edit share one form, headers, field sizes and layout (2.8 E) | `FormBody` in `ProgrammeForm.tsx` |
+| Calculated German grade in its own box with the method under it | `detail/Admission.tsx` |
+| Filter chips that remove their filter | `Universities.tsx` |
+| Collapse arrow at the far end of every block header | `detail/shared.tsx` |
+
+One correction: the audit saw the full sidebar at about 615 px. In the code the sidebar shows only from 1024 px (`AppShell.tsx`), so that was probably a scaled screenshot. Confirm in a browser.
+
+### 5.1 One status model and one document component (3.1, 3.4; High)
+
+Words, with the same meaning on Overview, Admission, Application and Tasks:
+
+| Word | Meaning |
+| --- | --- |
+| Missing | No file or information |
+| Available | The file is in your profile or attached |
+| Drafted | Being prepared for this programme |
+| Final | Ready to send |
+| Submitted | Sent |
+| Accepted | The university has acknowledged it |
+| Needs attention | You have to act (expired, unreadable, incomplete, declined, overdue) |
+
+- A document has three separate facts, not one dropdown: **file** (Missing or Available, worked out, never typed), **preparation** (Not started, Drafted, Final) and **submission** (Not submitted, Submitted, Accepted).
+- **new:** today one field holds `not_started / drafted / final / submitted` and is independent of the file, which is why the audit saw "Final" with no file and "Not started" with one. Migration: split preparation from submission; existing `submitted` becomes Final and Submitted. "Accepted" is only ever set by you.
+- A Final or Drafted item with no file shows "No file selected" as a warning. Nothing is changed automatically.
+- Letters: show "Submitted", not "Received"; "Declined" counts as Needs attention.
+- One document row component used by Application, recommendation letters, Admission, the profile and the review queue, each showing only the facts that apply there.
+- Tests for the migration, the counts and the automatic ticks (`services/automation.py`, `tasks.py`, `readiness.py`).
+
+### 5.2 Application tab (2.4; High)
+
+- **A.** Each row: name, file state and file picker first; then preparation and submission. "Required" and delete move to the end, quieter.
+- **B.** Each thing once. Label rows "From your profile" or "For this programme". "Recommendation letters" becomes one parent row with the recommenders under it, not a row plus a separate block.
+- **B, new:** the two "Motivation letter" rows are possible because items are unique by kind, not by name, and "Something else" can repeat any name. Also `motivation_letter` has no profile file, so it never ticks itself. Refuse a second item with the same name, and check the owner's existing rows before changing any; nothing is deleted without asking.
+- **C.** The three facts from 5.1.
+- **D.** Compact recommender card: name and role, request status, due date, follow-up date, attachment. An overdue follow-up is marked "Needs attention".
+- **E.** "Portal, fee and confirmation" becomes three groups: Application portal; Fee and payment; Submission confirmation. Notes is optional and opens on request.
+
+### 5.3 Overview, summary cards and dates (2.1, 3.2; Medium)
+
+- "You have / You need": satisfied on the left, only missing or needing attention on the right. When nothing is missing, one success summary across the width: "Programme requirements 7/7 met", "All academic requirements satisfied", "Required profile documents available", "Programme-specific submission documents may still need to be finalised". Each line appears only when it is true.
+- Say in one line that having a file in your profile is not the same as being ready to submit.
+- "What to do next": grouped as Not started, In progress, Ready to submit, Waiting for someone else; no two lines with the same text (`readiness.next_actions` writes one line per checklist item). The groups come from the server.
+- The six cards stay, each as label, main value, supporting line, optional bar, optional link. One bar height, colour scale and position. Cards with an action (Credits, Documents, Letters, Requirements, Cost) are wholly clickable and look it; Deadline is information only. The Credits link looks like the others.
+- Dates: the nearest important deadline stands out; the others get a quiet label (Deadline, Milestone, Decision).
+
+### 5.4 Admission tab (2.2; Medium)
+
+- Three named groups: **Official admission rules**; **Requirements tracked against your profile** (with "Missing from your profile" inside it); **AI suggestions waiting for you**.
+- Make the German grade result larger than the method text under it.
+- Suggestion cards: category, the quotation, the source address or document name, an editable reading, and Add and Dismiss in the same place on every card. The server already stores the address; the card does not show it (`copilot/Cards.tsx`). "Approve" becomes "Add".
+- Pasting stays in its dialog; with several suggestions, show them as compact rows.
+- Empty: keep "No suggestions waiting" and add how to get one: paste text from the official page. **new:** the whole block is hidden when the AI is off or not set up; keep a one-line pointer.
+
+### 5.5 Tasks, decision, history, what changed (2.7; Medium)
+
+- Open tasks first, High badge kept. Completed tasks fold under "Completed (n)" with the date done (`task.done_at` exists; the API has to send it).
+- "Record a decision" is the clearer button when nothing is recorded, and Decision sits right under Tasks.
+- What changed: system events only, without ordinary task ticks; group the same kind of event on one day ("Updated 4 document statuses · 16 Dec 2026"), opening to the list. History stays stage changes only.
+
+### 5.6 Add and edit form on narrow screens (2.8; High)
+
+- **A.** One column up to 768 px (today two from 640 px); two only where they fit. No dropdown or date field overflows. Sidebar is a drawer below 1024 px already; verify.
+- **B.** Counters say what they count: "Required details complete" apart from "Optional 1 of 5", and a missing required field is marked in the section list.
+- **C.** Below 1024 px one section is open at a time; the numbered section strip stays. Desktop keeps two open.
+- **D.** Shorter footer that never covers the last field (space under the form, scroll margin), full-width Save on phones.
+
+### 5.7 Money tab (2.5; Medium)
+
+- "What it adds up to" stays the main block, with a stronger "After funding" line.
+- Separate "Your budget" (against the estimated cost) from a card renamed "Visa blocked-account requirement" (US: "Visa proof of funds"), noting that it is not an extra tuition or living cost.
+- "Charges" repeats the figures above: fold it into a quieter section below, keeping what only it shows (application fee and its state).
+- Each scholarship shows its status and its effect: "Lowers the cost by …" when Awarded, otherwise "Not counted yet".
+
+### 5.8 List, filters, pending, Credit match and Fit (2.3, 2.6, 2.9, 2.10; Low to Medium)
+
+- Deadlines: one deadline is a short horizontal strip; several keep the timeline.
+- Smaller summary cards and spacing so the list starts higher; no figure removed.
+- Filters: while the filter panel is open, the chips that repeat its selected values are hidden.
+- Compare: when disabled, a visible hint and tooltip, "Choose at least two programmes".
+- Pending from research: **new:** the research assistant is not built, so nothing can arrive and nothing can be started by hand. Say that, offer "Add a programme", keep "Back to programmes" secondary. No time is promised.
+- Credit match: with no subject area, "Add a subject area" is the primary button, with a one-line example and "Save the rules to compare them with your courses". More settings stays folded.
+- Fit: interest dropdown wide enough for "Very interested" (today "Interest…" is cut off); delete at the far right; each course, group, lab or professor clearly its own row.
+
+### 5.9 Section headers and buttons (3.3, 3.5)
+
+- Admission, Application, Money and Fit use one header: same heading baseline, arrow position, action link position, padding, description spacing and divider. One shared component (`Block`).
+- Buttons: blue primary (Save, Add, Confirm); outlined secondary (Cancel, Edit); text tertiary (View, Open, navigation); red destructive (Delete, Remove); one disabled look.
+
+### As built (differences from the above)
+
+- 5.1: the shared document row is on the Application tab. The profile and review queue hold files, not checklist items, so they keep their own rows.
+- 5.3: "Waiting for someone else" and "Ready to submit" come from letters and the final "everything is in" step; there is no line per finished document.
+- 5.4: with the AI off the block stays, with one line saying it is not available.
+- 5.8: "Approve" became "Add" for requirement suggestions only; task and programme suggestions keep "Approve".
+
+### Phase 5 is done when
+
+- Each audit point above is visible in the app, or listed under "Already done".
+- The same document reads the same way on every screen.
+- API tests cover 5.1, 5.3 and 5.5; the usual checks below pass at 1366, 768, 615 and 390 px, in both countries and both themes.
 
 ## Checks after each phase
 

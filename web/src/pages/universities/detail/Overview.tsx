@@ -1,9 +1,10 @@
-import { CircleAlert, CircleCheck, ExternalLink } from 'lucide-react'
+import { ChevronRight, CircleCheck, ExternalLink } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { termLabel } from '../../../lib/countries'
-import { daysWords, formatDay, formatMoney, periodLabel, SETTLED } from '../../../lib/planner'
+import { countryName, termLabel } from '../../../lib/countries'
+import { daysWords, formatDay, formatMoney, GPA_SCALES, periodLabel, policyLabel, SETTLED } from '../../../lib/planner'
 import { ReadinessBlock } from './Readiness'
-import { Block, empty, Facts, type Detail } from './shared'
+import { Block, empty, type Detail } from './shared'
 import type { TabKey } from '../tabs'
 
 interface Todo {
@@ -11,7 +12,12 @@ interface Todo {
   text: string
   tab?: TabKey
   edit?: boolean
+  group?: keyof typeof GROUPS
 }
+
+const GROUPS = { in_progress: 'In progress', ready: 'Ready to submit', not_started: 'Not started', waiting: 'Waiting for someone else' } as const
+
+const DATE_KIND: Record<string, string> = { opens_on: 'Milestone', decision_date: 'Decision' }
 
 /** What is still open, from the figures on the page. Nothing here is a guess. */
 function todos(p: Detail): Todo[] {
@@ -33,90 +39,201 @@ function todos(p: Detail): Todo[] {
   return out
 }
 
+/** A heading with what is known under it; what is not known is named once, not shown as dashes. */
+function Group({ title, rows, none }: { title: string; rows: [string, ReactNode][]; none?: ReactNode }) {
+  const known = rows.filter(([, v]) => v)
+  const unknown = rows.filter(([, v]) => !v).map(([k]) => (k === k.toUpperCase() ? k : k.toLowerCase()))
+  return (
+    <div className="min-w-0 space-y-2 rounded-xl bg-surface-muted p-3">
+      <h3 className="text-xs font-semibold tracking-wide text-text-muted uppercase">{title}</h3>
+      {none && !known.length ? <p className="text-[13px]">{none}</p> : null}
+      <dl className="space-y-1.5">
+        {known.map(([k, v]) => (
+          <div key={k} className="flex items-baseline justify-between gap-3 text-[13px]">
+            <dt className="shrink-0 text-text-muted">{k}</dt>
+            <dd className="min-w-0 text-right font-medium break-words">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {unknown.length > 0 && !(none && !known.length) && <p className="text-xs text-text-muted">You have not entered: {unknown.join(', ')}</p>}
+    </div>
+  )
+}
+
+function Glance({ p }: { p: Detail }) {
+  const de = p.university.country === 'de'
+  const money = (v: string | null | undefined, currency = p.tuition_currency) => (v == null ? null : formatMoney(v, currency))
+  const tuition = money(p.tuition_amount)
+  const scale = GPA_SCALES.find((g) => g.value === p.gpa_scale)?.label
+  // Their minimum, never your score.
+  const tests: [string, ReactNode][] = p.requirements.filter((r) => r.kind === 'test').map((r) => {
+    const parts = Object.entries(r.section_mins ?? {}).map(([part, v]) => `${part} ${v}`)
+    if (r.section_min) parts.push(`each part ${Number(r.section_min)}`)
+    return [r.test_name ?? r.label, (
+      <>
+        {r.min_value != null ? `${Number(r.min_value)} overall` : parts.length ? 'No overall given' : 'Asked'}
+        {parts.length > 0 && <span className="block text-xs font-normal text-text-muted">{parts.join(' · ')}</span>}
+      </>
+    )]
+  })
+  const day = (v: string | null | undefined) => (v ? formatDay(v) : null)
+  const link = 'inline-flex items-center gap-1 text-accent'
+  const external = (href: string, text: string) => (
+    <a href={href} target="_blank" rel="noreferrer" className={link}>{text} <ExternalLink aria-hidden className="size-3" /></a>
+  )
+  return (
+    <Block
+      title="At a glance"
+      aside={
+        <span className="flex flex-wrap gap-3">
+          {p.official_url && external(p.official_url, 'Programme page')}
+          {p.university.website && external(p.university.website, 'University')}
+          <Link to={`/universities/${p.id}/edit`} className="text-accent">Edit</Link>
+        </span>
+      }
+    >
+      <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
+        <Group title="The programme" rows={[
+          ['Degree', p.degree],
+          ['Department', p.department],
+          ['Subject', [p.discipline, p.specialization].filter(Boolean).join(' · ')],
+          ['Duration', p.duration_months ? `${p.duration_months} months` : null],
+          ['Credits', p.credits ? `${p.credits} ${p.credit_unit === 'ects' ? 'ECTS' : 'credit hours'}` : null],
+          ['Language', p.language],
+          ['Starts', p.intake_term && p.intake_year ? `${termLabel(p.intake_term, p.university.country)} ${p.intake_year}` : null],
+          ['Location', [p.university.city, countryName(p.university.country)].filter(Boolean).join(', ')],
+          ['Ranking', p.university.ranking ? `#${p.university.ranking}` : null],
+          ['Thesis or project', p.thesis_requirement ? { thesis: 'Thesis', project: 'Project', either: 'Thesis or project', none: 'Neither' }[p.thesis_requirement] : null],
+          ['Internship', p.internship_option ? { required: 'Required', optional: 'Possible', none: 'Not offered' }[p.internship_option] : null],
+        ]} />
+        <Group title="They ask for" none={
+          <>
+            You have not entered what they ask for yet. Add their exam scores and grade from the official page with{' '}
+            <Link to={`/universities/${p.id}/edit`} className="text-accent">Edit</Link>.
+          </>
+        } rows={[
+          ['Minimum grade', p.min_gpa ? `${p.min_gpa}${scale ? ` · ${scale}` : ''}` : null],
+          ...(tests.length ? tests : ([['Exam scores', null]] as [string, ReactNode][])),
+          ...(p.gre_policy ? ([['GRE rule', policyLabel(p.gre_policy)]] as [string, ReactNode][])
+            : tests.some(([n]) => n === 'GRE') ? [] : ([['GRE', null]] as [string, ReactNode][])),
+          ...(p.gmat_policy ? ([['GMAT rule', policyLabel(p.gmat_policy)]] as [string, ReactNode][])
+            : tests.some(([n]) => n === 'GMAT') ? [] : ([['GMAT', null]] as [string, ReactNode][])),
+          ...(de ? ([['APS', p.aps_required == null ? null : p.aps_required ? 'Required' : 'Not required']] as [string, ReactNode][]) : []),
+          ['Work experience', p.work_experience_months != null ? `${p.work_experience_months} months` : null],
+          // Free text is shown only when it was written; empty, it is not worth naming.
+          ...([['Background', p.background_note], ['Test notes', p.test_note]] as [string, string | null][]).filter(([, v]) => v),
+        ]} />
+        <Group title="Costs" rows={[
+          ['Tuition', tuition ? (Number(p.tuition_amount) === 0 ? 'None' : `${tuition} ${periodLabel(p.tuition_period)}`) : null],
+          [de ? 'Semester contribution' : 'Fees per semester', money(p.semester_contribution)],
+          ['Living per month', money(p.living_cost_monthly)],
+          ['Application fee', p.fee_status === 'waived' ? 'Waived' : p.fee_amount ? `${formatMoney(p.fee_amount, p.fee_currency)} · ${p.fee_status === 'paid' ? 'paid' : 'not paid'}` : null],
+          [de ? 'Blocked account' : 'Proof of funds', money(p.funds_proof_amount)],
+          ['Scholarships', p.funding.length ? p.funding.map((f) => f.name).join(', ') : null],
+        ]} />
+        <Group title="Applying" rows={[
+          ['Through', p.portal_name ?? (p.route === 'direct' ? 'The university' : 'uni-assist')],
+          ['Portal', p.portal_url ? external(p.portal_url, 'Open') : null],
+          ['Opens', day(p.opens_on)],
+          ['Deadline', day(p.deadline)],
+          ['Documents due', day(p.document_deadline)],
+          ['Letters due', day(p.lor_deadline)],
+          ['Decision', day(p.decision_date)],
+        ]} />
+      </div>
+      {p.notes && (
+        <p className="whitespace-pre-wrap border-l-2 border-border-strong pl-3 text-[13px] text-text-muted">{p.notes}</p>
+      )}
+    </Block>
+  )
+}
+
+/** The dates on one line down the side, the next deadline filled in. */
+function Dates({ p }: { p: Detail }) {
+  // The first date still ahead that is a deadline: the one to plan around.
+  const nearest = p.key_dates.find((d) => d.days_left >= 0 && !DATE_KIND[d.key])
+  return (
+    <Block title="Dates">
+      {p.key_dates.length ? (
+        <ol className="ml-1.5 border-l border-border-strong">
+          {p.key_dates.map((d) => (
+            <li key={d.key} className="relative pb-4 pl-4 last:pb-0">
+              <span aria-hidden className={`absolute top-1 -left-[6.5px] size-3 rounded-full border-2 ${d === nearest ? 'border-accent bg-accent' : d.days_left < 0 ? 'border-border-strong bg-border-strong' : 'border-border-strong bg-surface'}`} />
+              <p className={`text-[13px] tabular-nums ${d === nearest ? 'font-semibold' : 'font-medium'}`}>{formatDay(d.date)}</p>
+              <p className="text-[13px]">{d.label}</p>
+              <p className={`text-xs ${d.days_left >= 0 && d.days_left <= 14 ? 'text-danger' : 'text-text-muted'}`}>
+                {daysWords(d.days_left)} · {d === nearest ? 'next deadline' : (DATE_KIND[d.key] ?? 'Deadline').toLowerCase()}
+              </p>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        empty('No dates yet. Add the deadlines with Edit; each one appears in the calendar.')
+      )}
+    </Block>
+  )
+}
+
 export function OverviewTab({ p, go }: { p: Detail; go: (tab: TabKey) => void }) {
   // While the application is open the server orders what is left; money and rechecks are added here.
-  const steps = p.next_actions.map((a, i) => ({ key: `step-${i}`, text: a.label, tab: a.tab as TabKey, edit: false }))
+  const steps = p.next_actions.map((a, i) => ({ key: `step-${i}`, text: a.label, tab: a.tab as TabKey, edit: false, group: a.group }))
   const items: Todo[] = steps.length
     ? [...steps, ...todos(p).filter((t) => ['recheck', 'cost', 'budget'].includes(t.key))]
     : todos(p)
-  const start = p.intake_term && p.intake_year ? `${termLabel(p.intake_term, p.university.country)} ${p.intake_year}` : null
-  const tuition = formatMoney(p.tuition_amount, p.tuition_currency)
+  // Without server steps (a sent application) the list is short and needs no headings.
+  const groups = steps.length
+    ? (Object.keys(GROUPS) as (keyof typeof GROUPS)[])
+        .map((key) => ({ key, title: GROUPS[key], rows: items.filter((t) => (t.group ?? 'not_started') === key) }))
+        .filter((g) => g.rows.length)
+    : [{ key: 'all', title: '', rows: items }]
+  const row = 'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-left text-[13px] hover:border-accent'
   return (
     <div className="space-y-6">
-      <div id="readiness" className="scroll-mt-20">
-        <ReadinessBlock p={p} go={go} />
+      <Glance p={p} />
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="min-w-0 space-y-6">
+          <div id="readiness" className="scroll-mt-20">
+            <ReadinessBlock p={p} go={go} />
+          </div>
+          <Block title="What to do next" aside={items.length ? `${items.length} open` : undefined}>
+            {items.length ? (
+              <div className="space-y-4">
+                {groups.map((g) => (
+                  <div key={g.key} className="space-y-1.5">
+                    {g.title && <h3 className="text-xs font-medium text-text-muted">{g.title} · {g.rows.length}</h3>}
+                    <ul className="grid gap-2 lg:grid-cols-2">
+                      {g.rows.map((t) => {
+                        const inside = (
+                          <>
+                            <span className="min-w-0">{t.text}</span>
+                            <ChevronRight aria-hidden className="size-4 shrink-0 text-text-muted" />
+                          </>
+                        )
+                        return (
+                          <li key={t.key} className="flex">
+                            {t.edit || (t.tab === 'overview' && !p.deadline) ? (
+                              <Link to={`/universities/${p.id}/edit`} className={row}>{inside}</Link>
+                            ) : t.tab && t.tab !== 'overview' ? (
+                              <button type="button" onClick={() => go(t.tab!)} className={row}>{inside}</button>
+                            ) : (
+                              <p className="px-3 py-2 text-[13px]">{t.text}</p>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="flex items-center gap-2 text-[13px] text-success">
+                <CircleCheck aria-hidden className="size-4" /> Nothing is open for this programme.
+              </p>
+            )}
+          </Block>
+        </div>
+        <Dates p={p} />
       </div>
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Block title="What to do next" aside={items.length ? `${items.length} open` : undefined}>
-          {items.length ? (
-            <ul className="divide-y divide-border border-y border-border">
-              {items.map((t) => (
-                <li key={t.key} className="flex items-start gap-2 py-2 text-[13px]">
-                  <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-                  <span className="flex-1">{t.text}</span>
-                  {t.edit || (t.tab === 'overview' && !p.deadline) ? (
-                    <Link to={`/universities/${p.id}/edit`} className="shrink-0 text-accent">Add</Link>
-                  ) : (
-                    t.tab && t.tab !== 'overview' && <button type="button" onClick={() => go(t.tab!)} className="shrink-0 text-accent">Open</button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="flex items-center gap-2 text-[13px] text-success">
-              <CircleCheck aria-hidden className="size-4" /> Nothing is open for this programme.
-            </p>
-          )}
-        </Block>
-
-        <Block title="Dates">
-          {p.key_dates.length ? (
-            <ol className="divide-y divide-border border-y border-border">
-              {p.key_dates.map((d) => (
-                <li key={d.key} className="flex items-baseline justify-between gap-3 py-2 text-[13px]">
-                  <span>{d.label}</span>
-                  <span className="text-right">
-                    <span className="tabular-nums">{formatDay(d.date)}</span>
-                    <span className={`block text-xs ${d.days_left < 0 ? 'text-text-muted' : d.days_left <= 14 ? 'text-danger' : 'text-text-muted'}`}>
-                      {daysWords(d.days_left)}
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            empty('No dates yet. Add the deadlines with Edit; each one appears in the calendar.')
-          )}
-        </Block>
-      </div>
-
-      <Block
-        title="At a glance"
-        aside={
-          <span className="flex gap-3">
-            {p.official_url && <a href={p.official_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent">Programme page <ExternalLink aria-hidden className="size-3" /></a>}
-            {p.university.website && <a href={p.university.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent">University <ExternalLink aria-hidden className="size-3" /></a>}
-          </span>
-        }
-      >
-        <Facts
-          rows={[
-            ['Degree', p.degree],
-            ['Department', p.department],
-            ['Discipline', p.discipline],
-            ['Specialization', p.specialization],
-            ['Duration', p.duration_months ? `${p.duration_months} months` : null],
-            ['Language', p.language],
-            ['Starts', start],
-            ['Credits', p.credits ? `${p.credits} ${p.credit_unit === 'ects' ? 'ECTS' : 'credit hours'}` : null],
-            ['Tuition', tuition ? (Number(p.tuition_amount) === 0 ? 'None' : `${tuition} ${periodLabel(p.tuition_period)}`) : null],
-            ['How you apply', p.portal_name ?? (p.route === 'direct' ? 'Direct' : 'uni-assist')],
-            ['Location', [p.university.city, p.university.country === 'de' ? 'Germany' : 'United States'].filter(Boolean).join(', ')],
-            ['Thesis or project', p.thesis_requirement ? { thesis: 'Thesis', project: 'Project', either: 'Thesis or project', none: 'Neither' }[p.thesis_requirement] : null],
-          ]}
-        />
-        {p.notes && <p className="whitespace-pre-wrap text-[13px] text-text-muted">{p.notes}</p>}
-      </Block>
     </div>
   )
 }

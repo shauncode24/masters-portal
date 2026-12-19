@@ -15,8 +15,11 @@ export function ProposalCard({ card }: { card: Proposal }) {
   return card.programme ? <ProgrammeCard card={card} /> : <OtherCard card={card} />
 }
 
+const KIND_NAMES: Record<string, string> = { cgpa: 'Grade', test: 'Test score', subject_area: 'Subject background', document: 'Document', other: 'Other' }
+
 /** The short form of a suggestion. */
-function Summary({ kicker, title, detail, edit, approve, dismiss, error }: {
+function Summary({ kicker, title, detail, edit, approve, dismiss, error, approveLabel = 'Approve' }: {
+  approveLabel?: string
   kicker: string
   title: string
   detail: ReactNode
@@ -31,7 +34,7 @@ function Summary({ kicker, title, detail, edit, approve, dismiss, error }: {
       <h3 className="text-[13px] font-semibold break-words">{title}</h3>
       <p className="text-xs break-words text-text-muted">{detail}</p>
       <div className="flex flex-wrap items-center gap-2 pt-1.5">
-        <Button size="sm" busy={approve.busy} onClick={approve.run}>Approve</Button>
+        <Button size="sm" busy={approve.busy} onClick={approve.run}>{approveLabel}</Button>
         <Button variant="secondary" size="sm" busy={dismiss.busy} onClick={dismiss.run}>Dismiss</Button>
         <Button variant="tertiary" size="sm" onClick={edit}>Edit</Button>
       </div>
@@ -213,13 +216,14 @@ function OtherCard({ card }: { card: Proposal }) {
     const about = programmes.data?.programmes.find((p) => p.id === draft.programme_id)
     return (
       <Summary
-        kicker="Proposed change"
+        kicker={task ? 'Proposed task' : `Suggested requirement · ${KIND_NAMES[draft.kind] ?? 'Other'}`}
         title={task ? `Add task: ${draft.title}` : `Add requirement: ${draft.label}`}
         detail={
           task
             ? [draft.due_date && `Due ${formatDay(draft.due_date)}`, about && `${about.university.name} · ${about.name}`].filter(Boolean).join(' · ')
-            : `“${found?.quote}”`
+            : <>“{found?.quote}”<span className="mt-1 block">Source: {found?.source_url ? <a href={found.source_url} target="_blank" rel="noreferrer" className="text-accent">{found.source_url}</a> : 'the text you pasted'}</span></>
         }
+        approveLabel={task ? 'Approve' : 'Add'}
         edit={() => setEditing(true)}
         approve={{ run: () => add.mutate(undefined), busy: add.isPending }}
         dismiss={{ run: () => dismiss.mutate(undefined), busy: dismiss.isPending }}
@@ -274,10 +278,11 @@ function OtherCard({ card }: { card: Proposal }) {
             {draft.kind === 'test' && <Field label="Test" maxLength={200} {...field('test_name')} />}
           </div>
           <blockquote className="border-l-2 border-border-strong pl-3 text-xs text-text-muted">“{found?.quote}”</blockquote>
+          <p className="text-xs break-all text-text-muted">Source: {found?.source_url ?? 'the text you pasted'}</p>
         </>
       )}
       <div className="flex gap-2">
-        <Button type="submit" size="sm" busy={add.isPending}>Approve</Button>
+        <Button type="submit" size="sm" busy={add.isPending}>{task ? 'Approve' : 'Add'}</Button>
         <Button variant="secondary" size="sm" busy={dismiss.isPending} onClick={() => dismiss.mutate(undefined)}>
           Dismiss
         </Button>

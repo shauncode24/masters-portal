@@ -71,17 +71,20 @@ def next_actions(
             out.append(NextAction(label=f"Start: {item['label']}", tab="apply"))
     for item in items:
         if item["required"] and item["status"] == "drafted":
-            out.append(NextAction(label=f"Finish: {item['label']}", tab="apply"))
+            out.append(NextAction(label=f"Finish: {item['label']}", tab="apply", group="in_progress"))
     for person in recommenders:
         if person["status"] == "to_ask":
             out.append(NextAction(label=f"Ask {person['name']} for a letter", tab="apply"))
         elif person["status"] == "requested":
-            out.append(NextAction(label=f"Wait for the letter from {person['name']}", tab="apply"))
+            out.append(NextAction(label=f"Wait for the letter from {person['name']}", tab="apply", group="waiting"))
     if r.get("fee_status") == "unpaid" and r.get("fee_amount"):
         out.append(NextAction(label="Pay the application fee", tab="apply"))
     if not out:
-        out.append(NextAction(label="Everything is in. Submit the application and set the stage to Applied", tab="apply"))
-    return out
+        out.append(NextAction(
+            label="Everything is in. Submit the application and set the stage to Applied", tab="apply", group="ready",
+        ))
+    # Rows with the same name read as one thing to do.
+    return list({a.label: a for a in out}.values())
 
 
 def profile_fit(lines: list[tuple[FitLine, str]]) -> ProfileFit:

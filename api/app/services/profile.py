@@ -429,7 +429,8 @@ def upload_slots(profile: Profile, country: str = "us") -> list[UploadSlot]:
         ("sop", "Statement of purpose"),
         ("lor", "Recommendation letters"),
     ]
-    if profile.personal.passport_number:
+    # A file that is there counts even before its number is typed.
+    if profile.personal.passport_number or "passport" in have:
         wanted.append(("passport", "Passport"))
     return [
         UploadSlot(slot=slot, label=label, uploaded=slot in have)

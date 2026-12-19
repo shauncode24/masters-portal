@@ -1,6 +1,7 @@
 import { Check, ChevronDown } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { useWide } from '../../lib/useWide'
 import { ChoiceField, FixedField, Select, TextArea } from '../../components/form'
 import { headButton, PageHead } from '../../components/layout'
 import { Button, ErrorState, Field, Loading, Notice, UrlField } from '../../components/ui'
@@ -11,6 +12,7 @@ import { asInput } from '../../lib/profile'
 import {
   confirmingSubmit, GPA_SCALES, POLICIES, STAGES, useProgramme, useProgrammeChange, type ProgrammeDetail, type ProgrammeIn,
 } from '../../lib/planner'
+import { ExamFields, examsBody, toExams } from './ExamFields'
 
 // Every field of the form, as the text typed into it.
 const KEYS = [
@@ -92,11 +94,34 @@ const SECTIONS: SectionDef[] = [
   },
 ]
 
+/** The two fields a programme cannot be saved without. */
+const NEEDED: string[] = ['university_name', 'name']
+
+/** What is filled in, with the required field counted apart from the optional ones. */
+function progress(def: SectionDef, draft: Record<string, string>) {
+  const needed = def.keys.filter((k) => NEEDED.includes(k))
+  const optional = def.keys.filter((k) => !NEEDED.includes(k) && k !== 'country')
+  return {
+    missing: needed.some((k) => draft[k].trim() === ''),
+    required: needed.length > 0,
+    done: optional.filter((k) => draft[k] !== '').length,
+    of: optional.length,
+  }
+}
+
 function Section({
-  def, index, open, onToggle, filled, children,
-}: { def: SectionDef; index: number; open: boolean; onToggle: () => void; filled: number; children: ReactNode }) {
+  def, index, open, onToggle, count, children,
+}: { def: SectionDef; index: number; open: boolean; onToggle: () => void; count: ReturnType<typeof progress>; children: ReactNode }) {
   const id = useId()
-  const total = def.keys.length
+  const complete = !count.missing && count.done === count.of
+  const counters = (
+    <>
+      {count.required && (
+        <span className={`block ${count.missing ? 'text-warning' : 'text-success'}`}>{count.missing ? 'Required detail missing' : 'Required details complete'}</span>
+      )}
+      <span className="block">Optional {count.done} of {count.of}</span>
+    </>
+  )
   return (
     <section id={`sec-${def.id}`} className="scroll-mt-24 rounded-2xl border border-border bg-surface">
       <h2>
@@ -110,10 +135,10 @@ function Section({
           <span
             aria-hidden
             className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
-              filled === total ? 'bg-success text-on-accent' : 'bg-surface-muted text-text-muted'
+              complete ? 'bg-success text-on-accent' : 'bg-surface-muted text-text-muted'
             }`}
           >
-            {filled === total ? <Check className="size-4" /> : index + 1}
+            {complete ? <Check className="size-4" /> : index + 1}
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-baseline gap-x-2">
@@ -123,19 +148,20 @@ function Section({
               </span>
             </span>
             <span className="block text-[13px] font-normal text-text-muted">{def.blurb}</span>
+            <span className="mt-1 block text-xs font-normal text-text-muted tabular-nums sm:hidden">{counters}</span>
           </span>
-          <span className="shrink-0 text-xs font-normal text-text-muted tabular-nums">{filled} of {total}</span>
+          <span className="hidden shrink-0 text-right text-xs font-normal text-text-muted tabular-nums sm:block">{counters}</span>
           <ChevronDown aria-hidden className={`size-5 shrink-0 text-text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
       </h2>
-      <div id={id} hidden={!open} className="grid gap-4 border-t border-border p-4 sm:grid-cols-2 sm:p-6">
+      <div id={id} hidden={!open} className="grid gap-4 border-t border-border p-4 md:grid-cols-2 sm:p-6">
         {children}
       </div>
     </section>
   )
 }
 
-const wide = (node: ReactNode) => <div className="sm:col-span-2">{node}</div>
+const wide = (node: ReactNode) => <div className="md:col-span-2">{node}</div>
 
 function FormBody({ existing }: { existing?: ProgrammeDetail }) {
   const { preferences } = useAccount()
@@ -144,12 +170,17 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
   const [draft, setDraft] = useState<Draft>(start.current)
   // What counts as saved. It moves to the draft while saving, so leaving the page afterwards is not blocked.
   const [base, setBase] = useState<Draft>(start.current)
+  const wideScreen = useWide()
   const [open, setOpen] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(
-      SECTIONS.map((def, i) => [def.id, i < 2 || (!!existing && def.keys.some((k) => start.current[k] !== ''))]),
+      // Below the desktop one section is open at a time.
+      SECTIONS.map((def, i) => [def.id, wideScreen ? i < 2 || (!!existing && def.keys.some((k) => start.current[k] !== '')) : i === 0]),
     ),
   )
-  const dirty = JSON.stringify(draft) !== JSON.stringify(base)
+  const [exams, setExams] = useState(() => toExams(existing?.requirements ?? []))
+  const [baseExams, setBaseExams] = useState(exams)
+  const examsChanged = JSON.stringify(examsBody(exams)) !== JSON.stringify(examsBody(baseExams))
+  const dirty = examsChanged || JSON.stringify(draft) !== JSON.stringify(base)
 
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
   const field = (key: Key) => ({
@@ -175,10 +206,15 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
     event.preventDefault()
     const before = base
     setBase(draft)
-    save.mutate(asInput({ ...draft }) as ProgrammeIn, {
+    const beforeExams = baseExams
+    setBaseExams(exams)
+    // Sent only when changed, so a plain save never touches the requirements.
+    const body = { ...(asInput({ ...draft }) as ProgrammeIn), ...(examsChanged ? { exams: examsBody(exams) } : {}) }
+    save.mutate(body as ProgrammeIn, {
       onSuccess: (saved) => void navigate(`/universities/${saved.id}`, { state: { saved: true } }),
       onError: (error) => {
         setBase(before)
+        setBaseExams(beforeExams)
         // A closed section would hide the message under its field.
         const wrong = Object.keys(fieldErrors(error))
         const opened = SECTIONS.filter((def) => def.keys.some((k) => wrong.includes(k))).map((def) => [def.id, true])
@@ -200,11 +236,12 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
   }, [])
 
   function jump(id: string) {
-    setOpen((o) => ({ ...o, [id]: true }))
+    setOpen((o) => (wideScreen ? { ...o, [id]: true } : { [id]: true }))
     requestAnimationFrame(() => document.getElementById(`sec-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
-  const filled = (def: SectionDef) => def.keys.filter((k) => draft[k] !== '').length
+  const count = (def: SectionDef) => progress(def, draft)
+  const toggle = (id: string) => setOpen((o) => (wideScreen ? { ...o, [id]: !o[id] } : { [id]: !o[id] }))
   const here = existing ? `/universities/${existing.id}` : '/universities'
   const needed = [
     draft.university_name.trim() === '' && 'university name',
@@ -219,7 +256,7 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
   )
 
   return (
-    <form onSubmit={submit} data-dirty={dirty} className="space-y-6 [&_input]:text-[13px] [&_select]:text-[13px] [&_textarea]:text-[13px] [&_input]:min-h-9 [&_select]:min-h-9 [&_label]:text-xs">
+    <form onSubmit={submit} data-dirty={dirty} className="space-y-6 [&_input]:scroll-mb-40 [&_select]:scroll-mb-40 [&_textarea]:scroll-mb-40 [&_input]:text-[13px] [&_select]:text-[13px] [&_textarea]:text-[13px] [&_input]:min-h-9 [&_select]:min-h-9 [&_label]:text-xs">
       <PageHead
         eyebrow={<Link to={here} className="text-accent">← {existing ? existing.name : 'Universities'}</Link>}
         title={existing ? 'Edit programme' : 'Add a programme'}
@@ -230,7 +267,7 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
         <nav aria-label="Sections" className="min-w-0 lg:sticky lg:top-4">
           <ol className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:block lg:space-y-1 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
             {SECTIONS.map((def, i) => {
-              const n = filled(def)
+              const n = count(def)
               return (
                 <li key={def.id} className="shrink-0">
                   <button
@@ -241,8 +278,8 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
                   >
                     <span className="text-text-muted tabular-nums">{i + 1}</span>
                     <span className="flex-1 whitespace-nowrap lg:whitespace-normal">{def.title}</span>
-                    <span className={`text-xs tabular-nums ${n === def.keys.length ? 'text-success' : 'text-text-muted'}`}>
-                      {n}/{def.keys.length}
+                    <span className={`text-xs tabular-nums ${n.missing ? 'text-warning' : n.done === n.of ? 'text-success' : 'text-text-muted'}`}>
+                      {n.missing ? 'Required' : `${n.done}/${n.of}`}
                     </span>
                   </button>
                 </li>
@@ -252,7 +289,7 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
         </nav>
 
         <div className="min-w-0 space-y-4">
-          <Section def={SECTIONS[0]} index={0} open={open.university} onToggle={() => setOpen((o) => ({ ...o, university: !o.university }))} filled={filled(SECTIONS[0])}>
+          <Section def={SECTIONS[0]} index={0} open={open.university} onToggle={() => toggle('university')} count={count(SECTIONS[0])}>
             {wide(<Field label="University (required)" required placeholder="Technical University of Munich" {...field('university_name')} />)}
             <FixedField label="Country" value={countryName(country)} />
             <Field label="City" {...field('city')} />
@@ -261,7 +298,7 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
             <UrlField label="Logo address" hint="Optional. Right-click the logo on their site and copy the image address." {...field('logo_url')} />
           </Section>
 
-          <Section def={SECTIONS[1]} index={1} open={open.programme} onToggle={() => setOpen((o) => ({ ...o, programme: !o.programme }))} filled={filled(SECTIONS[1])}>
+          <Section def={SECTIONS[1]} index={1} open={open.programme} onToggle={() => toggle('programme')} count={count(SECTIONS[1])}>
             {wide(<Field label="Programme name (required)" required placeholder="Computer Science" {...field('name')} />)}
             <ChoiceField label="Degree" options={['MS', 'M.Sc.', 'MEng', 'M.Eng.', 'MA', 'MBA', 'MTech']} {...field('degree')} />
             <Field label="Department or faculty" placeholder="School of Computation, Information and Technology" {...field('department')} />
@@ -285,7 +322,8 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
             </Select>
           </Section>
 
-          <Section def={SECTIONS[2]} index={2} open={open.admission} onToggle={() => setOpen((o) => ({ ...o, admission: !o.admission }))} filled={filled(SECTIONS[2])}>
+          <Section def={SECTIONS[2]} index={2} open={open.admission} onToggle={() => toggle('admission')} count={count(SECTIONS[2])}>
+            {wide(<ExamFields country={country} exams={exams} onChange={setExams} />)}
             <Field
               label="Minimum grade asked" type="number" min={0} step="any" inputMode="decimal"
               hint="Compared with your CGPA on the programme page." {...field('min_gpa')}
@@ -313,12 +351,12 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
                 <option value="false">Not required</option>
               </Select>
             )}
-            {wide(<TextArea label="Language tests and other notes" placeholder="IELTS and TOEFL minimums go under Requirements on the programme page, where they are checked against your scores." {...field('test_note')} />)}
+            {wide(<TextArea label="Other notes on tests" placeholder="Anything else about tests, e.g. which certificates replace IELTS" {...field('test_note')} />)}
             <Field label="Work experience asked (months)" type="number" min={0} max={240} inputMode="numeric" {...field('work_experience_months')} />
             <Field label="About that" placeholder="e.g. internships count" {...field('work_experience_note')} />
           </Section>
 
-          <Section def={SECTIONS[3]} index={3} open={open.dates} onToggle={() => setOpen((o) => ({ ...o, dates: !o.dates }))} filled={filled(SECTIONS[3])}>
+          <Section def={SECTIONS[3]} index={3} open={open.dates} onToggle={() => toggle('dates')} count={count(SECTIONS[3])}>
             <Field label="Applications open" type="date" {...field('opens_on')} />
             <Field label="Application deadline" type="date" {...field('deadline')} />
             <Field label="Documents due" type="date" {...field('document_deadline')} />
@@ -328,7 +366,7 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
             <Field label="Decision expected" type="date" {...field('decision_date')} />
           </Section>
 
-          <Section def={SECTIONS[4]} index={4} open={open.application} onToggle={() => setOpen((o) => ({ ...o, application: !o.application }))} filled={filled(SECTIONS[4])}>
+          <Section def={SECTIONS[4]} index={4} open={open.application} onToggle={() => toggle('application')} count={count(SECTIONS[4])}>
             <Select label="How you apply" {...field('route')}>
               <option value="direct">Directly to the university</option>
               <option value="uni_assist">Through uni-assist</option>
@@ -355,11 +393,11 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
             <Field label="Confirmation number" {...field('reference')} />
           </Section>
 
-          <Section def={SECTIONS[5]} index={5} open={open.money} onToggle={() => setOpen((o) => ({ ...o, money: !o.money }))} filled={filled(SECTIONS[5])}>
+          <Section def={SECTIONS[5]} index={5} open={open.money} onToggle={() => toggle('money')} count={count(SECTIONS[5])}>
             <Select label="Currency for these costs" {...field('tuition_currency')}>
               {['USD', 'EUR', 'INR'].map((c) => <option key={c}>{c}</option>)}
             </Select>
-            <span className="hidden sm:block" />
+            <span className="hidden md:block" />
             <Field label="Tuition" type="number" min={0} step="any" inputMode="decimal" hint={de ? 'Many German public universities charge 0.' : undefined} {...field('tuition_amount')} />
             <Select label="Charged" {...field('tuition_period')}>
               <option value="year">Per year</option>
@@ -380,7 +418,7 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
             {wide(<p className="text-xs text-text-muted">Scholarships and assistantships are added on the programme page, under Money.</p>)}
           </Section>
 
-          <Section def={SECTIONS[6]} index={6} open={open.fit} onToggle={() => setOpen((o) => ({ ...o, fit: !o.fit }))} filled={filled(SECTIONS[6])}>
+          <Section def={SECTIONS[6]} index={6} open={open.fit} onToggle={() => toggle('fit')} count={count(SECTIONS[6])}>
             <Select label="Thesis or project" {...field('thesis_requirement')}>
               <option value="">Not checked yet</option>
               <option value="thesis">Thesis</option>
@@ -405,8 +443,8 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
       {save.error && <Notice tone="danger">{save.error.message}</Notice>}
 
       <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 -mx-4 border-t border-border bg-surface px-4 lg:bottom-0 lg:mx-0 lg:rounded-xl lg:border">
-        <div className="flex items-center gap-3 py-3">
-          <p className="min-w-0 flex-1 text-[13px] text-text-muted">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 [&_button]:flex-1 sm:[&_button]:flex-none">
+          <p className="min-w-0 flex-1 basis-full text-xs text-text-muted sm:basis-0 sm:text-[13px]">
             {!ready ? `Add the ${needed.join(' and ')} to save.` : dirty ? 'Not saved yet.' : 'No changes.'}
           </p>
           <Link to={here} className={headButton('outline')}>Cancel</Link>

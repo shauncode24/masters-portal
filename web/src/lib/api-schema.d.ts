@@ -3021,7 +3021,9 @@ export interface components {
             /** Required */
             required?: boolean | null;
             /** Status */
-            status?: ("not_started" | "drafted" | "final" | "submitted") | null;
+            status?: ("not_started" | "drafted" | "final") | null;
+            /** Submission */
+            submission?: ("not_submitted" | "submitted" | "accepted") | null;
             /** Note */
             note?: string | null;
             /** Document Id */
@@ -3047,7 +3049,27 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "not_started" | "drafted" | "final" | "submitted";
+            status: "not_started" | "drafted" | "final";
+            /**
+             * Submission
+             * @default not_submitted
+             * @enum {string}
+             */
+            submission: "not_submitted" | "submitted" | "accepted";
+            /**
+             * File
+             * @default missing
+             * @enum {string}
+             */
+            file: "missing" | "available";
+            /**
+             * Source
+             * @default programme
+             * @enum {string}
+             */
+            source: "profile" | "programme";
+            /** Attention */
+            attention?: string | null;
             /** Note */
             note: string | null;
             /** Profile Slot */
@@ -3197,6 +3219,25 @@ export interface components {
             keywords: components["schemas"]["Keyword"][];
             /** Rationale */
             rationale: string;
+        };
+        /**
+         * ExamIn
+         * @description An exam the programme asks for, as typed on the programme form. The overall is never worked out.
+         */
+        ExamIn: {
+            /** Id */
+            id?: string | null;
+            /** Test Name */
+            test_name: string;
+            /** Min Value */
+            min_value?: number | string | null;
+            /**
+             * Section Mins
+             * @default {}
+             */
+            section_mins: {
+                [key: string]: number | string;
+            };
         };
         /** ExpenseIn */
         ExpenseIn: {
@@ -3939,6 +3980,12 @@ export interface components {
             label: string;
             /** Tab */
             tab: string;
+            /**
+             * Group
+             * @default not_started
+             * @enum {string}
+             */
+            group: "not_started" | "in_progress" | "ready" | "waiting";
         };
         /** OfferIn */
         OfferIn: {
@@ -4687,6 +4734,8 @@ export interface components {
             submitted_on?: string | null;
             /** Confirm Submit */
             confirm_submit?: boolean | null;
+            /** Exams */
+            exams?: components["schemas"]["ExamIn"][] | null;
         };
         /** ProgrammeList */
         ProgrammeList: {
@@ -5198,6 +5247,10 @@ export interface components {
             evidence: string | null;
             /** Section Min */
             section_min?: string | null;
+            /** Section Mins */
+            section_mins?: {
+                [key: string]: number;
+            } | null;
             /** Validity Months */
             validity_months?: number | null;
             /** Confirmed On */
@@ -5709,6 +5762,8 @@ export interface components {
             recurrence_until: string | null;
             /** Done */
             done: boolean;
+            /** Done At */
+            done_at?: string | null;
             /** Depends On */
             depends_on: string[];
             /** Blocked By */

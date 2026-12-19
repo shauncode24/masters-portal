@@ -97,7 +97,7 @@ def _progress(conn: Conn, user_id: UUID, application_ids: list[UUID]) -> dict[UU
     }
     for r in conn.execute(
         "select application_id, count(*) filter (where required) as total, "
-        "count(*) filter (where required and status in ('final', 'submitted')) as done "
+        "count(*) filter (where required and status = 'final') as done "
         "from app.application_document where user_id = %s and application_id = any(%s) group by 1",
         [user_id, application_ids],
     ).fetchall():
@@ -282,7 +282,7 @@ def get_detail(
         next_actions=next_actions,
         grade_converted=grade, grade_how=how,
         documents=[
-            DocumentItemOut(**d, have=eligibility.has_slot(d["profile_slot"], facts) if d["profile_slot"] else None)
+            _document_out(d, facts)
             for d in items
         ],
         recommenders=[RecommenderOut(**d) for d in recommenders],
@@ -290,6 +290,19 @@ def get_detail(
         fit_items=[FitItemOut(**d) for d in fit],
         cost=cost_estimate(conn, user_id, r, funding, prefs),
         key_dates=key_dates(r, funding, today),
+    )
+
+
+def _document_out(d: dict, facts: Facts) -> DocumentItemOut:
+    slot = d["profile_slot"]
+    have = eligibility.has_slot(slot, facts) if slot else None
+    # A statement or letter is written for one application, so the profile's copy does not count.
+    shared = bool(slot) and slot not in ("sop", "lor")
+    available = d["document_id"] is not None or (shared and bool(have))
+    attention = "No file selected" if not available and d["status"] != "not_started" else None
+    return DocumentItemOut(
+        **d, have=have, file="available" if available else "missing",
+        source="profile" if shared else "programme", attention=attention,
     )
 
 
@@ -367,6 +380,8 @@ def create_programme(conn: Conn, user_id: UUID, data: ProgrammeIn) -> UUID:
     extra = _inherit_portal(conn, user_id, values["university_id"], extra)
     app = insert_row(conn, "application", {"user_id": user_id, "programme_id": row["id"], "status": data.status or "interested", **extra})
     insert_row(conn, "status_history", {"user_id": user_id, "application_id": app["id"], "to_status": app["status"]})
+    if data.exams:
+        _save_exams(conn, user_id, row["id"], data.exams)
     return row["id"]
 
 
@@ -404,6 +419,8 @@ def update_programme(conn: Conn, user_id: UUID, programme_id: UUID, data: Progra
             conn, "university", values.get("university_id", found["university_id"]), user_id, {"ranking": None}
         )
     update_row(conn, "programme", programme_id, user_id, values)
+    if data.exams is not None:
+        _save_exams(conn, user_id, programme_id, data.exams)
     application_values = {
         f: getattr(data, f) for f in FORM_APPLICATION_FIELDS
         if f in changed and not (getattr(data, f) is None and f in KEEP_APPLICATION)
@@ -450,6 +467,46 @@ def accept_programme(conn: Conn, user_id: UUID, programme_id: UUID) -> None:
 
 _REQ_FIELDS = ("confirmed_on", "kind", "label", "test_name", "min_value", "document_slot", "subject_area", "waived",
                "source_url", "source_kind", "verified_on", "evidence", "section_min", "validity_months")
+
+
+def _exam_label(name: str, overall) -> str:
+    return f"{name} {float(overall):g}" if overall is not None else f"{name} score"
+
+
+def _save_exams(conn: Conn, user_id: UUID, programme_id: UUID, exams: list) -> None:
+    """Makes the programme's test requirements match the form. What the form does not show is kept."""
+    old = {
+        r["id"]: r for r in conn.execute(
+            "select * from app.programme_requirement where programme_id = %s and user_id = %s and kind = 'test'",
+            [programme_id, user_id],
+        ).fetchall()
+    }
+    kept = set()
+    for exam in exams:
+        name = exam.test_name.strip()
+        mins = {part: float(v) for part, v in exam.section_mins.items()}
+        row = old.get(exam.id)
+        if row is None:
+            position = conn.execute(
+                "select coalesce(max(position) + 1, 0) as n from app.programme_requirement where programme_id = %s",
+                [programme_id],
+            ).fetchone()["n"]
+            insert_row(conn, "programme_requirement", {
+                "user_id": user_id, "programme_id": programme_id, "position": position, "kind": "test",
+                "label": _exam_label(name, exam.min_value), "test_name": name, "min_value": exam.min_value,
+                "section_mins": mins, "verified_on": date.today(),
+            })
+            continue
+        kept.add(row["id"])
+        if (row["test_name"], row["min_value"], row["section_mins"] or {}) == (name, exam.min_value, mins):
+            continue
+        values = {"test_name": name, "min_value": exam.min_value, "section_mins": mins, "verified_on": date.today()}
+        # A label typed by the owner stays; one made here follows the figures.
+        if row["label"] == _exam_label(row["test_name"], row["min_value"]):
+            values["label"] = _exam_label(name, exam.min_value)
+        update_row(conn, "programme_requirement", row["id"], user_id, values)
+    for gone in old.keys() - kept:
+        conn.execute("delete from app.programme_requirement where id = %s and user_id = %s", [gone, user_id])
 
 
 def _requirement_values(data: RequirementIn, creating: bool) -> dict:
@@ -524,7 +581,7 @@ def _check_ready(conn: Conn, user_id: UUID, application_id: UUID, status: str, c
         "select label, status from app.application_document where application_id = %s and user_id = %s "
         "and required order by position", [application_id, user_id],
     ).fetchall()
-    open_ = [i["label"] for i in items if i["status"] not in ("final", "submitted")]
+    open_ = [i["label"] for i in items if i["status"] != "final"]
     letters = conn.execute(
         "select count(*) as n from app.recommender where application_id = %s and user_id = %s "
         "and status not in ('submitted', 'declined')", [application_id, user_id],
@@ -553,8 +610,9 @@ def change_status(conn: Conn, user_id: UUID, application_id: UUID, status: str, 
     if status in SETTLED and status != "archived":
         # Sent: the checklist follows, and the deadline and fee tasks close themselves.
         moved = conn.execute(
-            "update app.application_document set status = 'submitted', status_source = 'auto' "
+            "update app.application_document set submission = 'submitted', status_source = 'auto' "
             "where application_id = %s and user_id = %s and required and status = 'final' "
+            "and submission = 'not_submitted' "
             "returning id",
             [application_id, user_id],
         ).rowcount
@@ -640,8 +698,8 @@ def make_timeline(conn: Conn, user_id: UUID, application_id: UUID, today: date, 
 
 _CHILDREN = {
     "document": dict(table="application_document", parent="application",
-                     fields=("kind", "label", "required", "status", "note", "document_id"),
-                     needs=("kind", "label"), keep=("required", "status")),
+                     fields=("kind", "label", "required", "status", "submission", "note", "document_id"),
+                     needs=("kind", "label"), keep=("required", "status", "submission")),
     "recommender": dict(table="recommender", parent="application",
                         fields=("status", "requested_on", "due_on", "submitted_on", "note", "document_id"),
                         needs=(), keep=("status",)),
@@ -652,6 +710,23 @@ _CHILDREN = {
                 fields=("kind", "name", "detail", "url", "interest", "course_id", "section_id"),
                 needs=("kind", "name"), keep=("kind",)),
 }
+
+
+def _new_name(conn: Conn, application_id: UUID, label: str, item_id: UUID | None = None) -> None:
+    """Two rows with one name cannot be told apart."""
+    if conn.execute(
+        "select 1 from app.application_document where application_id = %s and lower(label) = lower(%s) "
+        "and id is distinct from %s", [application_id, label.strip(), item_id],
+    ).fetchone():
+        raise api_error(409, "document_exists", "A document with that name is already on the list.")
+
+
+def _sent_is_final(values: dict) -> None:
+    """Sending a document makes it final; taking "final" back means it has not been sent."""
+    if values.get("submission") not in (None, "not_submitted"):
+        values["status"] = "final"
+    elif values.get("status") not in (None, "final"):
+        values["submission"] = "not_submitted"
 
 
 def _owner_programme(conn: Conn, user_id: UUID, spec: dict, parent_id: UUID) -> UUID:
@@ -718,6 +793,8 @@ def add_child(conn: Conn, user_id: UUID, kind: str, parent_id: UUID, data) -> UU
             "select 1 from app.application_document where application_id = %s and kind = %s", [parent_id, values["kind"]]
         ).fetchone():
             raise api_error(409, "document_exists", "That document is already on the list.")
+        _new_name(conn, parent_id, values["label"])
+        _sent_is_final(values)
         values["position"] = conn.execute(
             "select coalesce(max(position) + 1, 0) as n from app.application_document where application_id = %s", [parent_id]
         ).fetchone()["n"]
@@ -754,6 +831,14 @@ def update_child(conn: Conn, user_id: UUID, kind: str, child_id: UUID, data) -> 
     if kind == "document" and "status" in values:
         # What the owner sets by hand is theirs; the app no longer moves it.
         values["status_source"] = "manual"
+    if kind == "document":
+        _sent_is_final(values)
+        if "label" in values:
+            application_id = conn.execute(
+                "select application_id from app.application_document where id = %s and user_id = %s",
+                [child_id, user_id],
+            ).fetchone()["application_id"]
+            _new_name(conn, application_id, values["label"], child_id)
     if kind == "recommender":
         row = conn.execute("select * from app.recommender where id = %s and user_id = %s", [child_id, user_id]).fetchone()
         person = {f: getattr(data, f) for f in ("name", "role", "email") if f in data.model_fields_set}
@@ -783,12 +868,14 @@ def add_standard_documents(conn: Conn, user_id: UUID, application_id: UUID) -> U
     country = conn.execute(
         "select u.country from app.programme p join app.university u on u.id = p.university_id where p.id = %s", [programme_id]
     ).fetchone()["country"]
-    have = {r["kind"] for r in conn.execute("select kind from app.application_document where application_id = %s", [application_id]).fetchall()}
+    listed = conn.execute("select kind, label from app.application_document where application_id = %s", [application_id]).fetchall()
+    have = {r["kind"] for r in listed}
+    names = {r["label"].lower() for r in listed}
     position = conn.execute(
         "select coalesce(max(position) + 1, 0) as n from app.application_document where application_id = %s", [application_id]
     ).fetchone()["n"]
     for kind, label in STANDARD_DOCUMENTS[country]:
-        if kind not in have:
+        if kind not in have and label.lower() not in names:
             insert_row(conn, "application_document", {
                 "user_id": user_id, "application_id": application_id, "kind": kind, "label": label,
                 "position": position, "profile_slot": KIND_SLOT.get(kind),

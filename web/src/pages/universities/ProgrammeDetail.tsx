@@ -2,11 +2,12 @@ import { Ellipsis, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { headButton, PageHead } from '../../components/layout'
-import { DaysLeft, EligibilityBar, Meter, StatusPill, UniLogo } from '../../components/planner'
+import { DaysLeft, StatusPill, UniLogo } from '../../components/planner'
 import { ErrorState, Loading, Notice } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import { ApiError } from '../../lib/api'
 import { countryName, termLabel } from '../../lib/countries'
+import { useCreditSummaries } from '../../lib/credits'
 import { useUpdateMe } from '../../lib/me'
 import { useActiveInView } from '../../lib/useActiveInView'
 import {
@@ -14,7 +15,7 @@ import {
   type ProgrammeDetail as Programme,
 } from '../../lib/planner'
 import { AcceptSheet, MoveSheet } from './detail/Readiness'
-import { CreditTile } from './detail/CreditStatus'
+import { OUTCOMES } from './detail/CreditStatus'
 import { AdmissionTab } from './detail/Admission'
 import { ApplyTab } from './detail/Apply'
 import { CreditMatchTab } from './detail/CreditMatch'
@@ -51,45 +52,78 @@ function StageSelect({ p }: { p: Programme }) {
   )
 }
 
-function Tile({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="min-w-0 space-y-1.5 rounded-xl border border-border bg-surface p-3">
-      <p className="text-xs text-text-muted">{title}</p>
-      {children}
-    </div>
+/** Label, main value, supporting line, bar. A card with somewhere to go is one large link. */
+function Tile({ title, value, note, noteTone = 'text-text-muted', bar, open }: {
+  title: string; value: React.ReactNode; note?: React.ReactNode; noteTone?: string
+  bar?: { share: number; tone: string }[]; open?: () => void
+}) {
+  const body = (
+    <>
+      <span className="flex justify-between gap-2 text-xs text-text-muted">
+        {title}
+        {open && <span aria-hidden className="text-accent">View</span>}
+      </span>
+      <span className="block text-sm font-medium tabular-nums">{value}</span>
+      <span className={`block text-xs ${noteTone}`}>{note}</span>
+      {bar && (
+        <span aria-hidden className="mt-auto flex h-1.5 overflow-hidden rounded-full bg-border">
+          {bar.map((b, i) => <span key={i} className={b.tone} style={{ width: `${b.share * 100}%` }} />)}
+        </span>
+      )}
+    </>
+  )
+  const box = 'flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-surface p-3 text-left'
+  return open ? (
+    <button type="button" onClick={open} className={`${box} cursor-pointer hover:border-accent`}>{body}</button>
+  ) : (
+    <div className={box}>{body}</div>
   )
 }
 
-function Summary({ p }: { p: Programme }) {
+const BAR_TONE = { success: 'bg-success', warning: 'bg-warning', danger: 'bg-danger', neutral: 'bg-border-strong' }
+
+function Summary({ p, go }: { p: Programme; go: (tab: TabKey) => void }) {
   const c = p.cost
+  const e = p.eligibility
+  const de = p.university.country === 'de'
+  const credits = useCreditSummaries(de)
+  const credit = credits.data?.find((x) => x.programme_id === p.id)
+  const count = (done: number, total: number) => (total ? `${done} of ${total}` : 'None added')
+  const meter = (done: number, total: number) => [{ share: total ? done / total : 0, tone: done === total ? 'bg-success' : 'bg-accent' }]
+  const share = (n: number) => (e.total ? n / e.total : 0)
+  const priced = c && Number(c.total) > 0
   return (
-    <div className={`grid grid-cols-2 gap-3 ${p.university.country === 'de' ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-5'}`}>
-      <Tile title="Deadline">
-        {p.deadline ? (
-          <>
-            <p className="text-sm font-medium tabular-nums">{formatDay(p.deadline)}</p>
-            <DaysLeft days={p.days_left} settled={SETTLED.includes(p.status)} />
-          </>
-        ) : (
-          <p className="text-[13px] text-warning">Not added</p>
-        )}
-      </Tile>
-      <Tile title="Listed requirements"><EligibilityBar eligibility={p.eligibility} /></Tile>
-      {p.university.country === 'de' && <Tile title="Credits"><CreditTile programmeId={p.id} /></Tile>}
-      <Tile title="Documents"><Meter label="Final" done={p.documents_done} total={p.documents_total} /></Tile>
-      <Tile title="Letters"><Meter label="Received" done={p.recommenders_done} total={p.recommenders_total} /></Tile>
-      <Tile title="Estimated cost">
-        {c && Number(c.total) > 0 ? (
-          <>
-            <p className="text-sm font-medium tabular-nums">{formatMoney(c.net, c.currency)}</p>
-            <p className={`text-xs ${c.within_budget === false ? 'text-danger' : c.missing.length ? 'text-warning' : 'text-text-muted'}`}>
-              {c.within_budget === false ? 'Over budget' : c.missing.length ? 'Incomplete' : c.within_budget ? 'Within budget' : 'No budget set'}
-            </p>
-          </>
-        ) : (
-          <p className="text-[13px] text-warning">Not added</p>
-        )}
-      </Tile>
+    <div className={`grid grid-cols-2 gap-3 ${de ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-5'}`}>
+      <Tile
+        title="Deadline"
+        value={p.deadline ? formatDay(p.deadline) : <span className="text-warning">Not added</span>}
+        note={p.deadline && <DaysLeft days={p.days_left} settled={SETTLED.includes(p.status)} />}
+      />
+      <Tile
+        title="Listed requirements"
+        open={() => go('admission')}
+        value={e.total ? `${e.met} of ${e.total} met` : 'None yet'}
+        note={[e.verify && `${e.verify} to verify`, e.not_met && `${e.not_met} not met`, e.unspecified && `${e.unspecified} not specified`].filter(Boolean).join(' · ')}
+        bar={[{ share: share(e.met), tone: 'bg-success' }, { share: share(e.verify), tone: 'bg-warning' }, { share: share(e.not_met), tone: 'bg-danger' }]}
+      />
+      {de && (
+        <Tile
+          title="Credits"
+          open={() => go('credits')}
+          value={credit ? OUTCOMES[credit.outcome][0] : credits.data ? 'No rules yet' : '—'}
+          note={credit ? `${credit.areas_met} of ${credit.areas_total} areas${Number(credit.total_missing) > 0 ? ` · ${Number(credit.total_missing)} ECTS short` : ''}` : 'Add what it requires'}
+          bar={[{ share: credit?.areas_total ? credit.areas_met / credit.areas_total : 0, tone: BAR_TONE[credit ? OUTCOMES[credit.outcome][1] : 'neutral'] }]}
+        />
+      )}
+      <Tile title="Documents" open={() => go('apply')} value={count(p.documents_done, p.documents_total)} note={p.documents_total ? 'Final' : ''} bar={meter(p.documents_done, p.documents_total)} />
+      <Tile title="Letters" open={() => go('apply')} value={count(p.recommenders_done, p.recommenders_total)} note={p.recommenders_total ? 'Submitted' : ''} bar={meter(p.recommenders_done, p.recommenders_total)} />
+      <Tile
+        title="Estimated cost"
+        open={() => go('money')}
+        value={priced ? formatMoney(c.net, c.currency) : <span className="text-warning">Not added</span>}
+        note={priced ? (c.within_budget === false ? 'Over budget' : c.missing.length ? 'Incomplete' : c.within_budget ? 'Within budget' : 'No budget set') : ''}
+        noteTone={c?.within_budget === false ? 'text-danger' : c?.missing.length ? 'text-warning' : 'text-text-muted'}
+      />
     </div>
   )
 }
@@ -211,7 +245,7 @@ function Content({ p }: { p: Programme }) {
       {sheet === 'move' && <MoveSheet p={p} onClose={() => setSheet(null)} />}
       {sheet === 'accept' && <AcceptSheet p={p} onClose={() => setSheet(null)} />}
 
-      <Summary p={p} />
+      <Summary p={p} go={go} />
 
       <div ref={strip} role="tablist" aria-label="Programme sections" className="relative -mx-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-4 lg:mx-0 lg:px-0">
         {tabs.map((t) => (

@@ -167,6 +167,10 @@ def _restore_programme(conn: Conn, user_id: UUID, data: dict) -> None:
     for row in data["application_document"]:
         if not _exists(conn, "document", row.get("document_id"), user_id):
             row = dict(row, document_id=None)
+        # Kept before submission had its own column.
+        if not row.get("submission"):
+            sent = row["status"] == "submitted"
+            row = dict(row, status="final" if sent else row["status"], submission="submitted" if sent else "not_submitted")
         _insert(conn, "application_document", row)
     for row in data["recommender"]:
         if not _exists(conn, "referee", row["referee_id"], user_id):

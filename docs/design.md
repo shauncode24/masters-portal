@@ -78,3 +78,8 @@ Places that cannot read CSS variables (the PWA manifest, the `theme-color` meta 
 ## Accessibility and writing
 
 WCAG 2.2 AA contrast, keyboard support, visible focus, labelled fields. Plain language; say "guidance" where something resembles official requirements.
+
+## Status words and summary cards
+
+- One set of words everywhere: Missing, Available, Drafted, Final, Submitted, Accepted, Needs attention. A document shows its file, preparation and submission separately, never in one dropdown.
+- A summary card is label, main value, supporting line, bar. A card that leads somewhere is clickable as a whole and says "View".

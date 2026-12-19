@@ -14,6 +14,20 @@ export function Timeline({ programmes }: { programmes: ProgrammeRow[] }) {
   const undated = open.filter((p) => !p.deadline).length
   if (!ahead.length && !undated) return null
 
+  // One deadline needs no timeline.
+  if (ahead.length === 1) {
+    const [p] = ahead
+    return (
+      <Link to={`/universities/${p.id}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl border border-border bg-surface px-3 py-2 text-[13px] hover:border-accent">
+        <span className="text-xs text-text-muted">Next application deadline</span>
+        <span className="font-medium tabular-nums">{formatDay(p.deadline)}</span>
+        <span className={`text-xs ${p.days_left! <= CLOSE ? 'text-danger' : 'text-text-muted'}`}>{daysWords(p.days_left!)}</span>
+        <span className="min-w-0 truncate">{p.university.name} · {p.name}</span>
+        {undated > 0 && <span className="ml-auto text-xs text-text-muted">{undated} without a deadline</span>}
+      </Link>
+    )
+  }
+
   return (
     <Panel title="Application deadlines" aside={undated > 0 && `${undated} without a deadline`}>
       {ahead.length ? (
