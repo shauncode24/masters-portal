@@ -2,7 +2,7 @@
 
 Written 19 December 2026 from the owner's "Departure — Comprehensive UI/UX Audit", checked against the code. The audit was made from screenshots, so some of what it asks for already exists, and reading the code turned up problems it did not see (marked **new**).
 
-**Status: phase 1 built (19 December 2026); see [progress.md](progress.md). Next: phase 2.**
+**Status: phases 1 and 2 built (19 December 2026); see [progress.md](progress.md). Next: phase 3.**
 
 ## Ground rules
 

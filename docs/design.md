@@ -67,6 +67,8 @@ Places that cannot read CSS variables (the PWA manifest, the `theme-color` meta 
 - **Page heading:** every page uses the same serif header.
 - **Profile tabs:** related tabs are grouped with a divider. A "To check" mark means a value was read and not confirmed, or a figure does not add up; "Complete" means filled in, not checked by a university.
 - **Field errors:** where the server names a field, the message shows under it.
+- **Programme form:** sections are labelled Required or Optional, the footer names what is still needed to save, and after saving the programme page says what is still open before it is ready to apply.
+- **Copilot:** conversation and composer share one card. An empty chat shows two AI suggestions and "More suggestions"; once a chat has messages the quick answers fold away. "What the AI saw" reads plainly first, with the exact data under "Technical details".
 
 ## Accessibility and writing
 

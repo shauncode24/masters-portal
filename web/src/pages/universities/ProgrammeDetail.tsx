@@ -1,6 +1,6 @@
 import { Ellipsis, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { headButton, PageHead } from '../../components/layout'
 import { DaysLeft, EligibilityBar, Meter, StatusPill, UniLogo } from '../../components/planner'
 import { ErrorState, Loading, Notice } from '../../components/ui'
@@ -94,7 +94,32 @@ function Summary({ p }: { p: Programme }) {
   )
 }
 
+/** Shown once after the form saves: saved is not the same as ready to apply. */
+function Saved({ p, show }: { p: Programme; show: () => void }) {
+  const open = p.next_actions.length ? p.next_actions : p.fit.need
+  return (
+    <div role="status" className="space-y-1 rounded-lg border border-border bg-surface-muted p-3 text-[13px]">
+      {p.ready ? (
+        <p className="font-medium">Saved. This application is ready to submit.</p>
+      ) : open.length ? (
+        <>
+          <p className="font-medium">Saved. It is not ready to apply yet. Still open:</p>
+          <ul className="list-disc pl-5 text-text-muted">
+            {open.slice(0, 3).map((item) => <li key={item.label}>{item.label}</li>)}
+          </ul>
+        </>
+      ) : (
+        <p className="font-medium">Saved.</p>
+      )}
+      <button type="button" onClick={show} className="min-h-11 font-medium text-accent lg:min-h-9">
+        Check readiness
+      </button>
+    </div>
+  )
+}
+
 function Content({ p }: { p: Programme }) {
+  const justSaved = (useLocation().state as { saved?: boolean } | null)?.saved
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const tabs = TABS.filter((t) => t.key !== 'credits' || p.university.country === 'de')
@@ -118,6 +143,11 @@ function Content({ p }: { p: Programme }) {
     money: p.funding.length ? String(p.funding.length) : '',
     fit: p.fit_items.length ? String(p.fit_items.length) : '',
     progress: p.tasks.filter((t) => !t.done).length ? String(p.tasks.filter((t) => !t.done).length) : '',
+  }
+
+  const showReadiness = () => {
+    setParams({}, { replace: true, state: { saved: true } })
+    requestAnimationFrame(() => document.getElementById('readiness')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
   return (
@@ -171,6 +201,7 @@ function Content({ p }: { p: Programme }) {
         </details>
       </PageHead>
       {remove.error && <Notice tone="danger">{remove.error.message}</Notice>}
+      {justSaved && <Saved p={p} show={showReadiness} />}
       {answered && (
         <p className="rounded-lg bg-surface-muted p-3 text-[13px]">
           You answered an offer.{' '}

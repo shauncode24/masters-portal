@@ -207,3 +207,11 @@ The owner's UI/UX audit was checked against the code and turned into [ui-audit-p
 - **Forms:** server errors show under the field on the programme form, task and expense dialogs; two-step on and off confirm the result.
 - **Left for later:** Settings, Profile and the dialogs can still show two blue buttons at once (header Save and section Save).
 - **Checked:** web type check, colour check, build, 39 web tests, full API suite (510 passed), Edge at 1366 and 390 px with a throwaway account (since deleted). Not checked: dark theme, a real phone, a real Groq call, Docker images.
+
+## UI/UX audit, phase 2 (19 December 2026, not committed)
+
+- **Add a programme:** Required/Optional on each section, the footer names which required field is missing, the section in view is highlighted, Stage moved into the Programme section.
+- **After saving:** the programme page says whether it is ready to apply, lists up to three open items and links to them.
+- **AI Copilot:** one card for chat and composer, fewer suggestions at once, quick answers fold away, a plainer "What the AI saw".
+- **Waiting:** the structure of AI answers waits for a live Groq key.
+- **Checked:** web type check, colour check, 39 web tests, build, Edge at 1366 and 390 px with a stand-in for Groq and a throwaway account (since deleted). No API code changed. Not checked: dark theme, a real phone, a real Groq call.

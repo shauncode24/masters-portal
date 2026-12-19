@@ -43,7 +43,9 @@ export function OverviewTab({ p, go }: { p: Detail; go: (tab: TabKey) => void })
   const tuition = formatMoney(p.tuition_amount, p.tuition_currency)
   return (
     <div className="space-y-6">
-      <ReadinessBlock p={p} go={go} />
+      <div id="readiness" className="scroll-mt-20">
+        <ReadinessBlock p={p} go={go} />
+      </div>
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Block title="What to do next" aside={items.length ? `${items.length} open` : undefined}>
           {items.length ? (

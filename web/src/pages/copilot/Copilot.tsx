@@ -9,7 +9,7 @@ import { Button, controlClass, ErrorState, Loading, Notice } from '../../compone
 import { api, ApiError, call } from '../../lib/api'
 import {
   SensitiveError, stream, SWITCHES, timezone, useConversation, useConversations, useCopilotStatus,
-  type CopilotStatus, type InstantKind, type Message, type Source,
+  NEVER_SENT, type CopilotStatus, type InstantKind, type Message, type Source,
 } from '../../lib/copilot'
 import { countryName } from '../../lib/countries'
 import { useAccount } from '../../lib/me'
@@ -28,6 +28,14 @@ const INSTANT: { kind: InstantKind; label: string }[] = [
   { kind: 'budget', label: 'Spend against budget' },
   { kind: 'visa', label: 'Visa steps left' },
 ]
+/** What the AI can be asked in an empty chat; the first two show at once. */
+const SUGGESTIONS = [
+  'What should I do first?',
+  'Do I meet the requirements?',
+  'Remind me to ask for my recommendation letter next Friday',
+  'Add MS Computer Science at Arizona State University, Fall 2027',
+]
+
 const chip =
   'inline-flex min-h-11 items-center rounded-full border border-border-strong bg-surface px-3 text-[13px] font-medium hover:bg-surface-muted disabled:opacity-50 lg:min-h-9'
 const ASKED = 'ml-auto w-fit max-w-[85%] rounded-2xl bg-accent/12 px-3 py-2 break-words whitespace-pre-wrap'
@@ -80,8 +88,8 @@ function SharingPanel({ status }: { status: CopilotStatus }) {
   )
 }
 
-/** "What the AI saw": the exact text that left the server for one answer. */
-function Sent({ id, onClose }: { id: string; onClose: () => void }) {
+/** "What the AI saw": in plain words first, then the exact text that left the server. */
+function Sent({ id, question, sources, onClose }: { id: string; question: string; sources: Source[]; onClose: () => void }) {
   const [state, setState] = useState<{ messages?: Record<string, unknown>[]; error?: string }>({})
   useEffect(() => {
     call(api.GET('/api/copilot/messages/{message_id}/sent', { params: { path: { message_id: id } } }))
@@ -99,14 +107,44 @@ function Sent({ id, onClose }: { id: string; onClose: () => void }) {
           <div className="space-y-3 overflow-y-auto p-4">
             {state.error && <Notice tone="danger">{state.error}</Notice>}
             {!state.messages && !state.error && <Loading />}
-            {state.messages?.map((m, index) => (
-              <div key={index}>
-                <p className="text-xs font-semibold text-text-muted uppercase">{String(m.role)}</p>
-                <pre className="rounded-lg bg-surface-muted p-3 text-xs break-words whitespace-pre-wrap">
-                  {m.content ? String(m.content) : JSON.stringify(m.tool_calls, null, 2)}
-                </pre>
-              </div>
-            ))}
+            <section className="space-y-1">
+              <h3 className="font-semibold">Your question</h3>
+              <p className="break-words whitespace-pre-wrap">{question}</p>
+            </section>
+            <section className="space-y-1">
+              <h3 className="font-semibold">Records the answer cites</h3>
+              {sources.length ? (
+                <>
+                  <ul className="list-disc pl-5">
+                    {sources.map((source) => <li key={source.ref}>{source.label}</li>)}
+                  </ul>
+                  <p className="text-text-muted">Used to answer the question above.</p>
+                </>
+              ) : (
+                <p className="text-text-muted">The answer cites none.</p>
+              )}
+            </section>
+            <section className="space-y-1">
+              <h3 className="font-semibold">Never sent</h3>
+              <p className="text-text-muted">{NEVER_SENT}</p>
+            </section>
+            {state.messages && (
+              <details className="border-t border-border pt-2">
+                <summary className="min-h-11 cursor-pointer py-2 font-medium text-accent">
+                  Technical details: everything that was sent
+                </summary>
+                <div className="space-y-3">
+                  {state.messages.map((m, index) => (
+                    <div key={index}>
+                      <p className="text-xs font-semibold text-text-muted uppercase">{String(m.role)}</p>
+                      <pre className="rounded-lg bg-surface-muted p-3 text-xs break-words whitespace-pre-wrap">
+                        {m.content ? String(m.content) : JSON.stringify(m.tool_calls, null, 2)}
+                      </pre>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )}
           </div>
         </div>
       )}
@@ -177,6 +215,8 @@ export function CopilotPage() {
   const [asked, setAsked] = useState('')
   const [sent, setSent] = useState<string | null>(null)
   const [drawer, setDrawer] = useState(false)
+  const [more, setMore] = useState(false)
+  const [quick, setQuick] = useState(false)
   const abort = useRef<AbortController | null>(null)
   const end = useRef<HTMLDivElement>(null)
   // How much of the answer has arrived, and how much of it is on screen.
@@ -216,6 +256,8 @@ export function CopilotPage() {
     setAsked('')
     setNote('')
     setDrawer(false)
+    setMore(false)
+    setQuick(false)
   }
 
   // A chat belongs to one country.
@@ -355,6 +397,9 @@ export function CopilotPage() {
     : !ai.allowed
       ? 'AI answers are not switched on for this account. Instant answers and the weekly summary work without them.'
       : null
+  const started = !!messages.length || !!pending
+  // The answer being explained, and the question before it.
+  const explained = messages.findIndex((m) => m.id === sent)
   const shared = SWITCHES.filter((s) => ai.switches[s.key]).map((s) => s.label.toLowerCase())
 
   return (
@@ -377,7 +422,8 @@ export function CopilotPage() {
           {off && <p className="rounded-xl border border-border bg-surface p-3 text-text-muted">{off}</p>}
           {!off && !ai.consented && <Consent status={ai} />}
 
-          <section aria-label="Conversation" className="min-w-0 space-y-4 rounded-2xl border border-border bg-surface p-4">
+          <div className="min-w-0 rounded-2xl border border-border bg-surface">
+          <section aria-label="Conversation" className="min-w-0 space-y-4 p-4">
             {chat.error && chatId && <ErrorState error={chat.error} onRetry={() => void chat.refetch()} />}
             {chatId && chat.isLoading && <Loading />}
             {!messages.length && !pending && !chat.isLoading && (
@@ -386,10 +432,13 @@ export function CopilotPage() {
                 <h2 className="font-serif text-base font-medium">What would you like to know?</h2>
                 <p className="max-w-sm text-text-muted">The buttons below answer straight from your records, without the AI.</p>
                 {ready && (
-                  <div className="flex flex-wrap justify-center gap-2 pt-2">
-                    {['What should I do first?', 'Do I meet the requirements?', 'Remind me to ask for my recommendation letter next Friday', 'Add MS Computer Science at Arizona State University, Fall 2027'].map((q) => (
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                    {SUGGESTIONS.slice(0, more ? SUGGESTIONS.length : 2).map((q) => (
                       <button key={q} type="button" className={chip} disabled={busy} onClick={() => ask(q)}>{q}</button>
                     ))}
+                    <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="min-h-11 px-2 font-medium text-accent lg:min-h-9">
+                      {more ? 'Fewer suggestions' : 'More suggestions'}
+                    </button>
                   </div>
                 )}
               </div>
@@ -434,19 +483,26 @@ export function CopilotPage() {
           </section>
 
           <div
-            // Stays in reach once there is a conversation; before that it sits under the page.
-            className={`${messages.length || pending ? 'sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[5] lg:bottom-3' : ''} space-y-2 rounded-2xl border border-border bg-surface p-3`}
+            // Stays in reach once there is a conversation.
+            className={`${started ? 'sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[5] lg:bottom-3' : ''} space-y-2 rounded-b-2xl border-t border-border bg-surface p-3`}
           >
-            <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] lg:flex-wrap">
-              {INSTANT.map((i) => (
-                <button key={i.kind} type="button" className={`${chip} shrink-0`} disabled={busy} onClick={() => void instant(i.kind)}>
-                  {i.label}
-                </button>
-              ))}
-              <button type="button" className={`${chip} shrink-0`} disabled={busy} onClick={() => { setAsked(''); void run('/api/copilot/summary', 'Summarise my week', {}) }}>
-                Summarise my week
+            {started && (
+              <button type="button" aria-expanded={quick} onClick={() => setQuick(!quick)} className="min-h-11 text-[13px] font-medium text-accent lg:min-h-9">
+                Quick answers
               </button>
-            </div>
+            )}
+            {(!started || quick) && (
+              <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] lg:flex-wrap">
+                {INSTANT.map((i) => (
+                  <button key={i.kind} type="button" className={`${chip} shrink-0`} disabled={busy} onClick={() => { setQuick(false); void instant(i.kind) }}>
+                    {i.label}
+                  </button>
+                ))}
+                <button type="button" className={`${chip} shrink-0`} disabled={busy} onClick={() => { setQuick(false); setAsked(''); void run('/api/copilot/summary', 'Summarise my week', {}) }}>
+                  Summarise my week
+                </button>
+              </div>
+            )}
             {aboutLabel && (
               <p className="text-xs text-text-muted">
                 Asking about <span className="font-medium text-text">{aboutLabel}</span>{' '}
@@ -484,10 +540,18 @@ export function CopilotPage() {
               </p>
             )}
           </div>
+          </div>
         </div>
       </div>
 
-      {sent && <Sent id={sent} onClose={() => setSent(null)} />}
+      {sent && (
+        <Sent
+          id={sent}
+          question={messages[explained - 1]?.content ?? ''}
+          sources={messages[explained]?.sources ?? []}
+          onClose={() => setSent(null)}
+        />
+      )}
       {drawer && !wide && (
         <Modal label="Chats and sharing" dirty={false} onClose={() => setDrawer(false)} className="">
           {(close) => (
