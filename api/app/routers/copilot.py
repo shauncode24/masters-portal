@@ -14,7 +14,7 @@ from ..schemas_copilot import (
     Conversation, ConversationDetail, CopilotStatus, InstantIn, PasteIn, Proposal, ProposalEdit, SendIn,
     SentToAi, SettingsIn, SummaryIn, Switches,
 )
-from ..schemas_planner import RequirementIn, TaskIn
+from ..schemas_planner import ProgrammeIn, RequirementIn, TaskIn
 from ..services import account, tasks, universities
 from ..services.activity import log
 
@@ -189,6 +189,29 @@ def add_proposal(proposal_id: UUID, data: ProposalEdit, user: User, db: UserDb) 
             timezone=data.timezone, application_id=application_id,
         ))
         log(db, user.id, "copilot.added", {"message": f"Added the task “{task.title}” from the Copilot."})
+    elif card.kind == "programme":
+        draft = card.programme
+
+        def pick(key: str):
+            # What the user left on the card, which may be emptied; else what was suggested.
+            return getattr(data, key) if key in sent else getattr(draft, key)
+
+        currency = "EUR" if draft.country == "de" else "USD"
+        tuition, fee = pick("tuition_amount"), pick("fee_amount")
+        programme_id = universities.create_programme(db, user.id, ProgrammeIn(
+            university_name=pick("university_name"), country=draft.country, city=pick("city"), name=pick("name"),
+            degree=pick("degree"), intake_term=pick("intake_term"), intake_year=pick("intake_year"),
+            deadline=pick("deadline"), official_url=pick("official_url"),
+            tuition_amount=tuition, tuition_currency=currency if tuition is not None else None,
+            tuition_period=pick("tuition_period") if tuition is not None else None,
+            fee_amount=fee, fee_currency=currency if fee is not None else None,
+        ))
+        # The closed card links to what it made.
+        row = db.execute(
+            "update app.ai_proposal set programme_id = %s where id = %s and user_id = %s returning *",
+            [programme_id, proposal_id, user.id],
+        ).fetchone()
+        log(db, user.id, "programme.created", {"programme": str(programme_id)})
     else:
         draft = card.requirement
         found = db.execute(

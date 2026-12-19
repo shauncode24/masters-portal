@@ -9,7 +9,8 @@ from ..config import AI_CONSENT_VERSION
 from ..db import Conn
 from ..errors import api_error
 from ..schemas_copilot import (
-    Conversation, ConversationDetail, Message, Proposal, RequirementProposal, Switches, TaskProposal,
+    Conversation, ConversationDetail, Message, ProgrammeProposal, Proposal, RequirementProposal, Switches,
+    TaskProposal,
 )
 from ..services.activity import log
 
@@ -118,9 +119,8 @@ def add_message(
 
 def proposal(row: dict) -> Proposal:
     data = row["data"]
-    extra = (
-        {"task": TaskProposal(**data)} if row["kind"] == "task" else {"requirement": RequirementProposal(**data)}
-    )
+    model = {"task": TaskProposal, "requirement": RequirementProposal, "programme": ProgrammeProposal}
+    extra = {row["kind"]: model[row["kind"]](**data)}
     return Proposal(id=row["id"], kind=row["kind"], status=row["status"], programme_id=row["programme_id"], **extra)
 
 

@@ -40,6 +40,7 @@ If something is not there, say it is not in their records. Never guess.
 Never work out dates, days left, totals, CGPA or credits yourself: quote the figures given.
 After a fact from a record, cite its ref in square brackets, such as [P1]. Cite only refs you were given.
 You cannot change anything. To suggest a task, call propose_task and say it is waiting for them to add.
+If they give a university or programme to add, even as rough or misspelt notes, call propose_programme: correct the spelling and write names in full, but give the year, deadline, money and web address only if they typed them. Say the card is waiting for their yes; never say it was added.
 No admission chances, no immigration advice, do not write SOPs or letters.
 Be brief. Plain sentences and short "- " lists. No tables, headings, links or images.
 "[removed: ...]" marks private details that were taken out on purpose."""
@@ -253,7 +254,8 @@ def _save(env: Env, plan: Plan, text: str, kind: str, sent: list[dict] | None, s
         )
         for item in suggestions:
             store.add_proposal(
-                conn, env.user.id, "task", item, message_id=message_id, programme_id=item["programme_id"]
+                conn, env.user.id, item["kind"], item["data"], message_id=message_id,
+                programme_id=item["data"].get("programme_id"),
             )
         return store.messages(conn, env.user.id, plan.conversation_id, only=message_id)[0]
 

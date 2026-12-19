@@ -1,10 +1,12 @@
-"""What the model may call. Reads go through views.py; the only "write" is a suggestion card."""
+"""What the model may call. Reads go through views.py; the only "writes" are suggestion cards."""
 
 import json
+import re
 from dataclasses import dataclass, field
 from typing import get_args
 
-from ..schemas_planner import Category, Priority
+from .. import countries
+from ..schemas_planner import Category, Period, Priority, Term
 from . import dates, views
 
 # How the app is used, for "where do I ...?" questions.
@@ -53,6 +55,20 @@ DEFINITIONS = [
         "category": {"type": "string", "enum": list(get_args(Category))},
         "ref": {"type": "string", "description": "Programme ref it belongs to, if any"},
     }, ["title"]),
+    _tool("propose_programme", "Show the user a university and programme to add. Nothing is saved until they say yes.", {
+        "university": {"type": "string", "description": "Full official name, spelling corrected"},
+        "programme": {"type": "string", "description": "Programme name in full, e.g. MS Computer Science"},
+        "degree": {"type": "string", "description": "e.g. MS, MSc, MEng"},
+        "country": {"type": "string", "enum": ["us", "de"]},
+        "city": {"type": "string"},
+        "intake_term": {"type": "string", "enum": list(get_args(Term))},
+        "intake_year": {"type": "integer", "description": "Only if they typed it"},
+        "deadline_words": {"type": "string", "description": "Their own words for the deadline, copied exactly"},
+        "tuition": {"type": "number", "description": "Only if they typed it"},
+        "tuition_period": {"type": "string", "enum": list(get_args(Period))},
+        "application_fee": {"type": "number", "description": "Only if they typed it"},
+        "website": {"type": "string", "description": "Only an address they typed"},
+    }, ["university"]),
 ]
 
 
@@ -74,15 +90,69 @@ def _propose_task(turn: Turn, args: dict) -> dict:
     said = words and words.lower() in " ".join(turn.question.split()).lower()
     found = turn.scope.programme(args.get("ref") or "") if args.get("ref") else None
     priority, category = args.get("priority"), args.get("category")
-    turn.suggestions.append({
+    turn.suggestions.append({"kind": "task", "data": {
         "title": title,
         "due_date": dates.parse(words, turn.scope.today) if said else None,
         "priority": priority if priority in get_args(Priority) else "normal",
         "category": category if category in get_args(Category) else "other",
         "programme_id": found.id if found else None,
-    })
-    due = turn.suggestions[-1]["due_date"]
+    }})
+    due = turn.suggestions[-1]["data"]["due_date"]
     return {"card_shown": True, "date": due.isoformat() if due else "left for the user to pick"}
+
+
+def _words(value, limit: int = 200) -> str | None:
+    return " ".join(str(value or "").split())[:limit] or None
+
+
+def _numbers(text: str) -> set[float]:
+    """Every figure the user typed; "55k" counts as 55000."""
+    return {
+        float(number.replace(",", "")) * (1000 if thousand else 1)
+        for number, thousand in re.findall(r"(\d[\d,]*(?:\.\d+)?)\s*(k\b)?", text)
+    }
+
+
+def _propose_programme(turn: Turn, args: dict) -> dict:
+    """Names may be tidied by the model; dates, money, years and addresses must be the user's."""
+    university = _words(args.get("university"))
+    if not university or len(turn.suggestions) >= 3:
+        return {"error": "No card was made."}
+    active = turn.scope.facts.country
+    country = args.get("country") if args.get("country") in ("us", "de") else active
+    if country != active:
+        name = countries.NAMES[country]
+        return {"error": f"No card: that university is in {name}. Tell them to switch to {name} at the top and send it again."}
+    typed = " ".join(turn.question.split()).lower()
+    figures = _numbers(typed)
+
+    def money(value) -> str | None:
+        return str(value) if isinstance(value, (int, float)) and value > 0 and float(value) in figures else None
+
+    year = args.get("intake_year")
+    short = rf"\b(?:spring|summer|fall|winter|intake)\W*{str(year)[2:]}\b"
+    said_year = isinstance(year, int) and 2024 <= year <= 2040 and (str(year) in typed or re.search(short, typed))
+    words = _words(args.get("deadline_words"))
+    website = _words(args.get("website"), 500)
+    if website and website.lower() in typed and "." in website and " " not in website:
+        website = website if website.lower().startswith(("http://", "https://")) else f"https://{website}"
+    else:
+        website = None
+    term, period = args.get("intake_term"), args.get("tuition_period")
+    card = {
+        "university_name": university, "country": country,
+        "name": _words(args.get("programme")), "degree": _words(args.get("degree"), 60),
+        "city": _words(args.get("city"), 100),
+        "intake_term": term if term in get_args(Term) else None,
+        "intake_year": year if said_year else None,
+        "deadline": dates.parse(words, turn.scope.today) if words and words.lower() in typed else None,
+        "tuition_amount": money(args.get("tuition")),
+        "tuition_period": period if period in get_args(Period) else None,
+        "fee_amount": money(args.get("application_fee")),
+        "official_url": website,
+    }
+    turn.suggestions.append({"kind": "programme", "data": card})
+    return {"card_shown": True, "left_blank": [k for k, v in card.items() if v is None]}
 
 
 def run(turn: Turn, name: str, arguments: str) -> dict:
@@ -111,4 +181,6 @@ def run(turn: Turn, name: str, arguments: str) -> dict:
         return HELP
     if name == "propose_task":
         return _propose_task(turn, args)
+    if name == "propose_programme":
+        return _propose_programme(turn, args)
     return {"error": "There is no such function."}

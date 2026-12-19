@@ -73,6 +73,14 @@ On a programme's Admission tab, **Paste requirements**: paste text from the offi
 
 This is AI reading of text you paste, which you asked for on 18 December 2026. Document extraction stays OCR and rules.
 
+### 2.5 Add a university (19 December 2026)
+
+Type the details in any form, even misspelt. A card shows the university and programme fields; nothing is saved before **Yes, add it**.
+
+- The model may correct spelling and write names in full (university, programme, degree, city).
+- Year, deadline, tuition, fee and web address are kept only if you typed them; the deadline is read by fixed rules.
+- A university in the other country makes no card: switch the US / Germany control and send it again.
+
 ## 3. What it could do (later)
 
 | Feature | Notes |

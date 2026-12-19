@@ -80,6 +80,9 @@ The free database keeps no backups of its own, so these matter.
 - [ ] Copilot: read the new privacy policy (`draft-2`) and approve it
 - [ ] Copilot: try a few questions with the real key, open "What the AI saw", and tell Claude about wrong answers or anything sent that should not be
 
+- [ ] Copilot (19 December): stop `.\run` and start it again so the API has the money fix and can add universities, then try a money question and one rough university line, and check the card against the official page
+- [ ] Do not commit `supabase/snippets/` (SQL saved by Supabase Studio; it may hold your email). Delete the folder or leave it out of `git add`
+
 ## Decisions waiting for you
 
 - [ ] Credit matching: run `.\run` again (two new migrations, `20261225000000` and `20261226000000`, and the API), switch to Germany, open Profile > ECTS and topics, enter the credits needed to graduate, then check and confirm each course's topics

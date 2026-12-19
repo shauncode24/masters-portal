@@ -16573,6 +16573,151 @@
         ],
         "title": "ProgrammeList"
       },
+      "ProgrammeProposal": {
+        "properties": {
+          "university_name": {
+            "type": "string",
+            "title": "University Name"
+          },
+          "country": {
+            "type": "string",
+            "enum": [
+              "us",
+              "de"
+            ],
+            "title": "Country"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "degree": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "intake_term": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "spring",
+                  "summer",
+                  "fall",
+                  "winter"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intake Term"
+          },
+          "intake_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intake Year"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
+          },
+          "tuition_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tuition Amount"
+          },
+          "tuition_period": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "year",
+                  "semester",
+                  "total"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tuition Period"
+          },
+          "fee_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Amount"
+          },
+          "official_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "university_name",
+          "country"
+        ],
+        "title": "ProgrammeProposal",
+        "description": "A university and programme read from what the user typed, waiting for their yes."
+      },
       "ProgrammeRow": {
         "properties": {
           "id": {
@@ -16935,7 +17080,8 @@
             "type": "string",
             "enum": [
               "task",
-              "requirement"
+              "requirement",
+              "programme"
             ],
             "title": "Kind"
           },
@@ -16974,6 +17120,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/RequirementProposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "programme": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProgrammeProposal"
               },
               {
                 "type": "null"
@@ -17132,6 +17288,157 @@
               }
             ],
             "title": "Timezone"
+          },
+          "university_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "University Name"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "degree": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "intake_term": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "spring",
+                  "summer",
+                  "fall",
+                  "winter"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intake Term"
+          },
+          "intake_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2040.0,
+                "minimum": 2024.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intake Year"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
+          },
+          "tuition_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tuition Amount"
+          },
+          "tuition_period": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "year",
+                  "semester",
+                  "total"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tuition Period"
+          },
+          "fee_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Amount"
+          },
+          "official_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://\\S+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Url"
           }
         },
         "additionalProperties": false,

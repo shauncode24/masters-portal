@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from .schemas_planner import Category, Priority, Url
+from .schemas_planner import Category, Country, Money, Period, Priority, Term, Url
 from .schemas_profile import Input, Num, Text
 
 InstantKind = Literal["due", "missing", "budget", "visa"]
@@ -65,13 +65,31 @@ class RequirementProposal(BaseModel):
     source_url: str | None = None
 
 
+class ProgrammeProposal(BaseModel):
+    """A university and programme read from what the user typed, waiting for their yes."""
+
+    university_name: str
+    country: Country
+    name: str | None = None
+    degree: str | None = None
+    city: str | None = None
+    intake_term: Term | None = None
+    intake_year: int | None = None
+    deadline: date | None = None
+    tuition_amount: Num | None = None
+    tuition_period: Period | None = None
+    fee_amount: Num | None = None
+    official_url: str | None = None
+
+
 class Proposal(BaseModel):
     id: UUID
-    kind: Literal["task", "requirement"]
+    kind: Literal["task", "requirement", "programme"]
     status: ProposalStatus
     programme_id: UUID | None = None
     task: TaskProposal | None = None
     requirement: RequirementProposal | None = None
+    programme: ProgrammeProposal | None = None
 
 
 class Message(BaseModel):
@@ -139,6 +157,18 @@ class ProposalEdit(Input):
     min_value: Annotated[Num, Field(ge=0, le=10000)] | None = None
     test_name: Text | None = None
     timezone: Timezone | None = None
+    # A programme card.
+    university_name: Text | None = None
+    name: Text | None = None
+    degree: Text | None = None
+    city: Text | None = None
+    intake_term: Term | None = None
+    intake_year: Annotated[int, Field(ge=2024, le=2040)] | None = None
+    deadline: date | None = None
+    tuition_amount: Money | None = None
+    tuition_period: Period | None = None
+    fee_amount: Money | None = None
+    official_url: Url | None = None
 
 
 class SentToAi(BaseModel):

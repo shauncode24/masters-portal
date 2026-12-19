@@ -78,7 +78,12 @@ def _budget(s: views.Scope) -> str:
     def amount(value: str) -> str:
         return f"{c} {float(value):,.0f}"
 
-    lines = [f"Planned in total: **{amount(m['planned_total'])}**, of which paid {amount(m['paid'])}. [F1]"]
+    covers = m["covers"]
+    if covers.startswith("costs up to "):
+        covers = f"costs up to {_day(covers.removeprefix('costs up to '))}"
+    lines = [
+        f"Planned in total ({covers}): **{amount(m['planned_total'])}**, of which paid {amount(m['paid'])}. [F1]"
+    ]
     if "budget" not in m:
         lines.append("No budget is set. Add one under Profile > Preferences or in Finance.")
     elif float(m["budget_left"]) >= 0:

@@ -1,7 +1,7 @@
 // The Copilot: instant answers from the records, and AI answers when it is switched on.
 import { useQueryClient } from '@tanstack/react-query'
 import { MessageSquare, Plus, Send, Square, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { COMPACT, headButton, PageHead, Panel } from '../../components/layout'
 import { Modal } from '../../components/Modal'
@@ -9,15 +9,18 @@ import { Button, controlClass, ErrorState, Loading, Notice } from '../../compone
 import { api, ApiError, call } from '../../lib/api'
 import {
   SensitiveError, stream, SWITCHES, timezone, useConversation, useConversations, useCopilotStatus,
-  type CopilotStatus, type InstantKind, type Message,
+  type CopilotStatus, type InstantKind, type Message, type Source,
 } from '../../lib/copilot'
 import { countryName } from '../../lib/countries'
 import { useAccount } from '../../lib/me'
 import { useProgrammes } from '../../lib/planner'
+import { CHATS, useSidebar } from '../../lib/useSidebar'
 import { useWide } from '../../lib/useWide'
 import { Answer } from './Answer'
 import { ProposalCard } from './Cards'
 import { Consent, Switches } from './Sharing'
+import { SidePanel } from './SidePanel'
+import { Typed } from './Typed'
 
 const INSTANT: { kind: InstantKind; label: string }[] = [
   { kind: 'due', label: 'Due this month' },
@@ -27,6 +30,8 @@ const INSTANT: { kind: InstantKind; label: string }[] = [
 ]
 const chip =
   'inline-flex min-h-11 items-center rounded-full border border-border-strong bg-surface px-3 text-[13px] font-medium hover:bg-surface-muted disabled:opacity-50 lg:min-h-9'
+const ASKED = 'ml-auto w-fit max-w-[85%] rounded-2xl bg-accent/12 px-3 py-2 break-words whitespace-pre-wrap'
+const ANSWERED = 'mr-auto w-fit max-w-[92%] space-y-2 rounded-2xl border border-border bg-surface-muted px-3 py-2'
 
 function ChatList({ active, open }: { active: string | null; open: (id: string | null) => void }) {
   const chats = useConversations()
@@ -112,7 +117,7 @@ function Sent({ id, onClose }: { id: string; onClose: () => void }) {
 function Bubble({ message, seeSent }: { message: Message; seeSent: (id: string) => void }) {
   if (message.role === 'user') {
     return (
-      <li className="ml-auto w-fit max-w-[85%] rounded-2xl bg-accent/12 px-3 py-2 break-words whitespace-pre-wrap">
+      <li className={ASKED}>
         {message.content}
       </li>
     )
@@ -120,13 +125,15 @@ function Bubble({ message, seeSent }: { message: Message; seeSent: (id: string) 
   const sources = message.sources ?? []
   return (
     <li className="max-w-full space-y-2">
-      <Answer text={message.content} sources={sources} />
-      {sources.length > 0 && (
-        <p className="text-xs text-text-muted">
-          Sources:{' '}
-          {sources.map((s, index) => `${index + 1}. ${s.label}`).join(' · ')}
-        </p>
-      )}
+      <div className={ANSWERED}>
+        <Answer text={message.content} sources={sources} />
+        {sources.length > 0 && (
+          <p className="text-xs text-text-muted">
+            Sources:{' '}
+            {sources.map((s, index) => `${index + 1}. ${s.label}`).join(' · ')}
+          </p>
+        )}
+      </div>
       <p className="flex flex-wrap items-center gap-x-3 text-xs text-text-muted">
         <span>
           {message.kind === 'instant' || message.kind === 'facts' ? 'From your records, no AI' : 'AI answer, check important details'}
@@ -145,7 +152,10 @@ function Bubble({ message, seeSent }: { message: Message; seeSent: (id: string) 
 interface Pending {
   question: string
   text: string
+  sources?: Source[]
 }
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export function CopilotPage() {
   const [params, setParams] = useSearchParams()
@@ -169,6 +179,22 @@ export function CopilotPage() {
   const [drawer, setDrawer] = useState(false)
   const abort = useRef<AbortController | null>(null)
   const end = useRef<HTMLDivElement>(null)
+  // How much of the answer has arrived, and how much of it is on screen.
+  const total = useRef(0)
+  const typed = useRef(0)
+  const panel = useSidebar(CHATS)
+
+  const onShow = useCallback((shown: number) => {
+    typed.current = shown
+    // Follow the answer as it grows, unless the reader has scrolled away.
+    const mark = end.current
+    if (mark && mark.getBoundingClientRect().top < window.innerHeight + 100) mark.scrollIntoView?.({ block: 'nearest' })
+  }, [])
+
+  /** Waits for the typing to finish, so the saved answer does not jump in ahead of it. */
+  async function caughtUp(signal: AbortSignal) {
+    while (typed.current < total.current && !signal.aborted) await pause(50)
+  }
 
   const about = programmes.data?.programmes.find((p) => p.id === programmeId)
   const aboutLabel = about ? `${about.university.name} · ${about.name}` : screen === 'finance' ? 'Finance' : screen === 'visa' ? 'Visa and relocation' : null
@@ -226,6 +252,8 @@ export function CopilotPage() {
     setProblem(null)
     setNote('')
     setPending({ question, text: '' })
+    total.current = 0
+    typed.current = 0
     try {
       await stream(
         path,
@@ -234,16 +262,27 @@ export function CopilotPage() {
           if (event.type === 'start') {
             id = event.conversation_id
             setDraft('')
-          } else if (event.type === 'delta') setPending((p) => p && { ...p, text: p.text + event.text })
-          else if (event.type === 'reset') setPending((p) => p && { ...p, text: '' })
-          else if (event.type === 'error') setProblem(new ApiError(502, event.code, event.message))
-          else if (event.note) setNote(`${event.note} Here are the facts without the AI.`)
+          } else if (event.type === 'delta') {
+            total.current += event.text.length
+            setPending((p) => p && { ...p, text: p.text + event.text })
+          } else if (event.type === 'reset') {
+            total.current = 0
+            typed.current = 0
+            setPending((p) => p && { ...p, text: '' })
+          } else if (event.type === 'error') setProblem(new ApiError(502, event.code, event.message))
+          else {
+            const { content, sources } = event.message
+            total.current = content.length
+            setPending((p) => p && { ...p, text: content, sources })
+            if (event.note) setNote(`${event.note} Here are the facts without the AI.`)
+          }
         },
         controller.signal,
       )
     } catch (error) {
       if (!controller.signal.aborted) setProblem(error as Error)
     }
+    await caughtUp(controller.signal)
     try {
       if (id) {
         // After Stop the server needs a moment to keep what had arrived.
@@ -268,12 +307,22 @@ export function CopilotPage() {
   }
 
   async function instant(kind: InstantKind) {
+    const controller = new AbortController()
+    abort.current = controller
+    const question = INSTANT.find((i) => i.kind === kind)!.label
     setBusy(true)
     setProblem(null)
     setAsked('')
     setNote('')
+    setPending({ question, text: '' })
+    total.current = 0
+    typed.current = 0
     try {
       const data = await call(api.POST('/api/copilot/instant', { body: { kind, conversation_id: chatId, timezone: timezone() } }))
+      const answer = data.messages.at(-1)!
+      total.current = answer.content.length
+      setPending({ question, text: answer.content, sources: answer.sources })
+      await caughtUp(controller.signal)
       queries.setQueryData(['copilot', 'chat', data.id], data)
       void queries.invalidateQueries({ queryKey: ['copilot', 'chats'] })
       const next = keepContext()
@@ -282,6 +331,7 @@ export function CopilotPage() {
     } catch (error) {
       setProblem(error as Error)
     } finally {
+      setPending(null)
       setBusy(false)
     }
   }
@@ -320,8 +370,8 @@ export function CopilotPage() {
         </button>
       </PageHead>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
-        {wide && <aside className="space-y-5">{side}</aside>}
+      <div className="grid items-start gap-5" style={wide ? { gridTemplateColumns: `${panel.width}px minmax(0,1fr)` } : undefined}>
+        {wide && <SidePanel panel={panel}>{side}</SidePanel>}
 
         <div className="min-w-0 space-y-4">
           {off && <p className="rounded-xl border border-border bg-surface p-3 text-text-muted">{off}</p>}
@@ -337,7 +387,7 @@ export function CopilotPage() {
                 <p className="max-w-sm text-text-muted">The buttons below answer straight from your records, without the AI.</p>
                 {ready && (
                   <div className="flex flex-wrap justify-center gap-2 pt-2">
-                    {['What should I do first?', 'Do I meet the requirements?', 'Remind me to ask for my recommendation letter next Friday'].map((q) => (
+                    {['What should I do first?', 'Do I meet the requirements?', 'Remind me to ask for my recommendation letter next Friday', 'Add MS Computer Science at Arizona State University, Fall 2027'].map((q) => (
                       <button key={q} type="button" className={chip} disabled={busy} onClick={() => ask(q)}>{q}</button>
                     ))}
                   </div>
@@ -348,10 +398,12 @@ export function CopilotPage() {
               {messages.map((m) => <Bubble key={m.id} message={m} seeSent={setSent} />)}
               {pending && (
                 <>
-                  <li className="ml-auto w-fit max-w-[85%] rounded-2xl bg-accent/12 px-3 py-2 break-words whitespace-pre-wrap">
-                    {pending.question}
+                  <li className={ASKED}>{pending.question}</li>
+                  <li>
+                    <div className={ANSWERED}>
+                      {pending.text ? <Typed text={pending.text} sources={pending.sources} onShow={onShow} /> : <Loading label="Answering" />}
+                    </div>
                   </li>
-                  <li>{pending.text ? <Answer text={pending.text} /> : <Loading label="Answering" />}</li>
                 </>
               )}
             </ul>

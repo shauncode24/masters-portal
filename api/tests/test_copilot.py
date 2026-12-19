@@ -385,3 +385,49 @@ def test_chats_stay_in_their_country(client, alice):
     ok(client.patch("/api/me", headers=alice.headers, json={"country": "de"}))
     assert ok(client.get("/api/copilot/conversations", headers=alice.headers)) == []
     assert client.get(f"/api/copilot/conversations/{chat['id']}", headers=alice.headers).status_code == 404
+
+
+# Money and new programmes -----------------------------------------------------------------
+
+
+def test_money_questions_are_answered_from_finance(client, alice, admin_db, fake):
+    add_programme(client, alice)
+    ok(client.post("/api/copilot/instant", headers=alice.headers, json={"kind": "budget"}), 201)
+    enable(client, alice, admin_db, money=True)
+    fake.replies = [call(("get_money", {})), say("Here it is [F1].")]
+    assert ask(client, alice, "Am I within budget for my fees?")[-1]["type"] == "done"
+    assert "planned_total" in fake.everything_sent
+
+
+def test_a_programme_card_takes_only_typed_facts_and_is_saved_on_yes(client, alice, bob, admin_db, fake):
+    enable(client, alice, admin_db)
+    fake.replies = [
+        call(("propose_programme", {
+            "university": "Lakeside University", "programme": "MS Computer Science", "country": "us",
+            "intake_term": "fall", "intake_year": 2027, "deadline_words": "15 jan", "application_fee": 90,
+            # Neither was typed, so neither is taken.
+            "tuition": 52000, "website": "https://lakeside.example",
+        })),
+        say("A card is waiting."),
+    ]
+    [card] = ask(client, alice, "lakside uni ms cs fall 27 dedline 15 jan fee 90")[-1]["message"]["proposals"]
+    found = card["programme"]
+    assert (found["university_name"], found["intake_year"], found["deadline"]) == ("Lakeside University", 2027, "2027-01-15")
+    assert found["fee_amount"] == "90" and found["tuition_amount"] is None and found["official_url"] is None
+    assert ok(client.get("/api/programmes", headers=alice.headers))["programmes"] == []
+
+    url = f"/api/copilot/proposals/{card['id']}/add"
+    assert client.post(url, headers=bob.headers, json={}).status_code == 409
+    added = ok(client.post(url, headers=alice.headers, json={"name": "MS in CS", "city": None}))
+    ok(client.post(url, headers=alice.headers, json={}), 409)
+    [saved] = ok(client.get("/api/programmes", headers=alice.headers))["programmes"]
+    assert saved["id"] == added["programme_id"] and saved["name"] == "MS in CS" and saved["deadline"] == "2027-01-15"
+
+
+def test_a_programme_in_the_other_country_makes_no_card(client, alice, admin_db, fake):
+    enable(client, alice, admin_db)
+    fake.replies = [
+        call(("propose_programme", {"university": "Example Technical University", "country": "de"})),
+        say("Switch to Germany first."),
+    ]
+    assert ask(client, alice, "add example tu")[-1]["message"]["proposals"] == []

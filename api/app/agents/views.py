@@ -188,10 +188,12 @@ def money(s: Scope) -> dict:
     if not s.allowed("money"):
         return {"not_shared": "The Money switch is off, so costs and budget are not shared."}
     currency = s.prefs.display_currency or s.prefs.budget_currency
-    f = finance.summary(s.conn, s.user_id, s.prefs, currency, "intake", s.facts.country, s.today)
+    # The same period the Finance page opens on.
+    f = finance.summary(s.conn, s.user_id, s.prefs, currency, "sem1", s.facts.country, s.today)
     s.ref("F1", "Finance", "/finance")
     return _compact({
         "ref": "F1", "currency": f.currency, "planned_total": str(f.total), "paid": str(f.paid),
+        "covers": f"costs up to {f.horizon_end.isoformat()}" if f.horizon_end else "all planned costs",
         "committed": str(f.committed), "budget": str(f.budget) if f.budget is not None else None,
         "budget_left": str(f.budget - f.total) if f.budget is not None else None,
         "by_stage": [{"stage": r.stage, "planned": str(r.estimate), "paid": str(r.paid)} for r in f.stages if r.count],

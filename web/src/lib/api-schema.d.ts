@@ -4695,6 +4695,39 @@ export interface components {
             /** Pending */
             pending: number;
         };
+        /**
+         * ProgrammeProposal
+         * @description A university and programme read from what the user typed, waiting for their yes.
+         */
+        ProgrammeProposal: {
+            /** University Name */
+            university_name: string;
+            /**
+             * Country
+             * @enum {string}
+             */
+            country: "us" | "de";
+            /** Name */
+            name?: string | null;
+            /** Degree */
+            degree?: string | null;
+            /** City */
+            city?: string | null;
+            /** Intake Term */
+            intake_term?: ("spring" | "summer" | "fall" | "winter") | null;
+            /** Intake Year */
+            intake_year?: number | null;
+            /** Deadline */
+            deadline?: string | null;
+            /** Tuition Amount */
+            tuition_amount?: string | null;
+            /** Tuition Period */
+            tuition_period?: ("year" | "semester" | "total") | null;
+            /** Fee Amount */
+            fee_amount?: string | null;
+            /** Official Url */
+            official_url?: string | null;
+        };
         /** ProgrammeRow */
         ProgrammeRow: {
             /**
@@ -4828,7 +4861,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "task" | "requirement";
+            kind: "task" | "requirement" | "programme";
             /**
              * Status
              * @enum {string}
@@ -4838,6 +4871,7 @@ export interface components {
             programme_id?: string | null;
             task?: components["schemas"]["TaskProposal"] | null;
             requirement?: components["schemas"]["RequirementProposal"] | null;
+            programme?: components["schemas"]["ProgrammeProposal"] | null;
         };
         /**
          * ProposalEdit
@@ -4864,6 +4898,28 @@ export interface components {
             test_name?: string | null;
             /** Timezone */
             timezone?: string | null;
+            /** University Name */
+            university_name?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Degree */
+            degree?: string | null;
+            /** City */
+            city?: string | null;
+            /** Intake Term */
+            intake_term?: ("spring" | "summer" | "fall" | "winter") | null;
+            /** Intake Year */
+            intake_year?: number | null;
+            /** Deadline */
+            deadline?: string | null;
+            /** Tuition Amount */
+            tuition_amount?: number | string | null;
+            /** Tuition Period */
+            tuition_period?: ("year" | "semester" | "total") | null;
+            /** Fee Amount */
+            fee_amount?: number | string | null;
+            /** Official Url */
+            official_url?: string | null;
         };
         /** Provenance */
         Provenance: {

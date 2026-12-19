@@ -247,4 +247,5 @@ These override the sections above where they differ.
 - **Exports:** calendar as `.ics`, expenses as CSV.
 - **Admin (2, 15):** accounts (email, dates, storage) and failed jobs; delete an account. No access to records.
 - **AI Copilot (12):** built as [copilot-plan.md](copilot-plan.md) describes, on Groq's free plan only, for admin accounts and those an admin enables. The other agents are not built.
+- **Adding through the Copilot (19 December):** a university and programme can be added from rough text, as a card the user must accept.
 - **Pasted requirements (7):** the AI may read requirement text the user pastes, into suggestions the user adds one by one. Document extraction stays OCR and rules.

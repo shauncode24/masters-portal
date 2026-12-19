@@ -168,6 +168,14 @@ All five phases of [copilot-plan.md](copilot-plan.md) are built. Migration `2026
 - **Not checked:** a real Groq call (no key in `.env`), so answer quality, tool calling and the real limits are untried; a real phone; the Docker images; a hosted deployment. The "Try again" button was added after the browser run.
 - **Limit:** the filter removes known formats and your own stored values; a private detail typed in other words can still get through.
 
+## Copilot fixes and additions (19 December 2026, not committed, owner's requests)
+
+- **Fixed:** every money question crashed the API (the Copilot asked Finance for a period that does not exist), shown in the browser as "Can't reach the server". The Copilot now uses the period the Finance page opens on (first semester).
+- **Screen:** answers type out a few characters at a time, about four times faster after the owner asked (not with reduced motion) and sit in a bubble; the chats column can be widened or hidden.
+- **Add a university:** rough text in the chat becomes a card; nothing is saved before "Yes, add it". The AI may tidy names, degree and city; year, deadline, money and web address are kept only if typed. Migration `20261230000000_copilot_programme.sql` (applied locally).
+- **Checked:** Copilot and isolation tests (265), web type check, 39 web tests (one timed out once on a busy machine, then passed three times), colour check, build, Edge at 1366 and 390 px with a fake Groq. **Not checked:** the real Groq model filling the card, the full API suite, a real phone.
+- **Seen:** a word of your account name inside a university name is removed before sending (the demo accounts do this).
+
 ## Audit follow-up (18 December 2026, not committed)
 
 The findings of [audit-2026-12-18.md](audit-2026-12-18.md), implemented together. Migration `20261228000000_audit_followups.sql`.
