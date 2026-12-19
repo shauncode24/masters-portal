@@ -140,7 +140,7 @@ function Editor({
           <Button
             variant="secondary"
             busy={remove.isPending}
-            className="min-h-9! px-3 text-[13px]"
+            size="sm"
             onClick={() => {
               if (!item) return onDone?.()
               if (window.confirm(`Delete "${item.title}"? Its files move to "other".`))

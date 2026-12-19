@@ -130,7 +130,6 @@ function Row({ section, overview }: { section: Section; overview: Overview }) {
   const error = link.error ?? confirm.error ?? remove.error
   const busy = link.isPending || confirm.isPending || remove.isPending
   const choose = (courseId: string | null) => link.mutate({ id: section.id, courseId })
-  const small = 'min-h-8! px-3 text-[13px]'
 
   return (
     <li className="space-y-1 border-b border-border py-1">
@@ -140,7 +139,7 @@ function Row({ section, overview }: { section: Section; overview: Overview }) {
         <span className="text-xs text-text-muted">{pages(section)}</span>
         <Pill tone="warning">Needs your confirmation</Pill>
         {section.status === 'suggested' && (
-          <Button className={small} busy={confirm.isPending} onClick={() => confirm.mutate(section.id)}>
+          <Button size="sm" busy={confirm.isPending} onClick={() => confirm.mutate(section.id)}>
             Yes, that subject
           </Button>
         )}

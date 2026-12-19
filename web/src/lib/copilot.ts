@@ -20,6 +20,11 @@ export const SWITCHES: { key: keyof Switches; label: string; note: string }[] = 
   { key: 'notes', label: 'My notes', note: 'Notes and project descriptions you wrote' },
 ]
 
+/** What goes to the AI without any switch. The consent panel, Settings and the privacy policy all use this. */
+export const ALWAYS_SENT =
+  'your question and the last few messages of that chat, your university and programme names, requirements, deadlines, ' +
+  'stages, offers, checklist, task titles and visa steps, and any text you paste to read requirements from'
+
 export const NEVER_SENT =
   'Passport, date of birth, your name and contact details, recommender names, application numbers and uploaded files are never sent.'
 

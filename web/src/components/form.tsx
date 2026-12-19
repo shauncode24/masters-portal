@@ -8,7 +8,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react'
-import { Button, controlClass, Notice } from './ui'
+import { Button, controlClass, describedBy, FieldNotes, Notice } from './ui'
 
 /**
  * A working copy of something from the server. It follows the server until the user
@@ -105,34 +105,37 @@ export function FixedField({ label, value }: { label: string; value: string }) {
 export function Select({
   label,
   hint,
+  error,
   children,
   ...props
-}: SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: string }) {
+}: SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: string; error?: string }) {
   const id = useId()
   return (
     <div className="space-y-1">
       <label htmlFor={id} className="block text-sm text-text-muted">
         {label}
       </label>
-      <select id={id} className={controlClass} {...props}>
+      <select id={id} className={`${controlClass} aria-invalid:border-danger`} {...describedBy(id, hint, error)} {...props}>
         {children}
       </select>
-      {hint && <p className="text-xs text-text-muted">{hint}</p>}
+      <FieldNotes id={id} hint={hint} error={error} />
     </div>
   )
 }
 
 export function TextArea({
   label,
+  error,
   ...props
-}: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string }) {
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; error?: string }) {
   const id = useId()
   return (
     <div className="space-y-1">
       <label htmlFor={id} className="block text-sm text-text-muted">
         {label}
       </label>
-      <textarea id={id} rows={3} className={`${controlClass} py-2`} {...props} />
+      <textarea id={id} rows={3} className={`${controlClass} py-2 aria-invalid:border-danger`} {...describedBy(id, undefined, error)} {...props} />
+      <FieldNotes id={id} error={error} />
     </div>
   )
 }
@@ -199,6 +202,7 @@ export function ChoiceField({
   onChange,
   placeholder,
   hint,
+  error,
 }: {
   label: string
   options: readonly string[]
@@ -206,6 +210,7 @@ export function ChoiceField({
   onChange: (event: { target: { value: string } }) => void
   placeholder?: string
   hint?: string
+  error?: string
 }) {
   const id = useId()
   // Picking "Other" with nothing typed yet has to survive until something is typed.
@@ -219,7 +224,8 @@ export function ChoiceField({
       </label>
       <select
         id={id}
-        className={controlClass}
+        className={`${controlClass} aria-invalid:border-danger`}
+        {...describedBy(id, hint, error)}
         value={custom ? OTHER : value}
         onChange={(event) => {
           const next = event.target.value
@@ -245,7 +251,7 @@ export function ChoiceField({
           onChange={(event) => set(event.target.value)}
         />
       )}
-      {hint && <p className="text-xs text-text-muted">{hint}</p>}
+      <FieldNotes id={id} hint={hint} error={error} />
     </div>
   )
 }

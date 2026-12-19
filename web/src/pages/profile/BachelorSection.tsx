@@ -271,7 +271,7 @@ function SemesterEditor({
             <Button
               variant="secondary"
               busy={remove.isPending}
-              className="min-h-9! px-3 text-[13px]"
+              size="sm"
               onClick={() =>
                 window.confirm(
                   `Delete semester ${semesterNumber} and its courses? Uploaded files stay.`,

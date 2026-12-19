@@ -63,6 +63,11 @@ Places that cannot read CSS variables (the PWA manifest, the `theme-color` meta 
 - **Destructive actions:** confirm, naming what will be removed.
 - **iPhone install:** a dismissible hint explaining Share, then Add to Home Screen.
 
+- **Buttons:** one filled blue primary per view; secondary is outlined; tertiary is text. A button that opens a delete confirmation is red outline or red text; the confirming button is filled red. Small buttons are 44 px tall below 1024 px.
+- **Page heading:** every page uses the same serif header.
+- **Profile tabs:** related tabs are grouped with a divider. A "To check" mark means a value was read and not confirmed, or a figure does not add up; "Complete" means filled in, not checked by a university.
+- **Field errors:** where the server names a field, the message shows under it.
+
 ## Accessibility and writing
 
 WCAG 2.2 AA contrast, keyboard support, visible focus, labelled fields. Plain language; say "guidance" where something resembles official requirements.

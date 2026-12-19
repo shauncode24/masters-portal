@@ -30,12 +30,12 @@ export function BinSection() {
               title={item.label}
               note={`${item.kind[0].toUpperCase()}${item.kind.slice(1)} · gone for good on ${formatDay(item.expires_at.slice(0, 10))}`}
             >
-              <Button variant="secondary" className="min-h-9 px-3 text-[13px]" busy={restore.isPending && restore.variables === item.id} onClick={() => restore.mutate(item.id)}>
+              <Button variant="secondary" size="sm" busy={restore.isPending && restore.variables === item.id} onClick={() => restore.mutate(item.id)}>
                 Restore
               </Button>
               <Button
-                variant="secondary"
-                className="min-h-9 px-3 text-[13px]"
+                variant="dangerOutline"
+                size="sm"
                 onClick={() => window.confirm(`Delete “${item.label}” for good?`) && purge.mutate(item.id)}
               >
                 Delete

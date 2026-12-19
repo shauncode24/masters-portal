@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { ChoiceField, FixedField, Select, TextArea } from '../../components/form'
 import { headButton, PageHead } from '../../components/layout'
 import { Button, ErrorState, Field, Loading, Notice, UrlField } from '../../components/ui'
-import { api, call } from '../../lib/api'
+import { api, call, fieldErrors } from '../../lib/api'
 import { countryName, termOptions } from '../../lib/countries'
 import { useAccount } from '../../lib/me'
 import { asInput } from '../../lib/profile'
@@ -146,6 +146,7 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
 
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
   const field = (key: Key) => ({
+    error: errors[key],
     value: draft[key],
     onChange: (event: { target: { value: string } }) => set({ [key]: event.target.value }),
   })
@@ -161,13 +162,21 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
     ),
   )
 
+  const errors = fieldErrors(save.error)
+
   function submit(event: FormEvent) {
     event.preventDefault()
     const before = base
     setBase(draft)
     save.mutate(asInput({ ...draft }) as ProgrammeIn, {
       onSuccess: (saved) => void navigate(`/universities/${saved.id}`),
-      onError: () => setBase(before),
+      onError: (error) => {
+        setBase(before)
+        // A closed section would hide the message under its field.
+        const wrong = Object.keys(fieldErrors(error))
+        const opened = SECTIONS.filter((def) => def.keys.some((k) => wrong.includes(k))).map((def) => [def.id, true])
+        setOpen((o) => ({ ...o, ...Object.fromEntries(opened) }))
+      },
     })
   }
 

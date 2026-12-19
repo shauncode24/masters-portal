@@ -24,6 +24,8 @@ export interface Nav {
   last: boolean
   back: () => void
   skip: () => void
+  /** What skipping this step leaves out. */
+  skipNote?: string
   /** Moves on; at the last step it finishes the wizard. */
   next: () => void
 }
@@ -95,7 +97,7 @@ export function StepFrame({
           <button
             type="button"
             onClick={nav.back}
-            className="inline-flex h-8 items-center rounded-md px-3 text-[13px] text-text-muted hover:text-text"
+            className="inline-flex h-11 items-center rounded-md px-3 text-[13px] text-text-muted hover:text-text lg:h-8"
           >
             Back
           </button>
@@ -105,7 +107,7 @@ export function StepFrame({
             <button
               type="button"
               onClick={nav.skip}
-              className="inline-flex h-8 items-center rounded-md px-3 text-[13px] text-text-muted hover:text-text"
+              className="inline-flex h-11 items-center rounded-md px-3 text-[13px] text-text-muted hover:text-text lg:h-8"
             >
               Skip
             </button>
@@ -113,13 +115,14 @@ export function StepFrame({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex h-8 min-w-[83px] items-center justify-center gap-2 rounded-md border border-text bg-text px-4 text-[13px] font-semibold text-surface hover:opacity-90 disabled:opacity-60"
+            className="inline-flex h-11 min-w-[83px] items-center justify-center gap-2 rounded-md border border-accent bg-accent px-4 text-[13px] font-semibold text-on-accent hover:opacity-90 disabled:opacity-60 lg:h-8"
           >
             {saving && <LoaderCircle aria-hidden className="size-3.5 animate-spin" />}
             {nav.last ? finishLabel : 'Continue'}
           </button>
         </div>
       </div>
+      {!nav.last && nav.skipNote && <p className="mt-2 text-right text-[11px] text-text-muted">{nav.skipNote}</p>}
     </form>
   )
 }

@@ -1,51 +1,24 @@
 // Page layout pieces that follow the designs. Colours come only from theme.css classes.
 import type { ReactNode } from 'react'
-import { useWide } from '../lib/useWide'
-import { CountryToggle } from './CountryToggle'
 
-/** The large title of a page with its actions. `country` adds the US / Germany switch. */
-export function PageHeader({
-  title,
-  country,
-  children,
-}: {
-  title: string
-  country?: boolean
-  children?: ReactNode
-}) {
-  // On desktop the switch lives in the top bar.
-  const wide = useWide()
-  return (
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="min-w-0 break-words text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
-      {((country && !wide) || children) && (
-        <div className="flex flex-wrap items-center gap-2">
-          {country && !wide && <CountryToggle />}
-          {children}
-        </div>
-      )}
-    </header>
-  )
-}
-
-/** The header of the dashboard and the profile: the same markup, so the two always match. */
+/** The header of a page: the same markup everywhere, so headings always match. */
 export function PageHead({
   eyebrow,
   title,
   note,
   children,
 }: {
-  eyebrow: ReactNode
+  eyebrow?: ReactNode
   title: ReactNode
-  note: ReactNode
+  note?: ReactNode
   children?: ReactNode
 }) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
       <div className="min-w-0 space-y-2">
-        <p className="text-xs text-text-muted">{eyebrow}</p>
+        {eyebrow && <p className="text-xs text-text-muted">{eyebrow}</p>}
         <h1 className="font-serif text-2xl font-medium tracking-tight sm:text-[28px]">{title}</h1>
-        <p className="text-[13px] text-text-muted">{note}</p>
+        {note && <p className="text-[13px] text-text-muted">{note}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </header>
@@ -55,12 +28,12 @@ export function PageHead({
 const HEAD_BUTTONS = {
   ghost: 'border border-transparent text-text-muted hover:text-text',
   outline: 'border border-border-strong bg-surface',
-  dark: 'border border-text bg-text text-surface',
+  primary: 'border border-accent bg-accent text-on-accent hover:opacity-90',
 }
 
 /** Buttons in that header. */
 export const headButton = (variant: keyof typeof HEAD_BUTTONS) =>
-  `inline-flex min-h-9 items-center gap-2 rounded-md px-3 text-[13px] font-medium ${HEAD_BUTTONS[variant]}`
+  `inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-[13px] font-medium lg:min-h-9 ${HEAD_BUTTONS[variant]}`
 
 /** A wide column with a narrow one beside it, stacked when there is no room. */
 export function Split({ children, aside }: { children: ReactNode; aside: ReactNode }) {

@@ -48,7 +48,7 @@ export function FinancePage() {
             ))}
           </div>
           <Link to="/copilot?screen=finance" className={headButton('outline')}>Ask about this</Link>
-          <button type="button" onClick={() => setTarget({})} className={headButton('dark')}>
+          <button type="button" onClick={() => setTarget({})} className={headButton('primary')}>
             <Plus aria-hidden className="size-4" />Expense
           </button>
         </PageHead>

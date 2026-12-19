@@ -20,7 +20,7 @@ export function DeleteAccount({ email }: { email: string }) {
 
   return (
     <>
-      <Button variant="danger" onClick={() => dialog.current?.showModal()}>
+      <Button variant="dangerOutline" size="sm" onClick={() => dialog.current?.showModal()}>
         Delete account
       </Button>
       <dialog

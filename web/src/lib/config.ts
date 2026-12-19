@@ -1,5 +1,5 @@
 // Kept equal to api/app/config.py by a test.
-export const PRIVACY_POLICY_VERSION = 'draft-2'
+export const PRIVACY_POLICY_VERSION = 'draft-3'
 
 export const SUPABASE_URL: string = import.meta.env.VITE_SUPABASE_URL ?? ''
 export const SUPABASE_PUBLISHABLE_KEY: string = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? ''

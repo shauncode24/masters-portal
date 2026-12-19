@@ -1,10 +1,11 @@
 // The profile tabs, the upload overview and the guided run through all sections.
-import { Info, RotateCcw, Upload } from 'lucide-react'
+import { Info, RotateCcw, TriangleAlert, Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, useLocation, useParams } from 'react-router'
 import { saveAll } from '../../components/form'
 import { headButton, PageHead } from '../../components/layout'
 import { ErrorState, Loading } from '../../components/ui'
+import { sectionsToCheck } from '../../lib/attention'
 import { resumeStep, useAccount } from '../../lib/me'
 import { useProfile, type Profile } from '../../lib/profile'
 import { useActiveInView } from '../../lib/useActiveInView'
@@ -37,11 +38,28 @@ const SHORT: Record<string, string> = {
   preferences: 'Preferences',
 }
 
-const STATUS = { complete: 'Complete', partial: 'Started', empty: 'Not started' }
+const STATUS = { complete: 'Complete', partial: 'Started', empty: 'Not started', check: 'To check' }
+const MEANING = {
+  complete: 'Complete: filled in, not checked by a university',
+  partial: 'Started',
+  empty: 'Not started',
+  check: 'To check: values read from a document, or a figure that does not add up',
+}
+
+/** Related tabs sit together, with a line between the groups. */
+const GROUPS = [
+  { label: 'Personal and school', keys: ['personal', 'school10', 'school12'] },
+  { label: 'Degree', keys: ['bachelor', 'syllabus'] },
+  { label: 'Tests and certificates', keys: ['tests', 'aps'] },
+  { label: 'Letters', keys: ['sop', 'lor'] },
+  { label: 'Background', keys: ['experience', 'projects'] },
+  { label: 'Plans', keys: ['preferences'] },
+]
 
 
 /** The state of a section as a dot; the words are for screen readers and the key below. */
 function Dot({ status }: { status: keyof typeof STATUS }) {
+  if (status === 'check') return <TriangleAlert aria-hidden className="size-3 shrink-0 text-warning" />
   const style = {
     complete: 'bg-success',
     partial: 'bg-warning',
@@ -80,11 +98,11 @@ function Key() {
         <Info aria-hidden className="size-4" />
       </button>
       {open && (
-        <ul className="absolute top-full right-0 z-20 mt-1 w-40 space-y-2 rounded-xl border border-border bg-surface p-3 text-xs shadow-card">
+        <ul className="absolute top-full right-0 z-20 mt-1 w-64 space-y-2 rounded-xl border border-border bg-surface p-3 text-xs shadow-card">
           {(Object.keys(STATUS) as (keyof typeof STATUS)[]).map((status) => (
             <li key={status} className="flex items-center gap-2">
               <Dot status={status} />
-              {STATUS[status]}
+              <span className="flex-1">{MEANING[status]}</span>
             </li>
           ))}
         </ul>
@@ -95,29 +113,44 @@ function Key() {
 
 function Tabs({ profile }: { profile: Profile }) {
   const strip = useActiveInView<HTMLElement>(useLocation().pathname)
+  const tabs = profileTabs(profile)
+  const check = sectionsToCheck(profile)
   return (
     <div className="flex items-center gap-2 border-b border-border pb-2">
       <nav
         ref={strip}
         aria-label="Profile sections"
-        className="relative flex min-w-0 flex-1 justify-between gap-0.5 overflow-x-auto"
+        className="relative flex min-w-0 flex-1 justify-between gap-1 overflow-x-auto"
       >
-        {profileTabs(profile).map((section) => (
-          <NavLink
-            key={section.key}
-            to={`/profile/${section.key}`}
-            className={({ isActive }) =>
-              `inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2 text-[13px] transition-colors duration-150 ${
-                isActive
-                  ? 'border-border bg-surface font-semibold shadow-card'
-                  : 'border-transparent text-text-muted hover:bg-surface-muted'
-              }`
-            }
+        {GROUPS.filter((group) => tabs.some((t) => group.keys.includes(t.key))).map((group) => (
+          <div
+            key={group.label}
+            role="group"
+            aria-label={group.label}
+            className="flex shrink-0 gap-0.5 border-border-strong not-first:border-l not-first:pl-1"
           >
-            {SHORT[section.key] ?? section.label}
-            <Dot status={section.status} />
-            <span className="sr-only"> {STATUS[section.status]}</span>
-          </NavLink>
+            {tabs.filter((t) => group.keys.includes(t.key)).map((section) => {
+              const status = check.has(section.key) ? 'check' : section.status
+              return (
+                <NavLink
+                  key={section.key}
+                  to={`/profile/${section.key}`}
+                  title={MEANING[status]}
+                  className={({ isActive }) =>
+                    `inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-b-2 px-2 text-[13px] transition-colors duration-150 lg:min-h-9 ${
+                      isActive
+                        ? 'border-border border-b-accent bg-surface font-semibold shadow-card'
+                        : 'border-transparent text-text-muted hover:bg-surface-muted'
+                    }`
+                  }
+                >
+                  {SHORT[section.key] ?? section.label}
+                  <Dot status={status} />
+                  <span className="sr-only"> {STATUS[status]}</span>
+                </NavLink>
+              )
+            })}
+          </div>
         ))}
       </nav>
       <Key />
@@ -170,7 +203,7 @@ function ProfileHeader({
           </>
         )}
         <span className="hidden [body:has(form[data-dirty=true])_&]:contents">
-          <button type="button" onClick={saveAll} className={headButton('dark')}>
+          <button type="button" onClick={saveAll} className={headButton('primary')}>
             Save changes
           </button>
         </span>

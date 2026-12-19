@@ -11,8 +11,6 @@ import { CATEGORIES, useAction, useProgrammes } from '../../lib/planner'
 import { asInput, text } from '../../lib/profile'
 import { normalizeUrl } from '../../lib/url'
 
-const small = 'min-h-9 px-3 text-[13px]'
-
 export function ProposalCard({ card }: { card: Proposal }) {
   return card.programme ? <ProgrammeCard card={card} /> : <OtherCard card={card} />
 }
@@ -99,8 +97,8 @@ function ProgrammeCard({ card }: { card: Proposal }) {
       </div>
       <Field label="Official page" maxLength={500} {...field('official_url')} />
       <div className="flex gap-2">
-        <Button type="submit" className={small} busy={add.isPending}>Yes, add it</Button>
-        <Button variant="secondary" className={small} busy={dismiss.isPending} onClick={() => dismiss.mutate(undefined)}>
+        <Button type="submit" size="sm" busy={add.isPending}>Yes, add it</Button>
+        <Button variant="secondary" size="sm" busy={dismiss.isPending} onClick={() => dismiss.mutate(undefined)}>
           No
         </Button>
       </div>
@@ -209,8 +207,8 @@ function OtherCard({ card }: { card: Proposal }) {
         </>
       )}
       <div className="flex gap-2">
-        <Button type="submit" className={small} busy={add.isPending}>Add</Button>
-        <Button variant="secondary" className={small} busy={dismiss.isPending} onClick={() => dismiss.mutate(undefined)}>
+        <Button type="submit" size="sm" busy={add.isPending}>Add</Button>
+        <Button variant="secondary" size="sm" busy={dismiss.isPending} onClick={() => dismiss.mutate(undefined)}>
           Dismiss
         </Button>
       </div>

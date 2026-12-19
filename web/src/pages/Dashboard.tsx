@@ -328,7 +328,7 @@ function Content({ profile }: { profile: Profile }) {
           Open calendar
         </Link>
         {step && (
-          <Link to={`/onboarding/${step}`} className={headButton('dark')}>
+          <Link to={`/onboarding/${step}`} className={headButton('primary')}>
             {resume ? 'Resume setup' : 'Continue profile'}
           </Link>
         )}
@@ -347,7 +347,7 @@ function Content({ profile }: { profile: Profile }) {
         </div>
       </div>
 
-      <Link to="/profile/uploads" className={`${buttonClass()} w-full lg:hidden`}>
+      <Link to="/profile/uploads" className={`${buttonClass('secondary')} w-full lg:hidden`}>
         Scan a document
       </Link>
     </div>

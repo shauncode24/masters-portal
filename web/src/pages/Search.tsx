@@ -1,6 +1,6 @@
 // Results for the box in the top bar, for the country the toggle is on.
 import { Link, useSearchParams } from 'react-router'
-import { PageHeader, Row, Rows } from '../components/layout'
+import { PageHead, Row, Rows } from '../components/layout'
 import { Card, ErrorState, Loading } from '../components/ui'
 import { useSearch } from '../lib/planner'
 import { useProfile } from '../lib/profile'
@@ -22,7 +22,7 @@ export function SearchPage() {
 
   return (
     <>
-      <PageHeader title={wanted ? `Results for “${query.trim()}”` : 'Search'} />
+      <PageHead title={wanted ? `Results for “${query.trim()}”` : 'Search'} />
       {remote.error ? (
         <ErrorState error={remote.error} onRetry={() => void remote.refetch()} />
       ) : wanted && remote.isLoading ? (

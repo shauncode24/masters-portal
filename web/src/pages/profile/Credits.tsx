@@ -349,7 +349,7 @@ function Content() {
             <Pill tone="accent">Confirmed, counts</Pill>
             <Pill>Suggestion, check it</Pill>
             {data.courses.some((c) => !c.topics && c.suggested.length) && (
-              <Button variant="secondary" className="!min-h-8 !text-xs" busy={confirmAll.isPending} onClick={() => window.confirm('Accept every suggestion without checking each one?') && confirmAll.mutate(undefined)}>
+              <Button variant="secondary" size="sm" busy={confirmAll.isPending} onClick={() => window.confirm('Accept every suggestion without checking each one?') && confirmAll.mutate(undefined)}>
                 Confirm all suggestions
               </Button>
             )}

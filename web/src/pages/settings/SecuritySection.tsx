@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Panel, Pill, SettingRow } from '../../components/layout'
+import { Panel, SettingRow } from '../../components/layout'
 import { NewPasswordForm } from '../../components/NewPasswordForm'
 import { Button, ErrorState, Field, Loading, Notice } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
@@ -38,6 +38,7 @@ function TwoFactor() {
       if (error) throw error
     },
     onSuccess: async () => {
+      remove.reset()
       setCode('')
       start.reset()
       await refresh()
@@ -49,7 +50,10 @@ function TwoFactor() {
       if (error) throw error
       await supabase.auth.refreshSession()
     },
-    onSuccess: refresh,
+    onSuccess: () => {
+      verify.reset()
+      return refresh()
+    },
   })
 
   if (factors.isPending) return <Loading />
@@ -77,7 +81,7 @@ function TwoFactor() {
         {active ? (
           <Button
             variant="secondary"
-            className="min-h-9 px-3 text-[13px]"
+            size="sm"
             busy={remove.isPending}
             onClick={() => {
               if (window.confirm('Turn off two-factor login for this account?')) {
@@ -89,7 +93,7 @@ function TwoFactor() {
           </Button>
         ) : (
           !start.data && (
-            <Button variant="secondary" className="min-h-9 px-3 text-[13px]" busy={start.isPending} onClick={() => start.mutate()}>
+            <Button variant="secondary" size="sm" busy={start.isPending} onClick={() => start.mutate()}>
               Turn on
             </Button>
           )
@@ -133,6 +137,8 @@ function TwoFactor() {
           </div>
         </form>
       )}
+      {verify.isSuccess && active && <Notice tone="success">Two-step code is on.</Notice>}
+      {remove.isSuccess && !active && <Notice tone="success">Two-step code is off.</Notice>}
       {error && <Notice tone="danger">{error.message}</Notice>}
     </div>
   )
@@ -152,7 +158,7 @@ export function SecuritySection() {
       <div className="divide-y divide-border">
         <div className="pb-3">
           <SettingRow title="Password" note="Change it any time.">
-            <Button variant="secondary" className="min-h-9 px-3 text-[13px]" aria-expanded={changing} onClick={() => setChanging(!changing)}>
+            <Button variant="secondary" size="sm" aria-expanded={changing} onClick={() => setChanging(!changing)}>
               {changing ? 'Close' : 'Change'}
             </Button>
           </SettingRow>
@@ -160,12 +166,9 @@ export function SecuritySection() {
         </div>
         <TwoFactor />
         <SettingRow title="All devices" note="Ends every session, including this one.">
-          <Button variant="secondary" className="min-h-9 px-3 text-[13px]" busy={everywhere.isPending} onClick={() => everywhere.mutate()}>
+          <Button variant="secondary" size="sm" busy={everywhere.isPending} onClick={() => everywhere.mutate()}>
             Sign out everywhere
           </Button>
-        </SettingRow>
-        <SettingRow title="AI processing" note="Nothing you upload is sent to an AI service.">
-          <Pill>No AI in use</Pill>
         </SettingRow>
       </div>
       {everywhere.error && <Notice tone="danger">{everywhere.error.message}</Notice>}

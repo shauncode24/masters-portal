@@ -20,12 +20,15 @@ export function AiSection() {
   }
 
   return (
-    <Panel title="AI Copilot" note="What the AI may see.">
+    <Panel title="AI Copilot" note="What the AI may see. Uploaded files are never sent.">
+      <p className="text-xs">
+        <Link to="/privacy#ai" className="font-medium text-accent">What is sent</Link>
+      </p>
       <div className="divide-y divide-border">
         {ai.allowed ? (
           <SettingRow title="AI answers" note={ai.consented ? 'On. Turning it off stops all sending.' : 'Off.'}>
             {ai.consented ? (
-              <Button variant="secondary" className="min-h-9 px-3 text-[13px]" onClick={() => save.mutate({ enabled: false })}>
+              <Button variant="secondary" size="sm" onClick={() => save.mutate({ enabled: false })}>
                 Turn off
               </Button>
             ) : (
@@ -36,7 +39,7 @@ export function AiSection() {
           <SettingRow title="AI answers" note="Not switched on for this account." />
         )}
         <SettingRow title="Chats" note="Kept until you delete them. They are part of your data export.">
-          <Button variant="secondary" className="min-h-9 px-3 text-[13px]" onClick={() => void deleteChats()}>
+          <Button variant="dangerOutline" size="sm" onClick={() => void deleteChats()}>
             Delete all chats
           </Button>
         </SettingRow>

@@ -218,7 +218,7 @@ function Card({
         </div>
         <div className="relative z-10 flex shrink-0 flex-col items-end gap-2">
           {onAccept ? (
-            <Button variant="secondary" className="min-h-8 px-3 text-xs" onClick={onAccept}>Accept</Button>
+            <Button variant="secondary" size="sm" onClick={onAccept}>Accept</Button>
           ) : (
             <StatusPill status={p.status} outcome={p.outcome} />
           )}
@@ -366,7 +366,7 @@ function List({ country }: { country: 'us' | 'de' }) {
             Quick add
           </button>
         )}
-        <Link to="/universities/new" className={headButton('dark')}>
+        <Link to="/universities/new" className={headButton('primary')}>
           <Plus aria-hidden className="size-4" />
           Add programme
         </Link>

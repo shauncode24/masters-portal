@@ -22,6 +22,28 @@ export function reviewCount(profile: Profile | undefined) {
   return records.size
 }
 
+/** Profile sections holding a value that was read and not confirmed, or one that fails a check. */
+export function sectionsToCheck(profile: Profile) {
+  const sections = new Set<string>()
+  const schools = new Map<string, string>()
+  for (const e of profile.educations) {
+    schools.set(e.id, e.level)
+    for (const subject of e.subjects) schools.set(subject.id, e.level)
+    if (e.percentage?.flags.length) sections.add(e.level)
+  }
+  for (const p of profile.provenance) {
+    if (!((p.source === 'extracted' && !p.confirmed) || !p.valid)) continue
+    const type: string = p.record_type
+    if (type === 'education' || type === 'subject') {
+      const level = schools.get(p.record_id)
+      if (level) sections.add(level)
+    } else if (type === 'semester' || type === 'course') sections.add('bachelor')
+    else sections.add(type === 'test' ? 'tests' : type)
+  }
+  if (profile.cgpa.flags.length || profile.semesters.some((s) => s.gpa.flags.length)) sections.add('bachelor')
+  return sections
+}
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export function attention(profile: Profile, resumeStep?: string | null): Attention[] {

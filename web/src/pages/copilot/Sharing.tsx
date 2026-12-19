@@ -2,7 +2,7 @@
 import { Checkbox } from '../../components/form'
 import { Panel } from '../../components/layout'
 import { Button, Notice } from '../../components/ui'
-import { NEVER_SENT, SWITCHES, useCopilotSettings, type CopilotStatus } from '../../lib/copilot'
+import { ALWAYS_SENT, NEVER_SENT, SWITCHES, useCopilotSettings, type CopilotStatus } from '../../lib/copilot'
 
 export function Switches({ status }: { status: CopilotStatus }) {
   const save = useCopilotSettings()
@@ -28,8 +28,7 @@ export function Consent({ status }: { status: CopilotStatus }) {
   return (
     <Panel title="Turn on the AI" note="Free plan of Groq. Off until you turn it on.">
       <p>
-        To answer a question, the app sends your question, your university and programme names, deadlines, stages,
-        checklist and task titles to Groq, in the United States. {NEVER_SENT}
+        When you use the AI, the app sends {ALWAYS_SENT} to Groq, in the United States. {NEVER_SENT}
       </p>
       <p className="text-text-muted">These are also sent only if you tick them:</p>
       <Switches status={status} />

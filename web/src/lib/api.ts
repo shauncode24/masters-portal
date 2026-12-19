@@ -15,6 +15,8 @@ export class ApiError extends Error {
     message: string,
     /** For `wrong_country`: the country the record belongs to. */
     readonly country?: Country,
+    /** What is wrong with each field the server named, by its name in the request. */
+    readonly fields: Record<string, string> = {},
   ) {
     super(message)
   }
@@ -62,8 +64,26 @@ export async function call<T>(request: Promise<Result<T>>): Promise<T> {
     known?.code ?? 'error',
     known?.message ?? fallbackMessage(result.response.status, detail),
     known?.country,
+    result.response.status === 422 && Array.isArray(detail) ? fieldProblems(detail as Problem[]) : {},
   )
 }
+
+const fieldName = (problem: Problem) => {
+  const found = [...(problem.loc ?? [])].reverse().find((part) => typeof part === 'string' && part !== 'body')
+  return typeof found === 'string' ? found : undefined
+}
+
+function fieldProblems(problems: Problem[]) {
+  const out: Record<string, string> = {}
+  for (const problem of problems) {
+    const name = fieldName(problem)
+    if (name) out[name] ??= describeProblem(problem)
+  }
+  return out
+}
+
+/** The server's complaint about each field, for showing under it. */
+export const fieldErrors = (error: unknown): Record<string, string> => (error instanceof ApiError ? error.fields : {})
 
 /** Names the person would use for the fields the API validates. */
 const FIELD_NAMES: Record<string, string> = {
@@ -98,6 +118,13 @@ const FIELD_NAMES: Record<string, string> = {
   outcomes: 'Outcomes',
   readme: 'README',
   links: 'Link',
+  min_gpa: 'Minimum grade',
+  pass_grade: 'Lowest passing grade',
+  fee_amount: 'Application fee',
+  tuition_amount: 'Tuition',
+  living_cost_monthly: 'Living costs',
+  funds_proof_amount: 'Proof of funds',
+  duration_months: 'Duration',
   study_field: 'Field of study',
   budget_amount: 'Budget',
   budget_currency: 'Currency',
@@ -118,8 +145,8 @@ interface Problem {
 
 /** One validation problem from the API, said the way a person would say it. */
 function describeProblem(problem: Problem): string {
-  const field = [...(problem.loc ?? [])].reverse().find((part) => typeof part === 'string' && part !== 'body')
-  const named = typeof field === 'string' ? (FIELD_NAMES[field] ?? humanise(field)) : 'A value'
+  const field = fieldName(problem)
+  const named = field ? (FIELD_NAMES[field] ?? humanise(field)) : 'A value'
   const ctx = problem.ctx ?? {}
   switch (problem.type) {
     case 'missing':

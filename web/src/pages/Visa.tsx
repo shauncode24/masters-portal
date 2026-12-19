@@ -3,7 +3,7 @@
 import { ExternalLink, IdCard } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { headButton, PageHeader } from '../components/layout'
+import { headButton, PageHead } from '../components/layout'
 import { TextArea } from '../components/form'
 import { Documents, download } from '../components/profile/Documents'
 import { ViewerContext } from '../components/profile/viewerContext'
@@ -85,7 +85,7 @@ function Row({ item }: { item: VisaItem }) {
         {STATUS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
       </select>
       {!item.template_key && (
-        <button type="button" onClick={() => window.confirm(`Remove “${item.title}”?`) && remove.mutate(undefined)} className="text-xs text-text-muted hover:text-danger">Remove</button>
+        <button type="button" onClick={() => window.confirm(`Remove “${item.title}”?`) && remove.mutate(undefined)} className="min-h-11 text-xs text-danger lg:min-h-9">Remove</button>
       )}
       {(change.error || remove.error) && <Notice tone="danger">{(change.error ?? remove.error)!.message}</Notice>}
       {open && <Detail item={item} save={(body, done) => change.mutate(body, { onSuccess: done })} />}
@@ -127,9 +127,9 @@ export function Visa() {
   const next = items.find((i) => i.status === 'todo' || i.status === 'in_progress')
   return (
     <div className="space-y-6">
-      <PageHeader title="Visa and relocation">
+      <PageHead title="Visa and relocation">
         <Link to="/copilot?screen=visa" className={headButton('outline')}>Ask about this</Link>
-      </PageHeader>
+      </PageHead>
       <p className="text-[13px] text-text-muted">
         {countryName(country)} checklist.{' '}
         {intake_start

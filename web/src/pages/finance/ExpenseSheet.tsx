@@ -7,7 +7,7 @@ import { Modal } from '../../components/Modal'
 import { Documents, download } from '../../components/profile/Documents'
 import { ViewerContext } from '../../components/profile/viewerContext'
 import { Button, Field, Notice } from '../../components/ui'
-import { api, call } from '../../lib/api'
+import { api, call, fieldErrors } from '../../lib/api'
 import {
   CATEGORIES, CURRENCIES, formatMoney, STAGES, STATUSES, useFinanceAction, useRates, type Category,
   type Currency, type ExpenseIn, type ExpenseOut, type ExpenseStatus, type Stage,
@@ -83,6 +83,7 @@ export function ExpenseSheet({
   const [start] = useState(draft)
   const dirty = JSON.stringify(draft) !== JSON.stringify(start)
   const field = (key: keyof typeof draft) => ({
+    error: fieldErrors(save.error)[key],
     value: draft[key] as string,
     onChange: (event: { target: { value: string } }) => set({ [key]: event.target.value }),
   })
@@ -228,8 +229,8 @@ export function ExpenseSheet({
           <div className="flex flex-wrap items-center gap-2">
             {expense && (
               <Button
-                variant="secondary"
-                className="min-h-9 px-3 text-[13px]"
+                variant="dangerOutline"
+                size="sm"
                 busy={remove.isPending}
                 onClick={() => window.confirm(`Delete “${expense.title}”? Its receipts stay under other files.`) && remove.mutate(undefined, { onSuccess: onClose })}
               >
@@ -238,12 +239,12 @@ export function ExpenseSheet({
             )}
             <span className="flex-1" />
             {expense && expense.status !== 'paid' && (
-              <Button variant="secondary" className="min-h-9 px-3 text-[13px]" busy={pay.isPending} onClick={() => pay.mutate(undefined, { onSuccess: onClose })}>
+              <Button variant="secondary" size="sm" busy={pay.isPending} onClick={() => pay.mutate(undefined, { onSuccess: onClose })}>
                 Mark paid
               </Button>
             )}
-            <Button variant="secondary" className="min-h-9 px-3 text-[13px]" onClick={close}>Cancel</Button>
-            <Button type="submit" className="min-h-9 px-4 text-[13px]" busy={save.isPending}>Save</Button>
+            <Button variant="secondary" size="sm" onClick={close}>Cancel</Button>
+            <Button type="submit" size="sm" busy={save.isPending}>Save</Button>
           </div>
         </footer>
       </form>

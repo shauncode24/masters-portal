@@ -93,7 +93,7 @@ function Pick({
         <Button
           variant="secondary"
           busy={busy}
-          className="min-h-9! px-3 text-[13px]"
+          size="sm"
           onClick={() => input.current?.click()}
         >
           <Icon aria-hidden className="size-4" />

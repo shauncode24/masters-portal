@@ -147,11 +147,11 @@ export function AuthField({
 }
 
 export const authPrimary =
-  'inline-flex h-9 w-full items-center justify-center gap-2 rounded-md border border-text bg-text text-xs font-semibold text-surface ' +
+  'inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border border-accent bg-accent text-xs font-semibold text-on-accent lg:h-9 ' +
   'hover:opacity-90 disabled:opacity-50'
 
 export const authOutline =
-  'inline-flex h-9 w-full items-center justify-center gap-2 rounded-md border border-border-strong bg-surface text-xs font-medium text-text ' +
+  'inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border border-border-strong bg-surface text-xs font-medium text-text lg:h-9 ' +
   'hover:bg-surface-muted disabled:opacity-50'
 
 /** A line with a word in the middle, such as "or". */

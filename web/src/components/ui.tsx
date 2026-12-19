@@ -14,15 +14,26 @@ import { normalizeUrl } from '../lib/url'
 const buttonStyles = {
   primary: 'bg-accent text-on-accent shadow-card',
   secondary: 'border border-border-strong bg-surface text-text',
+  tertiary: 'text-accent',
+  /** Opens a confirmation before something is removed. */
+  dangerOutline: 'border border-danger bg-surface text-danger',
+  /** The button that does the removing. */
   danger: 'bg-danger text-on-accent',
 }
 
-export const buttonClass = (variant: keyof typeof buttonStyles = 'primary') =>
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium ' +
-  `transition-opacity duration-150 hover:opacity-90 disabled:opacity-50 ${buttonStyles[variant]}`
+// Small buttons stay a full touch target below the desktop breakpoint.
+const buttonSizes = {
+  md: 'min-h-11 px-4 text-sm',
+  sm: 'min-h-11 px-3 text-[13px] lg:min-h-9',
+}
+
+export const buttonClass = (variant: keyof typeof buttonStyles = 'primary', size: keyof typeof buttonSizes = 'md') =>
+  'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-opacity duration-150 ' +
+  `hover:opacity-90 disabled:opacity-50 ${buttonSizes[size]} ${buttonStyles[variant]}`
 
 export function Button({
   variant,
+  size,
   busy,
   children,
   disabled,
@@ -30,6 +41,7 @@ export function Button({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: keyof typeof buttonStyles
+  size?: keyof typeof buttonSizes
   busy?: boolean
 }) {
   return (
@@ -37,7 +49,7 @@ export function Button({
       type="button"
       {...props}
       disabled={disabled || busy}
-      className={`${buttonClass(variant)} ${className}`}
+      className={`${buttonClass(variant, size)} ${className}`}
     >
       {busy && <LoaderCircle aria-hidden className="size-4 animate-spin" />}
       {children}
@@ -48,13 +60,40 @@ export function Button({
 export const controlClass =
   'min-h-11 w-full rounded-lg border border-border-strong bg-surface px-3 text-text placeholder:text-text-muted read-only:bg-surface-muted'
 
+/** The hint and the error under a field. The error is read out when it appears. */
+export function FieldNotes({ id, hint, error }: { id: string; hint?: string; error?: string }) {
+  return (
+    <>
+      {hint && (
+        <p id={`${id}-hint`} className="text-xs text-text-muted">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={`${id}-error`} role="alert" className="flex items-start gap-1 text-xs text-danger">
+          <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          {error}
+        </p>
+      )}
+    </>
+  )
+}
+
+/** What ties a control to the notes under it. */
+export const describedBy = (id: string, hint?: string, error?: string) => ({
+  'aria-invalid': error ? true : undefined,
+  'aria-describedby': [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined,
+})
+
 export function Field({
   label,
   hint,
+  error,
   labelClass = '',
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; labelClass?: string }) {
+}: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; error?: string; labelClass?: string }) {
   const id = useId()
+  const notes = describedBy(id, hint, error)
   return (
     <div className="space-y-1">
       <label htmlFor={id} className={`block text-sm text-text-muted ${labelClass}`}>
@@ -62,15 +101,12 @@ export function Field({
       </label>
       <input
         id={id}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        className={controlClass}
+        className={`${controlClass} aria-invalid:border-danger`}
         {...props}
+        aria-describedby={notes['aria-describedby']}
+        aria-invalid={notes['aria-invalid'] ?? props['aria-invalid']}
       />
-      {hint && (
-        <p id={`${id}-hint`} className="text-xs text-text-muted">
-          {hint}
-        </p>
-      )}
+      <FieldNotes id={id} hint={hint} error={error} />
     </div>
   )
 }

@@ -8,6 +8,9 @@ Never write passwords or keys in this file. Keep them in a password manager.
 
 ## Now
 
+- [ ] Run `.\run` again so the API gets privacy policy `draft-3`, then accept it when asked, and read the new AI paragraph at `/privacy`
+
+- [ ] Read [ui-audit-plan.md](ui-audit-plan.md), mainly "Decisions taken" (the black buttons from your designs become blue); say if any should differ
 - [x] Put your page designs in a `designs/` folder
 - [ ] Check the new look with `.\run` on your computer and report anything that differs from your designs
 - [ ] Reload the app and check the programme tabs and cards, the document and recommendation letter rows, Finance → Rates and the collapsible sidebar

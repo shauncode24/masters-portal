@@ -110,7 +110,7 @@ function Editor({ profile, test }: { profile: Profile; test: TestRecord }) {
           <Button
             variant="secondary"
             busy={remove.isPending}
-            className="min-h-9! px-3 text-[13px]"
+            size="sm"
             onClick={() =>
               window.confirm(`Delete this ${test.name} attempt? Its files move to "other".`) &&
               remove.mutate()
@@ -240,10 +240,10 @@ function AddTest({
             />
           </label>
         )}
-        <Button type="submit" busy={add.isPending} disabled={!name} className="min-h-9! px-3 text-[13px]">
+        <Button type="submit" busy={add.isPending} disabled={!name} size="sm">
           Add test
         </Button>
-        <Button variant="secondary" className="min-h-9! px-3 text-[13px]" onClick={() => onDone()}>
+        <Button variant="secondary" size="sm" onClick={() => onDone()}>
           Cancel
         </Button>
       </div>

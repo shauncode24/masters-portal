@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { linkClass } from '../components/AuthLayout'
 import { PRIVACY_POLICY_VERSION } from '../lib/config'
+import { ALWAYS_SENT, NEVER_SENT } from '../lib/copilot'
 
 function Section({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
   return (
@@ -33,15 +34,11 @@ export function Privacy() {
       </Section>
       <Section title="AI Copilot" id="ai">
         <p>
-          AI answers are off until you turn them on. When you ask a question, the app sends it to
-          Groq, a company in the United States, with your university and programme names,
-          requirements, deadlines, stages, checklist, task titles and visa steps. Text you paste to
-          read requirements is sent too. Marks, money and your own notes are sent only if you switch
-          each one on. Passport details, date of birth, your name and contact details, recommender
-          names, application numbers and uploaded files are never sent. A filter removes such details
-          from what you type, but it cannot catch everything. Groq does not train on this data and by
-          default does not keep it, though it may log it for up to 30 days to check for faults or
-          misuse. You can turn the AI off at any time.
+          AI answers are off until you turn them on. When you use the AI, the app sends {ALWAYS_SENT} to Groq,
+          a company in the United States. Marks, money and your own notes are sent only if you switch each one
+          on. {NEVER_SENT} A filter removes such details from what you type, but it cannot catch everything.
+          Groq does not train on this data and by default does not keep it, though it may log it for up to 30
+          days to check for faults or misuse. You can turn the AI off at any time.
         </p>
       </Section>
       <Section title="Who can see it">

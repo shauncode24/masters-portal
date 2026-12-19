@@ -107,11 +107,11 @@ function Offers({ p }: { p: Detail }) {
               {o.response_deadline && <p className="text-text-muted">Reply by {formatDay(o.response_deadline)}</p>}
               <div className="flex flex-wrap gap-2">
                 {o.decision === 'admitted' && (['accepted', 'declined', 'pending'] as const).filter((r) => r !== o.response).map((r) => (
-                  <Button key={r} variant="secondary" className="min-h-9 px-3 text-xs" onClick={() => answer.mutate({ id: o.id, response: r })}>
+                  <Button key={r} variant="secondary" size="sm" onClick={() => answer.mutate({ id: o.id, response: r })}>
                     {r === 'accepted' ? 'Accept' : r === 'declined' ? 'Decline' : 'Mark pending'}
                   </Button>
                 ))}
-                <Button variant="secondary" className="min-h-9 px-3 text-xs" onClick={() => window.confirm('Remove this decision?') && remove.mutate(o.id)}>Remove</Button>
+                <Button variant="dangerOutline" size="sm" onClick={() => window.confirm('Remove this decision?') && remove.mutate(o.id)}>Remove</Button>
               </div>
             </li>
           ))}

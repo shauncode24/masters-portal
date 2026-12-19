@@ -140,7 +140,7 @@ function Upcoming({ s }: { s: Summary }) {
               {p.converted && p.currency !== s.currency && (
                 <span className="hidden text-[13px] tabular-nums sm:block">{formatMoney(p.converted, s.currency)}</span>
               )}
-              <Button variant="secondary" className="min-h-9 px-3 text-xs" busy={pay.isPending && pay.variables === p.id} onClick={() => pay.mutate(p.id)}>
+              <Button variant="secondary" size="sm" busy={pay.isPending && pay.variables === p.id} onClick={() => pay.mutate(p.id)}>
                 Mark paid
               </Button>
             </li>
@@ -288,10 +288,10 @@ export function Overview({
 
         <Panel title="Shortcuts" note={s.rates_date ? `Rates of ${formatDay(s.rates_date)}${s.rates_stale ? ' · refreshing' : ''}.` : undefined}>
           <div className="flex flex-col items-stretch gap-2">
-            <Button variant="secondary" className="min-h-9 justify-start text-[13px]" busy={starter.isPending} onClick={() => starter.mutate(undefined)}>
+            <Button variant="secondary" size="sm" className="justify-start" busy={starter.isPending} onClick={() => starter.mutate(undefined)}>
               Add typical {countryName(country)} costs
             </Button>
-            <Button variant="secondary" className="min-h-9 justify-start text-[13px]" busy={rates.isPending} onClick={() => rates.mutate(undefined)}>
+            <Button variant="secondary" size="sm" className="justify-start" busy={rates.isPending} onClick={() => rates.mutate(undefined)}>
               <RefreshCw aria-hidden className="size-4" /> Refresh exchange rates
             </Button>
           </div>

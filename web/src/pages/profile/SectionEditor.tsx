@@ -33,7 +33,6 @@ export function SectionEditor({
       : [{ kind: 'text', heading: '', lines: section.body.split('\n'), rows: [] }],
   )
   const save = useEditSection(section.id)
-  const small = 'min-h-8! px-3 text-[13px]'
   const change = (index: number, patch: Partial<Block>) =>
     setBlocks(blocks.map((block, i) => (i === index ? { ...block, ...patch } : block)))
 
@@ -120,11 +119,11 @@ export function SectionEditor({
           </button>
         )}
         <span className="flex-1" />
-        <Button variant="secondary" className={small} onClick={onClose}>
+        <Button variant="secondary" size="sm" onClick={onClose}>
           Cancel
         </Button>
         <Button
-          className={small}
+          size="sm"
           busy={save.isPending}
           onClick={() => save.mutate(tidy(blocks), { onSuccess: onClose })}
         >

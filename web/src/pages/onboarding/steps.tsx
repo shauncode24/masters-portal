@@ -1111,7 +1111,6 @@ export function PreferencesStep({ nav }: { nav: Nav }) {
       saving={update.isPending}
       error={update.error}
       onSave={save}
-      finishLabel="Go to dashboard"
     >
       <Fields>
         <WField

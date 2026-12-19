@@ -176,6 +176,10 @@ All five phases of [copilot-plan.md](copilot-plan.md) are built. Migration `2026
 - **Checked:** Copilot and isolation tests (265), web type check, 39 web tests (one timed out once on a busy machine, then passed three times), colour check, build, Edge at 1366 and 390 px with a fake Groq. **Not checked:** the real Groq model filling the card, the full API suite, a real phone.
 - **Seen:** a word of your account name inside a university name is removed before sending (the demo accounts do this).
 
+## Screenshots retaken (19 December 2026)
+
+207 desktop light screenshots of every page, tab, dialog and state are in `../screenshots/desktop-light/` (outside the repository). Copilot answers in them come from a stand-in, not Groq. Seen while taking them: Settings > Security still says "No AI in use", which is out of date now the Copilot exists (not changed).
+
 ## Audit follow-up (18 December 2026, not committed)
 
 The findings of [audit-2026-12-18.md](audit-2026-12-18.md), implemented together. Migration `20261228000000_audit_followups.sql`.
@@ -189,3 +193,17 @@ The findings of [audit-2026-12-18.md](audit-2026-12-18.md), implemented together
 Decisions made without asking (change any of them): reminders by email, not push; the CGPA rule above; unpaid fee removed with its programme, paid fee kept; SOP and LOR chosen per application; the budget stored once, in preferences.
 
 Checks after the work: API tests 460 pass, 1 fails (`test_second_factor_is_enforced_once_enabled`: the running local Supabase still has two-factor switched off; restart it with `npx supabase@3.6.0 stop` then `.\run`). Web: type check, 39 unit tests, colour check and build pass. Browser check in Edge at 1366 and 390 wide: no sideways scrolling; unsaved-change prompts, dialogs, quick add, apply confirmation, bin restore, downloads and visa notes work. Encrypted backup and restore rehearsed into a scratch database. Not tested: a real phone, real email delivery, the changed email address flow, Germany mode in the browser, a hosted deployment.
+
+## UI/UX audit plan (19 December 2026)
+
+The owner's UI/UX audit was checked against the code and turned into [ui-audit-plan.md](ui-audit-plan.md): four phases, what is already done, and the decisions taken. No code changed. Next: phase 1.
+
+## UI/UX audit, phase 1 (19 December 2026, not committed)
+
+- **AI privacy:** removed the stale "No AI in use" row; one wording for what is sent (`ALWAYS_SENT` in `lib/copilot.ts`), now including offers, recent chat messages, requirements, visa steps and pasted text. Privacy policy is `draft-3`, so everyone is asked to accept it again.
+- **Buttons:** blue primary everywhere, `tertiary` and `dangerOutline` variants, `size="sm"`, 44 px on phones. `PageHeader` removed in favour of `PageHead`.
+- **Setup:** ticks and "x of 11 filled in" follow what is really saved, a line under Skip, and a summary at `/onboarding/done`.
+- **Profile:** "To check" state, grouped tabs, clearer active tab.
+- **Forms:** server errors show under the field on the programme form, task and expense dialogs; two-step on and off confirm the result.
+- **Left for later:** Settings, Profile and the dialogs can still show two blue buttons at once (header Save and section Save).
+- **Checked:** web type check, colour check, build, 39 web tests, full API suite (510 passed), Edge at 1366 and 390 px with a throwaway account (since deleted). Not checked: dark theme, a real phone, a real Groq call, Docker images.

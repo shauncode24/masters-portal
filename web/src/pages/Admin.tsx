@@ -1,7 +1,7 @@
 // For the administrator: who has an account, how much they store, and which background jobs
 // failed. No screen shows what is inside anyone's records.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Panel, PageHeader, SettingRow } from '../components/layout'
+import { Panel, PageHead, SettingRow } from '../components/layout'
 import { Button, ErrorState, Loading, Notice } from '../components/ui'
 import { api, call } from '../lib/api'
 import { useAccount } from '../lib/me'
@@ -36,7 +36,7 @@ export function Admin() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Admin" />
+      <PageHead title="Admin" />
       <Panel title="Accounts" note={`Each account may store ${storage_quota_mb} MB.`} aside={String(accounts.length)}>
         <div className="divide-y divide-border">
           {accounts.map((a) => (
@@ -48,7 +48,7 @@ export function Admin() {
               {a.role !== 'admin' && (
                 <Button
                   variant="secondary"
-                  className="min-h-9 px-3 text-[13px]"
+                  size="sm"
                   aria-pressed={a.ai_enabled}
                   onClick={() => ai.mutate({ id: a.user_id, enabled: !a.ai_enabled })}
                 >
@@ -56,7 +56,7 @@ export function Admin() {
                 </Button>
               )}
               {a.user_id !== me.user_id && (
-                <Button variant="secondary" className="min-h-9 px-3 text-[13px]" onClick={() => ask(a.user_id, a.email)}>
+                <Button variant="dangerOutline" size="sm" onClick={() => ask(a.user_id, a.email)}>
                   Delete
                 </Button>
               )}

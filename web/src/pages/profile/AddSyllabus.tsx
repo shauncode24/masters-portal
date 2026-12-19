@@ -20,7 +20,6 @@ export function AddSyllabus({ course, spare }: { course: CourseRow; spare: Secti
   const save = useAddTyped()
   const link = useLink()
   const error = read.error ?? preview.error ?? save.error ?? link.error
-  const small = 'min-h-8! px-3 text-[13px]'
 
   const change = (next: string) => {
     setText(next)
@@ -72,7 +71,7 @@ export function AddSyllabus({ course, spare }: { course: CourseRow; spare: Secti
         <span className="flex-1" />
         <Button
           variant="secondary"
-          className={small}
+          size="sm"
           busy={preview.isPending}
           disabled={!text.trim()}
           onClick={() => preview.mutate(text)}
@@ -80,7 +79,7 @@ export function AddSyllabus({ course, spare }: { course: CourseRow; spare: Secti
           Preview
         </Button>
         <Button
-          className={small}
+          size="sm"
           busy={save.isPending}
           disabled={!text.trim()}
           onClick={() => save.mutate({ courseId: course.id, text })}

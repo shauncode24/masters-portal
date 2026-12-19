@@ -141,7 +141,7 @@ function Content({ p }: { p: Programme }) {
       >
         <StageSelect p={p} />
         {!p.accepted && (
-          <button type="button" onClick={() => accept.mutate(undefined)} className={headButton('dark')}>Accept from research</button>
+          <button type="button" onClick={() => accept.mutate(undefined)} className={headButton('primary')}>Accept from research</button>
         )}
         <Link to={`/copilot?programme=${p.id}`} className={headButton('outline')}>Ask about this</Link>
         <Link to={`/universities/${p.id}/edit`} className={headButton('outline')}>Edit</Link>
@@ -228,7 +228,7 @@ function OtherCountry({ country }: { country?: 'us' | 'de' }) {
       <h1 className="font-serif text-xl font-medium">This programme is in {name}</h1>
       <p className="text-[13px] text-text-muted">You are looking at the other country, so it is hidden. Nothing was lost.</p>
       <div className="flex justify-center gap-2">
-        {country && <button type="button" className={headButton('dark')} onClick={() => update.mutate({ country })}>Switch to {name}</button>}
+        {country && <button type="button" className={headButton('primary')} onClick={() => update.mutate({ country })}>Switch to {name}</button>}
         <Link to="/universities" className={headButton('outline')}>Back to the list</Link>
       </div>
     </div>

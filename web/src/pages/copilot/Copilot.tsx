@@ -2,7 +2,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { MessageSquare, Plus, Send, Square, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { COMPACT, headButton, PageHead, Panel } from '../../components/layout'
 import { Modal } from '../../components/Modal'
 import { Button, controlClass, ErrorState, Loading, Notice } from '../../components/ui'
@@ -365,7 +365,7 @@ export function CopilotPage() {
         note="Answers come from your records. It suggests; you decide."
       >
         {!wide && <button type="button" onClick={() => setDrawer(true)} className={headButton('outline')}>Chats</button>}
-        <button type="button" onClick={() => open(null)} className={headButton('dark')}>
+        <button type="button" onClick={() => open(null)} className={headButton('outline')}>
           <Plus aria-hidden className="size-4" />New chat
         </button>
       </PageHead>
@@ -415,14 +415,14 @@ export function CopilotPage() {
               <div role="alert" className="space-y-2 rounded-xl border border-border bg-surface-muted p-3">
                 <p>{problem.message} Found: {problem.found}.</p>
                 <p className="text-xs text-text-muted break-words">{problem.cleaned}</p>
-                <Button className="min-h-9 px-3 text-[13px]" onClick={() => ask(problem.cleaned)}>Send with it removed</Button>
+                <Button size="sm" onClick={() => ask(problem.cleaned)}>Send with it removed</Button>
               </div>
             ) : (
               problem && (
                 <div className="space-y-2">
                   <Notice tone="danger" persistent>{problem.message}</Notice>
                   {asked && ready && (
-                    <Button variant="secondary" className="min-h-9 px-3 text-[13px]" disabled={busy} onClick={() => ask(asked)}>
+                    <Button variant="secondary" size="sm" disabled={busy} onClick={() => ask(asked)}>
                       Try again
                     </Button>
                   )}
@@ -479,7 +479,8 @@ export function CopilotPage() {
             </form>
             {ready && (
               <p className="text-xs text-text-muted">
-                Sent to Groq{shared.length ? `, including ${shared.join(', ')}` : ''}. Do not type ID numbers or private details.
+                Sent to Groq{shared.length ? `, including ${shared.join(', ')}` : ''}. Do not type ID numbers or private details.{' '}
+                <Link to="/privacy#ai" className="text-accent">What is sent</Link>
               </p>
             )}
           </div>

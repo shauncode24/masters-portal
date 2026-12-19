@@ -1,7 +1,7 @@
 // Add, edit, postpone, complete or delete one task. Used by the calendar and a programme.
 import { X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { api, call } from '../lib/api'
+import { api, call, fieldErrors } from '../lib/api'
 import { useAccount } from '../lib/me'
 import { asInput } from '../lib/profile'
 import {
@@ -68,6 +68,7 @@ export function TaskSheet({
   const [start] = useState(draft)
   const dirty = JSON.stringify(draft) !== JSON.stringify(start)
   const field = (key: keyof typeof draft) => ({
+    error: fieldErrors(save.error)[key],
     value: draft[key] as string,
     onChange: (event: { target: { value: string } }) => set({ [key]: event.target.value }),
   })
@@ -106,7 +107,6 @@ export function TaskSheet({
   const others = (tasks.data ?? []).filter((t) => t.id !== task?.id && !t.done)
 
   const title = task ? 'Edit task' : 'Add task'
-  const small = 'min-h-9 px-3 text-[13px]'
   return (
     <Modal label={title} dirty={dirty} onClose={onClose} className={`text-[13px] ${COMPACT}`}>
       {(close) => (
@@ -157,8 +157,8 @@ export function TaskSheet({
             {task && (
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="text-text-muted">Postpone</span>
-                <Button variant="secondary" className={small} onClick={() => postpone(1)}>1 day</Button>
-                <Button variant="secondary" className={small} onClick={() => postpone(7)}>1 week</Button>
+                <Button variant="secondary" size="sm" onClick={() => postpone(1)}>1 day</Button>
+                <Button variant="secondary" size="sm" onClick={() => postpone(7)}>1 week</Button>
               </div>
             )}
           </Panel>
@@ -205,8 +205,8 @@ export function TaskSheet({
           <div className="flex flex-wrap items-center gap-2">
             {task && (
               <Button
-                variant="secondary"
-                className={small}
+                variant="dangerOutline"
+                size="sm"
                 busy={remove.isPending}
                 onClick={() => window.confirm(`Delete “${task.title}”?`) && remove.mutate(undefined, { onSuccess: onClose })}
               >
@@ -217,7 +217,7 @@ export function TaskSheet({
             {task && (
               <Button
                 variant="secondary"
-                className={small}
+                size="sm"
                 busy={finish.isPending}
                 onClick={() => {
                   if (!task.done && task.evidence && !window.confirm(`${task.evidence} Mark it done anyway?`)) return
@@ -227,8 +227,8 @@ export function TaskSheet({
                 {task.done ? 'Reopen' : 'Mark done'}
               </Button>
             )}
-            <Button variant="secondary" className={small} onClick={close}>Cancel</Button>
-            <Button type="submit" className="min-h-9 px-4 text-[13px]" busy={save.isPending}>Save</Button>
+            <Button variant="secondary" size="sm" onClick={close}>Cancel</Button>
+            <Button type="submit" size="sm" busy={save.isPending}>Save</Button>
           </div>
         </footer>
       </form>

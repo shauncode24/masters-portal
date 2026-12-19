@@ -45,11 +45,11 @@ function Export() {
   return (
     <div className="space-y-2">
       <SettingRow title="Export everything" note="All records and files, as one zip.">
-        <Button variant="secondary" className="min-h-9 px-3 text-[13px]" busy={request.isPending || running(job)} onClick={() => request.mutate()}>
+        <Button variant="secondary" size="sm" busy={request.isPending || running(job)} onClick={() => request.mutate()}>
           {running(job) ? `Preparing ${job!.progress}%` : 'Export'}
         </Button>
         {job?.status === 'succeeded' && (
-          <Button className="min-h-9 px-3 text-[13px]" busy={download.isPending} onClick={() => download.mutate(job.id)}>
+          <Button size="sm" busy={download.isPending} onClick={() => download.mutate(job.id)}>
             <Download aria-hidden className="size-4" />
             Download
           </Button>

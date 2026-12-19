@@ -36,7 +36,7 @@ function ChangeEmail() {
       <div className="min-w-52 flex-1">
         <Field label="New email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       </div>
-      <Button type="submit" busy={change.isPending} className="min-h-9 px-3 text-[13px]">Send</Button>
+      <Button type="submit" busy={change.isPending} size="sm">Send</Button>
       {change.isSuccess && (
         <Notice tone="success">
           {change.data ? 'Check your inbox and confirm the new address.' : 'Email changed. It shows here after you sign in again.'}
@@ -69,7 +69,7 @@ export function AccountSection() {
         />
         <Field label="Sign-in email" type="email" readOnly value={me.email} />
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-          <Button type="submit" busy={update.isPending} className="min-h-9 px-3 text-[13px]">
+          <Button type="submit" busy={update.isPending} size="sm">
             Save changes
           </Button>
           {update.isSuccess && <Notice tone="success">Saved.</Notice>}
@@ -79,7 +79,7 @@ export function AccountSection() {
       <ChangeEmail />
       <div className="divide-y divide-border border-t border-border pt-3">
         <SettingRow title="Sign out" note="On this device only.">
-          <Button variant="secondary" className="min-h-9 px-3 text-[13px]" onClick={() => supabase.auth.signOut({ scope: 'local' })}>
+          <Button variant="secondary" size="sm" onClick={() => supabase.auth.signOut({ scope: 'local' })}>
             Sign out
           </Button>
         </SettingRow>

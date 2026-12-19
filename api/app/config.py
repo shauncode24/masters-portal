@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Bump when the privacy policy changes; users are then asked to accept it again.
 # web/src/lib/config.ts holds the same value, and a test keeps them equal.
-PRIVACY_POLICY_VERSION = "draft-2"
+PRIVACY_POLICY_VERSION = "draft-3"
 # Bump when what the Copilot sends changes; users must turn it on again.
 AI_CONSENT_VERSION = "1"
 

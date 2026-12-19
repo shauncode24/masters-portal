@@ -258,7 +258,7 @@ export function Calendar() {
         >
           Export .ics
         </button>
-        <button type="button" onClick={() => setSheet({})} className={headButton('dark')}>
+        <button type="button" onClick={() => setSheet({})} className={headButton('primary')}>
           <Plus aria-hidden className="size-4" /> Add task
         </button>
       </PageHead>
