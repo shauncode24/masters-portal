@@ -84,7 +84,7 @@ function TwoFactor() {
             size="sm"
             busy={remove.isPending}
             onClick={() => {
-              if (window.confirm('Turn off two-factor login for this account?')) {
+              if (window.confirm('Turn off two-factor login for this account? Signing in will then need only your password.')) {
                 remove.mutate(active.id)
               }
             }}

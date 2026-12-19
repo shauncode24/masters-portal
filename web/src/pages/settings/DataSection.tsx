@@ -65,14 +65,24 @@ function Export() {
 }
 
 export function DataSection() {
+  return (
+    <Panel title="Your data" note="A copy of what the app holds.">
+      <Export />
+    </Panel>
+  )
+}
+
+/** On its own at the foot of Settings, away from everything that is safe to click. */
+export function DeleteSection() {
   const { email } = useAccount()
   return (
-    <Panel title="Your data" note="A copy of what the app holds, or removing it.">
-      <Export />
-      <div className="border-t border-border pt-3">
-        <SettingRow title="Delete account" note="Removes your data for good. Export first if you want a copy.">
-          <DeleteAccount email={email} />
-        </SettingRow>
+    <Panel title="Delete account" note="This cannot be undone.">
+      <p>
+        Deleting removes your account, profile, uploaded files, programmes, tasks, expenses, Copilot chats, preferences,
+        history and exports. Export first, under Your data, if you want a copy.
+      </p>
+      <div>
+        <DeleteAccount email={email} />
       </div>
     </Panel>
   )

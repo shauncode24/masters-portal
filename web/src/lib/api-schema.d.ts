@@ -5943,6 +5943,11 @@ export interface components {
             status_source: "manual" | "auto";
             /** Reason */
             reason?: string | null;
+            /**
+             * After
+             * @default []
+             */
+            after: string[];
         };
         /** VisaList */
         VisaList: {

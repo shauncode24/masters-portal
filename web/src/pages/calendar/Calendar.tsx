@@ -164,21 +164,26 @@ function Month({ anchor, items, tasks, open, add }: { anchor: Date; items: Calen
 function Week({ anchor, items, tasks, open }: { anchor: Date; items: CalendarItem[]; tasks: Task[]; open: (task: Task) => void }) {
   const today = isoDay(new Date())
   return (
-    <div className="grid gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-7">
+    <div className="space-y-4">
+    <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl border border-border bg-border">
       {Array.from({ length: 7 }, (_, i) => addDays(mondayOf(anchor), i)).map((d) => {
         const iso = isoDay(d)
         const list = items.filter((x) => x.date === iso)
         return (
-          <div key={iso} className="min-h-24 space-y-2 bg-surface p-3 lg:min-h-64">
+          <div key={iso} className="min-h-16 min-w-0 space-y-2 bg-surface p-1 lg:min-h-32 lg:p-2">
             <p className={`text-xs ${iso === today ? 'font-semibold text-text' : 'text-text-muted'}`}>
               {shortDay(d)} <span className="font-serif text-base">{d.getDate()}</span>
             </p>
-            <div className="space-y-1">
+            {/* A phone has no room for titles in seven columns: the count, and the list below. */}
+            {list.length > 0 && <p className="text-xs text-text-muted lg:hidden">{list.length}</p>}
+            <div className="hidden space-y-1 lg:block">
               {list.map((item) => <Chip key={item.key} item={item} tasks={tasks} open={open} />)}
             </div>
           </div>
         )
       })}
+    </div>
+    <Agenda items={items} tasks={tasks} open={open} />
     </div>
   )
 }
@@ -240,7 +245,7 @@ export function Calendar() {
               role="radio"
               aria-checked={view === v.value}
               onClick={() => setView(v.value)}
-              className={`min-h-8 rounded-md px-3 text-[13px] font-medium ${view === v.value ? 'bg-surface text-text shadow-card' : 'text-text-muted'}`}
+              className={`min-h-8 rounded-md px-3 text-[13px] font-medium ${view === v.value ? 'bg-accent text-on-accent' : 'text-text-muted hover:text-text'}`}
             >
               {v.label}
             </button>

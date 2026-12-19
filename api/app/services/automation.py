@@ -148,17 +148,20 @@ def _sync_tasks(conn: Conn, user_id: UUID, application_id: UUID, where: str, det
         missing = tasks.evidence(conn, user_id, application_id, key)
         if missing is None:
             if not row["done"] and not row["auto_hold"]:
-                conn.execute(
-                    "update app.task set done = true, done_at = now(), auto_done = true where id = %s and user_id = %s",
+                # "and not done": two requests can get here at once, and only one may log it.
+                if conn.execute(
+                    "update app.task set done = true, done_at = now(), auto_done = true "
+                    "where id = %s and user_id = %s and not done",
                     [row["id"], user_id],
-                )
-                log(conn, user_id, "auto.task_done", {**detail, "message": f"Ticked “{row['title']}” for {where}: it is done."})
+                ).rowcount:
+                    log(conn, user_id, "auto.task_done", {**detail, "message": f"Ticked “{row['title']}” for {where}: it is done."})
         else:
             if row["auto_hold"]:
                 conn.execute("update app.task set auto_hold = false where id = %s and user_id = %s", [row["id"], user_id])
             if row["done"] and row["auto_done"]:
-                conn.execute(
-                    "update app.task set done = false, done_at = null, auto_done = false where id = %s and user_id = %s",
+                if conn.execute(
+                    "update app.task set done = false, done_at = null, auto_done = false "
+                    "where id = %s and user_id = %s and done",
                     [row["id"], user_id],
-                )
-                log(conn, user_id, "auto.task_reopened", {**detail, "message": f"Reopened “{row['title']}” for {where}: {missing}"})
+                ).rowcount:
+                    log(conn, user_id, "auto.task_reopened", {**detail, "message": f"Reopened “{row['title']}” for {where}: {missing}"})

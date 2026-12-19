@@ -230,3 +230,12 @@ def test_a_receipt_attaches_to_an_expense_and_survives_its_deletion(client, alic
     ok(client.delete(f"/api/finance/expenses/{mine['id']}", headers=alice.headers), 204)
     after = ok(client.get("/api/profile", headers=alice.headers))
     assert [d["slot"] for d in after["documents"]] == ["other"]
+
+
+def test_months_without_costs_are_zero_not_skipped(client, alice, fx):
+    ok(client.post("/api/finance/rates/refresh", headers=alice.headers))
+    expense(client, alice, title="Early", expense_date="2026-11-10")
+    expense(client, alice, title="Late", expense_date="2027-02-10")
+    s = ok(client.get("/api/finance/summary?currency=USD&horizon=all", headers=alice.headers))
+    assert [m["month"] for m in s["months"]] == ["2026-11", "2026-12", "2027-01", "2027-02"]
+    assert s["months"][1]["paid"] == "0" and s["months"][1]["upcoming"] == "0"

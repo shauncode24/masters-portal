@@ -36,7 +36,7 @@ export function BinSection() {
               <Button
                 variant="dangerOutline"
                 size="sm"
-                onClick={() => window.confirm(`Delete “${item.label}” for good?`) && purge.mutate(item.id)}
+                onClick={() => window.confirm(`Delete “${item.label}” for good? It cannot be restored afterwards.`) && purge.mutate(item.id)}
               >
                 Delete
               </Button>

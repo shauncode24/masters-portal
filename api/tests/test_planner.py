@@ -1,10 +1,11 @@
 """Programmes, eligibility labels, the pipeline, tasks and the calendar."""
 
+import threading
 from datetime import date, timedelta
 from decimal import Decimal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
-from app.services import eligibility, tasks
+from app.services import eligibility, tasks, visa
 from app.services.eligibility import Facts
 
 TODAY = date(2026, 12, 15)
@@ -266,3 +267,29 @@ def test_summary_counts_the_pipeline_and_flags_what_needs_attention(client, alic
     assert "Overdue: Old" in kinds and "is due in 5 days" in kinds
     open_now = [t for t in ok(client.get("/api/tasks", headers=alice.headers)) if not t["done"]]
     assert summary["open_tasks"] == len(open_now) and "Old" in [t["title"] for t in open_now]
+
+
+def test_two_requests_cannot_log_the_same_visa_tick_twice(client, admin_db, database, alice):
+    ok(client.patch("/api/me", headers=alice.headers, json={"intake": {"us": {"term": "fall", "year": 2027}}}))
+    ok(client.get("/api/visa", headers=alice.headers))
+    facts = Facts(country="us", target_intake=("fall", 2027), passport_expiry=date(2032, 1, 1))
+    with database.owner(alice.id) as first:
+        visa.sync(first, UUID(alice.id), facts)
+        # The second request starts while the first has not committed, so it still sees "todo".
+        def second():
+            with database.owner(alice.id) as conn:
+                visa.sync(conn, UUID(alice.id), facts)
+        other = threading.Thread(target=second)
+        other.start()
+        other.join(timeout=1)
+    other.join(timeout=10)
+    logged = admin_db.execute(
+        "select count(*) as n from app.activity_log where user_id = %s and action = 'auto.visa_done'", [alice.id]
+    ).fetchone()["n"]
+    assert logged == 1
+
+
+def test_visa_steps_say_what_they_usually_follow(client, alice):
+    items = {i["template_key"]: i for i in ok(client.get("/api/visa", headers=alice.headers))["items"]}
+    assert items["sevis"]["after"] == [items["i20"]["title"]]
+    assert items["offer"]["after"] == []

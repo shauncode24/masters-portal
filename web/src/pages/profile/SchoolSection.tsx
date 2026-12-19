@@ -122,6 +122,15 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
   const computed = record?.percentage?.value
   const verdict = !record?.printed_percentage || !computed ? '—' : mismatch ? 'Differs' : 'Matches'
 
+  const fill = (
+    <FillPanel
+      profile={profile}
+      slot={level}
+      title={`your ${title} marksheet`}
+      note="Upload it and the board, year, marks and subjects are read for you. Check them, then save."
+    />
+  )
+
   return (
     <Form
       draft={form}
@@ -131,12 +140,8 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
       error={save.error}
     >
       <div className="space-y-5">
-        <FillPanel
-          profile={profile}
-          slot={level}
-          title={`your ${title} marksheet`}
-          note="Upload it and the board, year, marks and subjects are read for you. Check them, then save."
-        />
+        {/* First while there is nothing to read; once a file is there, the result leads. */}
+        {!file && fill}
 
         <Panel
           title="Result"
@@ -267,6 +272,7 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
                     >
                       {flagged(row.id) && (
                         <TriangleAlert
+                          data-review
                           aria-label="Check this row against the document"
                           className="size-4 text-warning"
                         />
@@ -297,6 +303,8 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
             </div>
           </div>
         </Panel>
+
+        {file && fill}
       </div>
     </Form>
   )

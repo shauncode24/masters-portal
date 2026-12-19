@@ -171,7 +171,7 @@ def upload(
             conn,
             user_id,
             "document.replaced" if old else "document.uploaded",
-            {"document_id": str(document_id), "slot": slot},
+            {"document_id": str(document_id), "slot": slot, "name": name},
         )
     except Exception:
         if stored:
@@ -195,5 +195,5 @@ def delete(conn: Conn, storage: Storage, user_id: UUID, document_id: UUID) -> No
     conn.execute(
         "delete from app.document where id = %s and user_id = %s", [document_id, user_id]
     )
-    log(conn, user_id, "document.deleted", {"document_id": str(document_id), "slot": row["slot"]})
+    log(conn, user_id, "document.deleted", {"document_id": str(document_id), "slot": row["slot"], "name": row["filename"]})
     bin_.purge_expired(conn, storage, user_id)

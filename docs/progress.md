@@ -225,3 +225,18 @@ The owner's UI/UX audit was checked against the code and turned into [ui-audit-p
 - **Checked:** web type check, colour check, 39 web tests, build, Edge at 1366 and 390 px and dark theme with a stand-in for Groq. No API code changed. Not checked: a real phone, a real Groq call.
 - **Follow-up (owner):** the page is one screen tall with the conversation scrolling inside it, and the message box text is centred.
 - **Follow-up (owner):** 4 px scrollbars; in the right column only the chat list scrolls, so sharing and the privacy line stay on screen (checked at 900, 730 and 620 px tall).
+- **Follow-up (owner):** the privacy line moved under the message box in small type, giving the right column more room.
+- **Follow-up (owner):** the Copilot heading now lines up with the other page headings.
+
+## UI/UX audit, phase 3 (19 December 2026, not committed)
+
+- **Dashboard:** next-action card, items labelled by what they ask for, attention first on phones, automatic changes folded and grouped, file names in the feed.
+- **Fixed:** two requests at once could log the same automatic tick twice (test added).
+- **Finance:** empty months shown as zero, selectable chart months with a text table, neutral category colours, warnings first.
+- **Review queue:** tiles filter, uploads grouped, "Review" opens the section at the flagged value with the document beside it.
+- **Profile uploads:** "Add another file", result before the file on 10th and 12th, semester jump list.
+- **Calendar:** "More options" in the task dialog, stronger view switch, shorter week with a list below.
+- **Visa:** heading aligned with other pages, progress bar, Overdue and Next, finished steps folded, "Usually after", "Added by you".
+- **Settings:** Delete account on its own at the foot.
+- **Checked:** web type check, colour check, 39 web tests, build, Edge at 1366 and 390 px with a throwaway account (since deleted). Full API suite: 513 passed. Not checked: dark theme on these pages, Germany mode, a real phone.
+- **Follow-up (owner):** the estimated cost panel is back to its earlier layout; Finance > Programmes is now a compact table; collapse arrows sit at the far end of every card and row header, after any file button.

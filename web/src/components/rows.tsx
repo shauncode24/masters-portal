@@ -74,16 +74,22 @@ export function Panel({
           aria-expanded={open}
           aria-controls={body}
           onClick={() => setOpen(!open)}
-          className="flex min-h-9 min-w-0 flex-1 items-center justify-between gap-3"
+          className="flex min-h-9 min-w-0 flex-1 items-center"
         >
           {heading}
-          <ChevronDown
-            aria-hidden
-            className={`size-4 shrink-0 text-text-muted transition-transform ${open ? 'rotate-180' : ''}`}
-          />
         </button>
         {/* Using a control in the header shows what it changes. */}
         {action && <div onClick={() => setOpen(true)}>{action}</div>}
+        {/* At the far end, after any action. The title button is the one keyboards and screen readers use. */}
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden
+          onClick={() => setOpen(!open)}
+          className="-mr-2 flex size-9 shrink-0 items-center justify-center text-text-muted"
+        >
+          <ChevronDown className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
       </div>
       <div id={body} hidden={!open} className="px-4 py-2">
         {children}

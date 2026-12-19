@@ -228,6 +228,7 @@ export function SectionPage() {
       ) : (
         <SectionLayout
           key={section}
+          section={section}
           profile={profile}
           header={(review, close) => <ProfileHeader profile={profile} review={review} close={close} />}
         >

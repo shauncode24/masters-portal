@@ -3,7 +3,7 @@ import { AccountSection } from './AccountSection'
 import { AiSection } from './AiSection'
 import { AppearanceSection } from './AppearanceSection'
 import { BinSection } from './BinSection'
-import { DataSection } from './DataSection'
+import { DataSection, DeleteSection } from './DataSection'
 import { PreferencesSection } from './PreferencesSection'
 import { SecuritySection } from './SecuritySection'
 
@@ -28,6 +28,7 @@ export function Settings() {
           <BinSection />
         </div>
       </div>
+      <DeleteSection />
     </div>
   )
 }

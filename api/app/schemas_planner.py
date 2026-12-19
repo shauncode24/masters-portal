@@ -738,6 +738,8 @@ class VisaItemOut(BaseModel):
     status_source: Literal["manual", "auto"]
     # Why the app ticked it, when it did.
     reason: str | None = None
+    # Titles of the steps this one usually follows. A hint only.
+    after: list[str] = []
 
 
 class VisaList(BaseModel):

@@ -23,15 +23,21 @@ export function Block({
           <div className="flex min-w-0 items-center gap-1">
             <h2 className="font-serif text-lg font-medium">
               {folds ? (
-                <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-9 items-center gap-2 text-left">
-                  <ChevronDown aria-hidden className={`size-4 shrink-0 text-text-muted ${open ? '' : '-rotate-90'}`} />
+                <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-9 items-center text-left">
                   {title}
                 </button>
               ) : title}
             </h2>
             {help}
           </div>
-          {aside && <span className="text-xs text-text-muted">{aside}</span>}
+          <span className="ml-auto flex items-center gap-2">
+            {aside && <span className="text-xs text-text-muted">{aside}</span>}
+            {folds && (
+              <button type="button" tabIndex={-1} aria-hidden onClick={() => setOpen(!open)} className="-mr-2 flex size-9 shrink-0 items-center justify-center text-text-muted">
+                <ChevronDown className={`size-4 ${open ? 'rotate-180' : ''}`} />
+              </button>
+            )}
+          </span>
         </div>
         {intro && shown && <p className="text-[13px] text-text-muted">{intro}</p>}
       </div>

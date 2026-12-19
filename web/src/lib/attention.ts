@@ -44,6 +44,30 @@ export function sectionsToCheck(profile: Profile) {
   return sections
 }
 
+/** The document to put beside a section under review: where a value to check was read from. */
+export function toReview(profile: Profile, section: string): { documentId: string; page: number } | null {
+  const only = (type: string) => type === section || (type === 'test' && section === 'tests')
+  const schools = new Map<string, string>()
+  for (const e of profile.educations) {
+    schools.set(e.id, e.level)
+    for (const subject of e.subjects) schools.set(subject.id, e.level)
+  }
+  for (const p of profile.provenance) {
+    if (!p.document_id || !((p.source === 'extracted' && !p.confirmed) || !p.valid)) continue
+    const type: string = p.record_type
+    const mine =
+      type === 'education' || type === 'subject'
+        ? schools.get(p.record_id) === section
+        : type === 'semester' || type === 'course'
+          ? section === 'bachelor'
+          : only(type)
+    if (mine) return { documentId: p.document_id, page: p.page ?? 1 }
+  }
+  // A figure that fails a check has no single source: the section's own file, if it has one.
+  const file = profile.documents.find((d) => !d.superseded && d.slot === section)
+  return file ? { documentId: file.id, page: 1 } : null
+}
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export function attention(profile: Profile, resumeStep?: string | null): Attention[] {

@@ -9,6 +9,7 @@ Never write passwords or keys in this file. Keep them in a password manager.
 ## Now
 
 - [ ] Run `.\run` again so the API gets privacy policy `draft-3`, then accept it when asked, and read the new AI paragraph at `/privacy`
+- [ ] After the phase 3 changes, run `.\run` again (the API changed), then look over the Dashboard, Finance, Review queue, Calendar, Visa and Settings pages
 
 - [ ] Read [ui-audit-plan.md](ui-audit-plan.md), mainly "Decisions taken" (the black buttons from your designs become blue); say if any should differ
 - [x] Put your page designs in a `designs/` folder

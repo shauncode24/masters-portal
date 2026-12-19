@@ -158,6 +158,13 @@ function Pipeline({ summary }: { summary?: Summary }) {
   )
 }
 
+/** What kind of thing an item is, in words. */
+function need(item: { kind: Attention['kind']; rank: number }) {
+  if (item.kind === 'setup') return 'Information'
+  // Rank 2 is what the profile itself noticed: flagged figures and expired scores.
+  return item.rank === 2 && item.kind !== 'upload' ? 'Check needed' : 'Action needed'
+}
+
 function Attentions({
   profile,
   resume,
@@ -174,11 +181,26 @@ function Attentions({
     .sort((x, y) => x.a.rank - y.a.rank || x.i - y.i)
     .map(({ a }) => a)
   const [showAll, setShowAll] = useState(false)
-  const items = showAll ? all : all.slice(0, 6)
+  const [first, ...rest] = all
+  const items = showAll ? rest : rest.slice(0, 5)
+  const FirstIcon = first && ICONS[first.kind]
   return (
     <section className="space-y-3">
       <SectionTitle title="Needs attention" aside={all.length} />
-      {items.length ? (
+      {first ? (
+        <div className="space-y-2 rounded-xl border border-border-strong bg-surface p-4">
+          <p className="flex items-center gap-1.5 text-xs text-text-muted">
+            <FirstIcon aria-hidden className="size-4 text-warning" />
+            Next action · {need(first)}
+          </p>
+          <p className="font-serif text-base font-medium">{first.title}</p>
+          <p className="text-xs text-text-muted">{first.detail}</p>
+          <Link to={first.to} className={`${buttonClass('primary', 'sm')} mt-1`}>{first.action}</Link>
+        </div>
+      ) : (
+        <p className="border-t border-border pt-3 text-[13px] text-text-muted">Nothing needs attention.</p>
+      )}
+      {!!items.length && (
         <ul className="divide-y divide-border border-y border-border">
           {items.map((item) => {
             const Icon = ICONS[item.kind]
@@ -186,6 +208,7 @@ function Attentions({
               <li key={item.key} className="flex gap-3 py-3">
                 <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
                 <div className="min-w-0 space-y-0.5">
+                  <p className="text-xs text-text-muted">{need(item)}</p>
                   <p className="text-[13px] font-medium">{item.title}</p>
                   <p className="text-xs text-text-muted">{item.detail}</p>
                   <Link to={item.to} className="inline-block pt-1 text-xs font-medium text-accent">
@@ -196,10 +219,8 @@ function Attentions({
             )
           })}
         </ul>
-      ) : (
-        <p className="border-t border-border pt-3 text-[13px] text-text-muted">Nothing needs attention.</p>
       )}
-      {all.length > 6 && (
+      {rest.length > 5 && (
         <button type="button" onClick={() => setShowAll(!showAll)} className="min-h-9 text-xs font-medium text-accent">
           {showAll ? 'Show fewer' : `Show all ${all.length}`}
         </button>
@@ -226,22 +247,79 @@ function Gaps({ summary }: { summary?: Summary }) {
   )
 }
 
+type Entry = NonNullable<ReturnType<typeof useActivity>['data']>[number]
+
+/** What several entries made by one operation are called together. */
+const TOGETHER: Record<string, string> = {
+  'auto.visa_done': 'checklist items ticked',
+  'auto.visa_reset': 'checklist items reopened',
+  'auto.task_done': 'tasks ticked',
+  'auto.task_reopened': 'tasks reopened',
+}
+
+function ChangeRow({ a }: { a: Entry }) {
+  return (
+    <li className="flex items-start justify-between gap-3 py-2.5">
+      <span className="min-w-0 text-[13px] break-words">{a.message}</span>
+      {a.programme_id && <Link to={`/universities/${a.programme_id}`} className="shrink-0 text-xs font-medium text-accent">Open</Link>}
+    </li>
+  )
+}
+
 function Changes() {
   const feed = useActivity().data
+  const [all, setAll] = useState(false)
   if (!feed?.length) return null
+  // The same message twice says nothing new.
+  const merged = [...new Map([...feed].reverse().map((a) => [a.message, a])).values()].reverse()
+  const own = merged.filter((a) => !a.automatic)
+  const automatic = merged.filter((a) => a.automatic)
+  // Entries written by one operation share their kind and their time.
+  const groups = new Map<string, Entry[]>()
+  for (const a of automatic) {
+    const key = TOGETHER[a.action] ? `${a.action}|${a.created_at}` : a.id
+    groups.set(key, [...(groups.get(key) ?? []), a])
+  }
   return (
     <section className="space-y-3">
       <SectionTitle title="What changed" aside="Automatic changes can be undone where they appear" />
-      <ul className="divide-y divide-border border-y border-border">
-        {feed.slice(0, 8).map((a) => (
-          <li key={a.id} className="flex items-start justify-between gap-3 py-2.5">
-            <span className="text-[13px]">
-              {a.automatic && <Pill tone="neutral">Automatic</Pill>} {a.message}
-            </span>
-            {a.programme_id && <Link to={`/universities/${a.programme_id}`} className="shrink-0 text-xs font-medium text-accent">Open</Link>}
-          </li>
-        ))}
-      </ul>
+      <div className="divide-y divide-border border-y border-border">
+        {!!own.length && (
+          <ul className="divide-y divide-border">
+            {(all ? own : own.slice(0, 4)).map((a) => <ChangeRow key={a.id} a={a} />)}
+          </ul>
+        )}
+        {!!automatic.length && (
+          <details>
+            <summary className="min-h-11 cursor-pointer py-2.5 text-[13px] font-medium">
+              Automatic changes ({automatic.length})
+            </summary>
+            <ul className="divide-y divide-border pl-4">
+              {[...groups].map(([key, list]) =>
+                list.length === 1 ? (
+                  <ChangeRow key={key} a={list[0]!} />
+                ) : (
+                  <li key={key}>
+                    <details>
+                      <summary className="min-h-11 cursor-pointer py-2.5 text-[13px]">
+                        {list.length} {TOGETHER[list[0]!.action]}
+                      </summary>
+                      <ul className="divide-y divide-border pl-4">
+                        {list.map((a) => <ChangeRow key={a.id} a={a} />)}
+                      </ul>
+                    </details>
+                  </li>
+                ),
+              )}
+            </ul>
+          </details>
+        )}
+      </div>
+      {own.length > 4 && (
+        <button type="button" onClick={() => setAll(!all)} className="min-h-9 text-xs font-medium text-accent">
+          {all ? 'Show fewer' : `View all ${own.length}`}
+        </button>
+      )}
     </section>
   )
 }
@@ -334,14 +412,17 @@ function Content({ profile }: { profile: Profile }) {
         )}
       </PageHead>
 
-      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-24">
-        <div className="min-w-0 space-y-8">
+      {/* On a phone, what needs attention comes first; on a desktop it heads the right column. */}
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_17rem] lg:grid-rows-[auto_1fr] lg:gap-x-24">
+        <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+          <Attentions profile={profile} resume={resume} summary={summary} />
+        </div>
+        <div className="min-w-0 space-y-8 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <ComingUp summary={summary} />
           <Pipeline summary={summary} />
           <Changes />
         </div>
-        <div className="min-w-0 space-y-8">
-          <Attentions profile={profile} resume={resume} summary={summary} />
+        <div className="min-w-0 space-y-8 lg:col-start-2 lg:row-start-2">
           <Gaps summary={summary} />
           <Budget />
         </div>

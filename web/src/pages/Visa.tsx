@@ -3,14 +3,14 @@
 import { ExternalLink, IdCard } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { headButton, PageHead } from '../components/layout'
+import { headButton, PageHead, Pill, Progress } from '../components/layout'
 import { TextArea } from '../components/form'
 import { Documents, download } from '../components/profile/Documents'
 import { ViewerContext } from '../components/profile/viewerContext'
 import { Button, EmptyState, ErrorState, Field, Loading, Notice } from '../components/ui'
 import { api, call } from '../lib/api'
 import { countryName } from '../lib/countries'
-import { formatDay, useAction, useVisa, type VisaItem } from '../lib/planner'
+import { formatDay, isoDay, useAction, useVisa, type VisaItem } from '../lib/planner'
 import { asInput, useProfile } from '../lib/profile'
 
 const PHASES = [
@@ -53,20 +53,30 @@ function Detail({ item, save }: { item: VisaItem; save: (body: Record<string, un
   )
 }
 
-function Row({ item }: { item: VisaItem }) {
+const isClosed = (item: VisaItem) => item.status === 'done' || item.status === 'not_needed'
+
+function Row({ item, next }: { item: VisaItem; next: boolean }) {
   const [open, setOpen] = useState(false)
   const change = useAction((body: Record<string, unknown>) =>
     call(api.PATCH('/api/visa/{item_id}', { params: { path: { item_id: item.id } }, body: asInput(body) })),
   )
   const remove = useAction(() => call(api.DELETE('/api/visa/{item_id}', { params: { path: { item_id: item.id } } })))
+  const closed = isClosed(item)
+  const overdue = !closed && !!item.due_date && item.due_date < isoDay(new Date())
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
       <div className="min-w-0 flex-1 space-y-0.5">
-        <p className={`text-[13px] font-medium ${item.status === 'done' || item.status === 'not_needed' ? 'text-text-muted line-through' : ''}`}>{item.title}</p>
+        <p className="flex flex-wrap items-center gap-2">
+          <span className={`text-[13px] font-medium ${closed ? 'text-text-muted line-through' : ''}`}>{item.title}</span>
+          {overdue && <Pill tone="danger">Overdue</Pill>}
+          {next && <Pill tone="warning">Next</Pill>}
+        </p>
         <p className="text-xs text-text-muted">
           {item.due_date ? `Around ${formatDay(item.due_date)}` : 'No fixed date'}
           {item.status_source === 'auto' && item.reason && ` · ${item.reason}`}
+          {!item.template_key && ' · Added by you'}
         </p>
+        {!closed && !!item.after?.length && <p className="text-xs text-text-muted">Usually after: {item.after.join(', ')}</p>}
         {item.source_url && (
           <a href={item.source_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-accent">
             Official page <ExternalLink aria-hidden className="size-3" />
@@ -123,37 +133,56 @@ export function Visa() {
   if (visa.error) return <ErrorState error={visa.error} onRetry={() => void visa.refetch()} />
   if (!visa.data) return <Loading />
   const { items, country, intake_start } = visa.data
-  const closed = items.filter((i) => i.status === 'done' || i.status === 'not_needed').length
-  const next = items.find((i) => i.status === 'todo' || i.status === 'in_progress')
+  const closed = items.filter(isClosed).length
+  const next = items.find((i) => !isClosed(i))
   return (
     <div className="space-y-6">
-      <PageHead title="Visa and relocation">
+      <PageHead
+        eyebrow="Steps and documents."
+        title="Visa and relocation"
+        note={`${countryName(country)} checklist. This helps you organise; it is not immigration advice, so check each official page.`}
+      >
         <Link to="/copilot?screen=visa" className={headButton('outline')}>Ask about this</Link>
       </PageHead>
       <p className="text-[13px] text-text-muted">
-        {countryName(country)} checklist.{' '}
         {intake_start
           ? `Dates count back from the start of term (${formatDay(intake_start)}).`
-          : <>Choose your intake in <Link to="/profile/preferences" className="text-accent">preferences</Link> to get dates.</>}{' '}
-        This helps you organise; it is not immigration advice, so check each official page.
+          : <>Choose your intake in <Link to="/profile/preferences" className="text-accent">preferences</Link> to get dates.</>}
       </p>
       {items.length > 0 && (
-        <p className="text-[13px] font-medium">
-          {closed} of {items.length} done{next && ` · next: ${next.title}`}
-        </p>
+        <div className="space-y-1.5">
+          <p className="text-[13px] font-medium">
+            {closed} of {items.length} done{next && ` · next: ${next.title}`}
+          </p>
+          <Progress value={(closed / items.length) * 100} />
+        </div>
       )}
       {!items.length ? (
         <EmptyState icon={IdCard} title="No steps yet">The checklist is made the first time you open this page.</EmptyState>
       ) : (
-        PHASES.map((phase) => (
-          <section key={phase.value} className="space-y-2">
-            <h2 className="font-serif text-lg font-medium">{phase.label}</h2>
-            <ul className="divide-y divide-border border-y border-border">
-              {items.filter((i) => i.phase === phase.value).map((i) => <Row key={i.id} item={i} />)}
-            </ul>
-            <Adder phase={phase.value} />
-          </section>
-        ))
+        PHASES.map((phase) => {
+          const mine = items.filter((i) => i.phase === phase.value)
+          const open = mine.filter((i) => !isClosed(i))
+          const done = mine.filter(isClosed)
+          return (
+            <section key={phase.value} className="space-y-2">
+              <h2 className="font-serif text-lg font-medium">{phase.label}</h2>
+              <ul className="divide-y divide-border border-y border-border">
+                {open.map((i) => <Row key={i.id} item={i} next={i.id === next?.id} />)}
+                {!open.length && <li className="py-3 text-[13px] text-text-muted">Nothing left to do here.</li>}
+              </ul>
+              {!!done.length && (
+                <details>
+                  <summary className="min-h-11 cursor-pointer py-2.5 text-[13px] font-medium text-text-muted">Done ({done.length})</summary>
+                  <ul className="divide-y divide-border border-y border-border">
+                    {done.map((i) => <Row key={i.id} item={i} next={false} />)}
+                  </ul>
+                </details>
+              )}
+              <Adder phase={phase.value} />
+            </section>
+          )
+        })
       )}
     </div>
   )

@@ -2,6 +2,7 @@
 // marksheet and courses), then the degree details.
 import { ChevronDown, TriangleAlert } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
 import { FillPanel } from '../../components/profile/Documents'
 import { Flags, Source } from '../../components/profile/Source'
 import { Form, RemoveButton, useDraft } from '../../components/form'
@@ -339,6 +340,7 @@ function SemesterEditor({
                   <div className="flex items-center justify-end gap-0.5 justify-self-end">
                     {flagged(row.id) && (
                       <TriangleAlert
+                        data-review
                         aria-label="Check this row against the document"
                         className="size-4 text-warning"
                       />
@@ -416,7 +418,14 @@ function Col({ label, right, children }: { label: string; right?: boolean; child
 export function BachelorSection({ profile }: { profile: Profile }) {
   const record = profile.educations.find((e) => e.level === 'bachelor')
   const [extra, setExtra] = useState(0)
-  const [selected, setSelected] = useState<number | null>(null)
+  // From the review queue, the first semester with something to check is already open.
+  const [params] = useSearchParams()
+  const [selected, setSelected] = useState<number | null>(() => {
+    if (!params.has('review')) return null
+    const pending = new Set(profile.provenance.filter((p) => !p.confirmed || !p.valid).map((p) => p.record_id))
+    const found = profile.semesters.find((s) => s.gpa.flags.length || s.courses.some((c) => pending.has(c.id)))
+    return found?.number ?? null
+  })
   const [scaleShown, setScaleShown] = useState(false)
   const filed = profile.documents
     .filter((d) => d.slot.startsWith('semester:') && !d.superseded)
@@ -507,6 +516,25 @@ export function BachelorSection({ profile }: { profile: Profile }) {
         note="Open a semester to upload its marksheet and check its courses."
       >
         <div className="@container space-y-2 py-1">
+          {numbers.length > 1 && (
+            <nav aria-label="Jump to a semester" className="flex flex-wrap items-center gap-1">
+              <span className="pr-1 text-xs text-text-muted">Jump to</span>
+              {numbers.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-label={`Jump to semester ${n}`}
+                  onClick={() => {
+                    setSelected(n)
+                    requestAnimationFrame(() => document.getElementById(`semester-${n}`)?.scrollIntoView?.({ block: 'start' }))
+                  }}
+                  className={`min-h-11 min-w-11 rounded-md border text-[13px] font-medium lg:min-h-9 lg:min-w-9 ${selected === n ? 'border-accent text-accent' : 'border-border-strong'}`}
+                >
+                  {n}
+                </button>
+              ))}
+            </nav>
+          )}
           <div
             aria-hidden
             className={`mb-0! hidden gap-2 border-b border-border px-1 py-2 text-xs text-text-muted @xl:grid ${columns}`}
@@ -528,7 +556,7 @@ export function BachelorSection({ profile }: { profile: Profile }) {
               const file = filed.find((f) => f.n === n)
               const status = statusOf(semester)
               return (
-                <li key={n} className="border-b border-border">
+                <li key={n} id={`semester-${n}`} className="scroll-mt-20 border-b border-border">
                   <div
                     className={`grid grid-cols-2 items-center gap-2 px-1 py-1.5 ${selected === n ? 'bg-accent/5' : ''} ${columns}`}
                   >

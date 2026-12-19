@@ -53,6 +53,12 @@ TEMPLATES: dict[str, list[tuple[str, str, str, int | None, str | None]]] = {
     ],
 }
 
+# The usual order of the standard steps. A hint shown beside a step; nothing is ever blocked by it.
+AFTER: dict[str, dict[str, tuple[str, ...]]] = {
+    "us": {"sevis": ("i20",), "appointment": ("ds160", "sevis"), "interview": ("appointment",)},
+    "de": {"visa": ("appointment", "blocked"), "anmeldung": ("housing",), "residence": ("anmeldung",)},
+}
+
 _missing = api_error(404, "visa_item_not_found", "That item no longer exists.")
 
 
@@ -122,24 +128,37 @@ def sync(conn: Conn, user_id: UUID, facts: Facts, today: date | None = None) -> 
         [user_id, country],
     ).fetchall():
         reason = _evidence(conn, user_id, country, item["template_key"], facts)
+        # The status is checked again inside the update: two requests can run this at once, and only
+        # the one that changes the row may log it.
         if reason and item["status"] == "todo":
-            update_row(conn, "visa_item", item["id"], user_id, {"status": "done", "status_source": "auto"})
-            log(conn, user_id, "auto.visa_done", {"message": f"Ticked “{item['title']}”: {reason}"})
+            if conn.execute(
+                "update app.visa_item set status = 'done', status_source = 'auto' "
+                "where id = %s and user_id = %s and status = 'todo'", [item["id"], user_id]
+            ).rowcount:
+                log(conn, user_id, "auto.visa_done", {"message": f"Ticked “{item['title']}”: {reason}"})
         elif not reason and item["status"] == "done" and item["status_source"] == "auto":
-            update_row(conn, "visa_item", item["id"], user_id, {"status": "todo", "status_source": "manual"})
-            log(conn, user_id, "auto.visa_reset", {"message": f"“{item['title']}” is open again: what ticked it no longer holds."})
+            if conn.execute(
+                "update app.visa_item set status = 'todo', status_source = 'manual' "
+                "where id = %s and user_id = %s and status = 'done' and status_source = 'auto'", [item["id"], user_id]
+            ).rowcount:
+                log(conn, user_id, "auto.visa_reset", {"message": f"“{item['title']}” is open again: what ticked it no longer holds."})
 
 
 def list_items(conn: Conn, user_id: UUID, facts: Facts) -> VisaList:
     country = facts.country
     ensure(conn, user_id, country, facts)
-    items = []
-    for r in conn.execute(
+    rows = conn.execute(
         "select * from app.visa_item where user_id = %s and country = %s order by position, created_at",
         [user_id, country],
-    ).fetchall():
+    ).fetchall()
+    titles = {r["template_key"]: r["title"] for r in rows if r["template_key"]}
+    items = []
+    for r in rows:
         reason = _evidence(conn, user_id, country, r["template_key"], facts) if r["template_key"] else None
-        items.append(VisaItemOut(**r, reason=reason if r["status_source"] == "auto" and r["status"] == "done" else None))
+        items.append(VisaItemOut(
+            **r, reason=reason if r["status_source"] == "auto" and r["status"] == "done" else None,
+            after=[titles[k] for k in AFTER[country].get(r["template_key"], ()) if k in titles],
+        ))
     return VisaList(country=country, items=items, intake_start=_start(facts))
 
 

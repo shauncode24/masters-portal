@@ -379,6 +379,12 @@ def summary(
             continue
         bucket = months.setdefault(f"{i['date']:%Y-%m}", [Decimal(0), Decimal(0)])
         bucket[0 if i["status"] == "paid" else 1] += i["converted"]
+    # A month with nothing in it is part of the picture, so the gaps are filled with zero.
+    if months:
+        day, last = date.fromisoformat(f"{min(months)}-01"), max(months)
+        while f"{day:%Y-%m}" < last:
+            day = add_months(day, 1)
+            months.setdefault(f"{day:%Y-%m}", [Decimal(0), Decimal(0)])
     months_out = [
         MonthRow(month=k, paid=money(v[0]), upcoming=money(v[1])) for k, v in sorted(months.items())
     ][-24:]

@@ -1,5 +1,5 @@
 // Add, edit, postpone, complete or delete one task. Used by the calendar and a programme.
-import { X } from 'lucide-react'
+import { ChevronDown, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { api, call, fieldErrors } from '../lib/api'
 import { useAccount } from '../lib/me'
@@ -105,6 +105,13 @@ export function TaskSheet({
   }
 
   const others = (tasks.data ?? []).filter((t) => t.id !== task?.id && !t.done)
+  // Open from the start for a task that already uses any of what is in there.
+  const [more, setMore] = useState(
+    !!task && !!(task.due_time || task.remind_minutes != null || task.recurrence !== 'none' || task.depends_on.length || task.notes),
+  )
+  const hiddenError = ['due_time', 'timezone', 'remind_minutes', 'recurrence', 'recurrence_until', 'depends_on', 'notes'].some(
+    (key) => fieldErrors(save.error)[key],
+  )
 
   const title = task ? 'Edit task' : 'Add task'
   return (
@@ -125,6 +132,7 @@ export function TaskSheet({
           <Panel title="What it is">
             <Field label="Title" required autoFocus {...field('title')} />
             <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Date" type="date" required {...field('due_date')} />
               <Select label="Category" {...field('category')}>
                 {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </Select>
@@ -133,26 +141,12 @@ export function TaskSheet({
                 <option value="normal">Normal</option>
                 <option value="high">High</option>
               </Select>
-            </div>
-          </Panel>
-
-          <Panel title="When">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Date" type="date" required {...field('due_date')} />
-              <Field label="Time (optional)" type="time" {...field('due_time')} />
-              <Select label="Time zone" {...field('timezone')}>
-                {zones(draft.timezone).map((z) => <option key={z}>{z}</option>)}
+              <Select label="Application" {...field('application_id')}>
+                <option value="">None</option>
+                {(programmes.data?.programmes ?? []).map((p) => (
+                  <option key={p.application_id} value={p.application_id}>{p.university.name} · {p.name}</option>
+                ))}
               </Select>
-              <Select label="Reminder" {...field('remind_minutes')}>
-                {REMINDERS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-              </Select>
-              <Select label="Repeats" {...field('recurrence')}>
-                <option value="none">Does not repeat</option>
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-              </Select>
-              {draft.recurrence !== 'none' && <Field label="Repeat until" type="date" {...field('recurrence_until')} />}
             </div>
             {task && (
               <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -163,38 +157,62 @@ export function TaskSheet({
             )}
           </Panel>
 
-          <Panel title="Belongs to" note="Link it to an application to see it on that programme.">
-            <Select label="Application" {...field('application_id')}>
-              <option value="">None</option>
-              {(programmes.data?.programmes ?? []).map((p) => (
-                <option key={p.application_id} value={p.application_id}>{p.university.name} · {p.name}</option>
-              ))}
-            </Select>
-            {others.length > 0 && (
-              <fieldset className="space-y-1">
-                <legend className="text-xs text-text-muted">Waits for</legend>
-                <div className="max-h-32 space-y-0.5 overflow-y-auto rounded-lg border border-border bg-surface-muted p-2 [scrollbar-width:thin]">
-                  {others.map((t) => (
-                    <label key={t.id} className="flex min-h-8 items-center gap-2 text-[13px]">
-                      <input
-                        type="checkbox"
-                        className="size-4 accent-accent"
-                        checked={draft.depends_on.includes(t.id)}
-                        onChange={(event) =>
-                          set({ depends_on: event.target.checked ? [...draft.depends_on, t.id] : draft.depends_on.filter((x) => x !== t.id) })
-                        }
-                      />
-                      {t.title}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            )}
-          </Panel>
+          <button
+            type="button"
+            aria-expanded={more || hiddenError}
+            onClick={() => setMore(!more)}
+            className="flex min-h-11 items-center gap-1 font-medium text-accent lg:min-h-9"
+          >
+            More options
+            <ChevronDown aria-hidden className={`size-4 ${more || hiddenError ? 'rotate-180' : ''}`} />
+          </button>
 
-          <Panel title="Notes">
-            <TextArea label="Notes" {...field('notes')} />
-          </Panel>
+          {(more || hiddenError) && (
+            <>
+              <Panel title="Time and reminders">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Time (optional)" type="time" {...field('due_time')} />
+                  <Select label="Time zone" {...field('timezone')}>
+                    {zones(draft.timezone).map((z) => <option key={z}>{z}</option>)}
+                  </Select>
+                  <Select label="Reminder" {...field('remind_minutes')}>
+                    {REMINDERS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+                  </Select>
+                  <Select label="Repeats" {...field('recurrence')}>
+                    <option value="none">Does not repeat</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                  </Select>
+                  {draft.recurrence !== 'none' && <Field label="Repeat until" type="date" {...field('recurrence_until')} />}
+                </div>
+              </Panel>
+
+              <Panel title="Notes and order">
+                {others.length > 0 && (
+                  <fieldset className="space-y-1">
+                    <legend className="text-xs text-text-muted">Waits for</legend>
+                    <div className="max-h-32 space-y-0.5 overflow-y-auto rounded-lg border border-border bg-surface-muted p-2 [scrollbar-width:thin]">
+                      {others.map((t) => (
+                        <label key={t.id} className="flex min-h-8 items-center gap-2 text-[13px]">
+                          <input
+                            type="checkbox"
+                            className="size-4 accent-accent"
+                            checked={draft.depends_on.includes(t.id)}
+                            onChange={(event) =>
+                              set({ depends_on: event.target.checked ? [...draft.depends_on, t.id] : draft.depends_on.filter((x) => x !== t.id) })
+                            }
+                          />
+                          {t.title}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+                <TextArea label="Notes" {...field('notes')} />
+              </Panel>
+            </>
+          )}
         </div>
 
         <footer className="space-y-2 border-t border-border bg-surface px-5 py-3">

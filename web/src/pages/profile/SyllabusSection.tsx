@@ -221,17 +221,12 @@ function SubjectRow({
             type="button"
             aria-expanded={open}
             onClick={() => setOpen(!open)}
-            className="flex min-h-8 min-w-0 flex-1 items-center gap-1.5 text-left text-sm"
+            className="flex min-h-8 min-w-0 flex-1 items-center text-left text-sm"
           >
-            <ChevronDown
-              aria-hidden
-              className={`size-4 shrink-0 text-accent transition-transform ${open ? 'rotate-180' : ''}`}
-            />
             {name}
           </button>
         ) : (
-          // Lines up with the names that have a chevron.
-          <span className="flex min-h-8 min-w-0 flex-1 items-center pl-5.5 text-sm">{name}</span>
+          <span className="flex min-h-8 min-w-0 flex-1 items-center text-sm">{name}</span>
         )}
         {course.credits && (
           <span className="text-xs text-text-muted">{course.credits} credits</span>
@@ -248,6 +243,13 @@ function SubjectRow({
           >
             {open ? 'Close' : 'Add syllabus'}
           </button>
+        )}
+        {sections.length ? (
+          <button type="button" tabIndex={-1} aria-hidden onClick={() => setOpen(!open)} className="flex size-8 shrink-0 items-center justify-center text-accent">
+            <ChevronDown className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+          </button>
+        ) : (
+          <span aria-hidden className="size-8 shrink-0" />
         )}
       </div>
       {course.status === 'missing' && open && <AddSyllabus course={course} spare={spare} />}

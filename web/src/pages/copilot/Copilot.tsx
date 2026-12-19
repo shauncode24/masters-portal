@@ -64,7 +64,7 @@ function ChatList({ active, open }: { active: string | null; open: (id: string |
         {!!chats.data?.length && <span className="font-sans text-xs font-normal text-text-muted">{chats.data.length}</span>}
       </h2>
       {!chats.data?.length && <p className="py-3 text-xs text-text-muted">No chats yet.</p>}
-      <ul className={`max-h-64 min-h-24 overflow-y-auto pr-1 ${THIN}`}>
+      <ul className={`max-h-80 min-h-24 overflow-y-auto pr-1 ${THIN}`}>
         {chats.data?.map((c) => (
           <li key={c.id} className="group flex items-center gap-1 border-b border-border last:border-b-0">
             <button
@@ -92,7 +92,7 @@ function ChatList({ active, open }: { active: string | null; open: (id: string |
   )
 }
 
-/** The switches for what else may be shared, and where the rest of the privacy terms are. */
+/** The switches for what else may be shared. */
 function SharingPanel({ status }: { status: CopilotStatus }) {
   const save = useCopilotSettings()
   if (!status.allowed || !status.consented) return null
@@ -126,13 +126,6 @@ function SharingPanel({ status }: { status: CopilotStatus }) {
       {status.remaining <= FEW && (
         <p className="text-xs text-warning">{status.remaining} of {status.daily_limit} AI requests left today.</p>
       )}
-      <p className="flex gap-2 text-xs text-text-muted">
-        <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-        <span>
-          Your programmes, deadlines and checklist are always shared with the AI (Groq); these switches add more. Do not
-          type ID numbers. <Link to="/privacy#ai" className="text-accent">Privacy details →</Link>
-        </span>
-      </p>
     </section>
   )
 }
@@ -467,7 +460,7 @@ export function CopilotPage() {
   return (
     <div className={`flex min-h-0 flex-1 flex-col gap-4 text-[13px] ${COMPACT}`}>
       <PageHead
-        eyebrow={wide ? (intake ? `Copilot · ${termName(intake.term)} ${intake.year} intake` : 'Copilot') : undefined}
+        eyebrow={intake ? `Copilot · ${termName(intake.term)} ${intake.year} intake` : 'Copilot'}
         title="Ask about your applications"
         note={wide ? 'Answers use your programmes, deadlines and checklist. Nothing changes until you approve it.' : undefined}
       >
@@ -558,9 +551,13 @@ export function CopilotPage() {
                 </Button>
               )}
             </form>
-            {ready && !wide && (
-              <p className="text-xs text-text-muted">
-                Sent to Groq. Do not type ID numbers or private details. <Link to="/privacy#ai" className="text-accent">What is sent</Link>
+            {ready && (
+              <p className="flex items-start justify-center gap-1.5 text-center text-[11px] leading-4 text-text-muted">
+                <Lock aria-hidden className="mt-0.5 size-3 shrink-0" />
+                <span>
+                  Your programmes, deadlines and checklist are always shared with the AI (Groq); the switches add more. Do
+                  not type ID numbers. <Link to="/privacy#ai" className="text-accent">Privacy details →</Link>
+                </span>
               </p>
             )}
           </div>

@@ -1,4 +1,5 @@
 import { CircleAlert, CircleCheck, Info, RefreshCw, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { Panel, Pill, Tile } from '../../components/layout'
 import { ErrorState, Loading, Button } from '../../components/ui'
@@ -88,31 +89,56 @@ function Stages({ s }: { s: Summary }) {
 }
 
 function CashFlow({ s }: { s: Summary }) {
+  const [picked, setPicked] = useState<string | null>(null)
   if (s.months.length < 2) return null
   const max = Math.max(...s.months.map((m) => Number(m.paid) + Number(m.upcoming)), 1)
+  const words = (m: Summary['months'][number]) =>
+    `${monthLabel(m.month)}: ${formatMoney(m.paid, s.currency)} paid, ${formatMoney(m.upcoming, s.currency)} to pay`
+  const chosen = s.months.find((m) => m.month === picked)
+  // A month with a cost always shows, however small beside the largest.
+  const bar = (value: string) => ({ height: `${(Number(value) / max) * 100}%`, minHeight: Number(value) ? 3 : 0 })
   return (
-    <Panel title="Month by month" note="Money paid and still to pay in each month." aside={s.currency}>
-      <div className="flex h-36 items-end gap-1.5 overflow-x-auto border-b border-border pb-px" role="img"
-        aria-label={`Spending by month, highest ${formatMoney(max, s.currency)}`}>
-        {s.months.map((m) => {
-          const total = Number(m.paid) + Number(m.upcoming)
-          return (
-            <div key={m.month} className="flex h-full min-w-8 flex-1 flex-col justify-end"
-              title={`${monthLabel(m.month)}: ${formatMoney(m.paid, s.currency)} paid, ${formatMoney(m.upcoming, s.currency)} to pay`}>
-              <span className="mb-0.5 text-center text-[10px] tabular-nums text-text-muted">{total ? formatMoney(total, s.currency, true) : ''}</span>
-              <span className="block rounded-t-sm bg-accent/35" style={{ height: `${(Number(m.upcoming) / max) * 100}%` }} />
-              <span className="block bg-accent" style={{ height: `${(Number(m.paid) / max) * 100}%` }} />
-            </div>
-          )
-        })}
+    <Panel title="Month by month" note="What has been paid and is still to pay in each month. Costs with no amount are not included." aside={s.currency}>
+      <div className="overflow-x-auto">
+        <div className="flex h-36 items-end gap-1.5 border-b border-border pb-px">
+          {s.months.map((m) => {
+            const total = Number(m.paid) + Number(m.upcoming)
+            return (
+              <button
+                key={m.month}
+                type="button"
+                aria-label={words(m)}
+                aria-pressed={m.month === picked}
+                onClick={() => setPicked(m.month)}
+                onFocus={() => setPicked(m.month)}
+                onMouseEnter={() => setPicked(m.month)}
+                className={`flex h-full min-w-12 flex-1 flex-col justify-end ${m.month === picked ? 'bg-surface-muted' : ''}`}
+              >
+                <span className="mb-0.5 text-center text-xs tabular-nums text-text-muted">{total ? formatMoney(total, s.currency, true) : '0'}</span>
+                <span className="block w-full rounded-t-sm bg-accent/35" style={bar(m.upcoming)} />
+                <span className="block w-full bg-accent" style={bar(m.paid)} />
+              </button>
+            )
+          })}
+        </div>
+        <div aria-hidden className="flex gap-1.5">
+          {s.months.map((m) => <span key={m.month} className="min-w-12 flex-1 text-center text-xs text-text-muted">{monthLabel(m.month)}</span>)}
+        </div>
       </div>
-      <div className="flex gap-1.5 overflow-x-auto">
-        {s.months.map((m) => <span key={m.month} className="min-w-8 flex-1 text-center text-[10px] text-text-muted">{monthLabel(m.month)}</span>)}
-      </div>
+      <p aria-live="polite" className="text-xs tabular-nums">{chosen ? words(chosen) : 'Select a month for its exact figures.'}</p>
       <p className="flex gap-4 text-xs text-text-muted">
         <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-sm bg-accent" />Paid</span>
         <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-sm bg-accent/35" />Still to pay</span>
       </p>
+      <table className="sr-only">
+        <caption>Month by month, in {s.currency}</caption>
+        <thead><tr><th>Month</th><th>Paid</th><th>Still to pay</th></tr></thead>
+        <tbody>
+          {s.months.map((m) => (
+            <tr key={m.month}><th>{monthLabel(m.month)}</th><td>{formatMoney(m.paid, s.currency)}</td><td>{formatMoney(m.upcoming, s.currency)}</td></tr>
+          ))}
+        </tbody>
+      </table>
     </Panel>
   )
 }
@@ -156,7 +182,11 @@ function Upcoming({ s }: { s: Summary }) {
 function Categories({ s }: { s: Summary }) {
   const total = Number(s.total)
   if (!s.categories.length || !total) return null
-  const shades = ['bg-accent', 'bg-success', 'bg-warning', 'bg-danger', 'bg-text-muted']
+  const shades = ['bg-chart-1', 'bg-chart-2', 'bg-chart-3', 'bg-chart-4', 'bg-chart-5']
+  const share = (amount: string) => {
+    const percent = (Number(amount) / total) * 100
+    return percent > 0 && percent < 1 ? '<1%' : `${Math.round(percent)}%`
+  }
   const top = s.categories.slice(0, 5)
   return (
     <Panel title="Where it goes" note="Share of the total by category.">
@@ -168,7 +198,7 @@ function Categories({ s }: { s: Summary }) {
           <li key={c.category} className="flex items-center gap-2">
             <span aria-hidden className={`size-2 rounded-full ${shades[i]}`} />
             <span className="flex-1">{categoryName(c.category)}</span>
-            <span className="tabular-nums text-text-muted">{Math.round((Number(c.total) / total) * 100)}%</span>
+            <span className="tabular-nums text-text-muted">{share(c.total)}</span>
           </li>
         ))}
       </ul>
@@ -246,6 +276,20 @@ export function Overview({
       </div>
 
       <div className="min-w-0 space-y-5">
+        <Panel title="What stands out">
+          <ul className="space-y-2">
+            {s.insights.map((i) => {
+              const Icon = TONE_ICON[i.tone]
+              return (
+                <li key={i.key} className="flex items-start gap-2 text-xs">
+                  <Icon aria-hidden className={`mt-0.5 size-4 shrink-0 ${TONE_STYLE[i.tone]}`} />
+                  <span>{insightText(i, currency)}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </Panel>
+
         <Panel title="Unknown costs" note="Not counted in any total until you enter them.">
           {s.unknown.length ? (
             <ul className="divide-y divide-border">
@@ -268,20 +312,6 @@ export function Overview({
             <p className="rounded-lg bg-surface-muted p-3 text-xs text-text-muted">Every cost has an amount.</p>
           )}
           {s.unknown.length > 8 && <p className="text-xs text-text-muted">And {s.unknown.length - 8} more in Expenses.</p>}
-        </Panel>
-
-        <Panel title="What stands out">
-          <ul className="space-y-2">
-            {s.insights.map((i) => {
-              const Icon = TONE_ICON[i.tone]
-              return (
-                <li key={i.key} className="flex items-start gap-2 text-xs">
-                  <Icon aria-hidden className={`mt-0.5 size-4 shrink-0 ${TONE_STYLE[i.tone]}`} />
-                  <span>{insightText(i, currency)}</span>
-                </li>
-              )
-            })}
-          </ul>
         </Panel>
 
         <Categories s={s} />

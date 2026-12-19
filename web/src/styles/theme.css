@@ -20,6 +20,12 @@
   --warning: #855400;
   --danger: #b03030;
   --overlay: rgb(15 17 21 / 0.5);
+  /* Chart segments: shades of one blue-grey, so no category reads as good or bad. */
+  --chart-1: #2f3d57;
+  --chart-2: #566783;
+  --chart-3: #8190a9;
+  --chart-4: #aab5c8;
+  --chart-5: #ccd3df;
   --shadow-card: none;
   --sidebar: #ffffff;
   --sidebar-text: #5b6370;
@@ -48,6 +54,11 @@
   --warning: #e0ab4a;
   --danger: #f07b7b;
   --overlay: rgb(0 0 0 / 0.65);
+  --chart-1: #dfe5ef;
+  --chart-2: #b3bed1;
+  --chart-3: #8794ab;
+  --chart-4: #626e85;
+  --chart-5: #454e61;
   --shadow-card: none;
   --sidebar: #181b21;
   --sidebar-text: #9aa2af;
@@ -75,6 +86,11 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-overlay: var(--overlay);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
   --color-sidebar: var(--sidebar);
   --color-sidebar-text: var(--sidebar-text);
   --color-sidebar-border: var(--sidebar-border);

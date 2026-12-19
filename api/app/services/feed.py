@@ -19,6 +19,14 @@ _PLAIN = {
 }
 
 
+def _message(action: str, detail: dict) -> str:
+    if detail.get("message"):
+        return detail["message"]
+    text = _PLAIN.get(action, action)
+    # "Uploaded a file: marksheet.pdf."
+    return f"{text[:-1]}: {detail['name']}" if detail.get("name") else text
+
+
 def recent(conn: Conn, user_id: UUID, programme_id: UUID | None = None, limit: int = 40) -> list[ActivityOut]:
     country = account.active_country(conn, user_id)
     alive = {
@@ -46,7 +54,7 @@ def recent(conn: Conn, user_id: UUID, programme_id: UUID | None = None, limit: i
         # No link to a programme that has since been removed.
         pid = pid if pid in alive else None
         out.append(ActivityOut(
-            id=r["id"], action=r["action"], message=detail.get("message") or _PLAIN.get(r["action"], r["action"]),
+            id=r["id"], action=r["action"], message=_message(r["action"], detail),
             created_at=r["created_at"], programme_id=UUID(pid) if pid else None,
             automatic=r["action"].startswith("auto."),
         ))

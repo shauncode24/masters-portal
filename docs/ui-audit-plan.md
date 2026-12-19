@@ -2,7 +2,7 @@
 
 Written 19 December 2026 from the owner's "Departure — Comprehensive UI/UX Audit", checked against the code. The audit was made from screenshots, so some of what it asks for already exists, and reading the code turned up problems it did not see (marked **new**).
 
-**Status: phases 1 and 2 built (19 December 2026); see [progress.md](progress.md). Next: phase 3.**
+**Status: phases 1 to 3 built (19 December 2026); see [progress.md](progress.md). Next: phase 3b.**
 
 ## Ground rules
 
@@ -107,8 +107,8 @@ Written 19 December 2026 from the owner's "Departure — Comprehensive UI/UX Aud
 
 ### 3.2 Finance overview
 
-- "Estimated" first and larger, then Paid, Committed, Budget, Left.
-- Show budget used as a percentage with a bar under the figures.
+- "Estimated" first and larger, then Paid, Committed, Budget, Left. (Built, then reverted at the owner's request: the five tiles stay as they were.)
+- Show budget used as a percentage with a bar under the figures. (Reverted with the line above; the Estimated tile keeps its bar.)
 - One line above the chart saying what it shows; a month with nothing reads as zero, and costs with no amount are noted as not included.
 - Expenses table: check that original amount, converted amount and rate date can all be seen for each row.
 - **new:** the month chart skips empty months (Nov 26, May 27, Jun 27 sit side by side). Fill the gaps in `services/finance.py`.

@@ -66,6 +66,11 @@ Places that cannot read CSS variables (the PWA manifest, the `theme-color` meta 
 - **Buttons:** one filled blue primary per view; secondary is outlined; tertiary is text. A button that opens a delete confirmation is red outline or red text; the confirming button is filled red. Small buttons are 44 px tall below 1024 px.
 - **Page heading:** every page uses the same serif header.
 - **Profile tabs:** related tabs are grouped with a divider. A "To check" mark means a value was read and not confirmed, or a figure does not add up; "Complete" means filled in, not checked by a university.
+- **Upload order:** on 10th and 12th the upload leads while there is no file; once there is one, the result leads and the file sits last. A slot with a file offers "Add another file" in place of the drop row.
+- **Charts:** categories use the neutral `--chart-1` to `--chart-5` shades, never green, amber or red. Month charts show empty months as zero and have a text table.
+- **Dashboard:** the first item needing attention is a next-action card; on phones it comes before the dates. Automatic changes are folded and grouped.
+- **Task dialog:** title, date, category, priority and application show; the rest is under "More options".
+- **Folding cards:** the arrow is the last thing in the header; any file button or note comes before it.
 - **Field errors:** where the server names a field, the message shows under it.
 - **Programme form:** sections are labelled Required or Optional, the footer names what is still needed to save, and after saving the programme page says what is still open before it is ready to apply.
 - **Copilot:** follows the owner's mockup: conversation on the left with the composer at its foot; chat history and the sharing switches in a right column (a "Chats" drawer on phones). Answers carry a "Written by AI" or "From your records" label and a "Records used" row. Suggestions are short cards with Approve, Dismiss and Edit. "What the AI saw" opens under the answer. Starter questions, including the no-AI answers, show only in an empty chat (and when the AI is off). The page is exactly one screen tall: only the conversation (and the right column) scroll.

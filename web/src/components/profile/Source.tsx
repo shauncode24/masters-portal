@@ -50,7 +50,7 @@ export function Source({
     : link
 
   return (
-    <span className={`flex flex-wrap items-center ${compact ? 'gap-1' : 'gap-2'}`}>
+    <span data-review={!confirmed || invalid || undefined} className={`flex flex-wrap items-center ${compact ? 'gap-1' : 'gap-2'}`}>
       <span className={chip}>
         {invalid ? (
           <TriangleAlert aria-hidden className="size-3.5 text-warning" />
@@ -93,7 +93,7 @@ export function Source({
 export function Flags({ calc }: { calc: Calc | null | undefined }) {
   if (!calc?.flags.length) return null
   return (
-    <ul className="space-y-1">
+    <ul data-review className="space-y-1">
       {calc.flags.map((flag) => (
         <li key={flag.code + flag.message} className="flex items-start gap-2 text-sm">
           <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />

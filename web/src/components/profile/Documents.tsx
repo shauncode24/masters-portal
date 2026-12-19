@@ -291,14 +291,19 @@ export function Documents({
   }
 
   const files = (
-    <div className="@container w-full space-y-2 py-1" role="group" aria-label={title}>
+    <div
+      className="@container w-full space-y-2 py-1"
+      role="group"
+      aria-label={title}
+      onDragOver={(event) => {
+        event.preventDefault()
+        setOver(true)
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={drop}
+    >
+      {current.length === 0 && (
       <div
-        onDragOver={(event) => {
-          event.preventDefault()
-          setOver(true)
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={drop}
         className={`flex flex-col gap-2 rounded-lg border border-dashed px-3 py-1.5 @md:flex-row @md:items-center @md:justify-between ${
           over ? 'border-accent bg-accent/10' : 'border-border-strong bg-surface-muted'
         }`}
@@ -322,12 +327,18 @@ export function Documents({
           />
         </div>
       </div>
+      )}
       {current.length > 0 && (
         <ul className="space-y-1.5">
           {current.map((doc, index) => (
             <Entry key={doc.id} doc={doc} older={index === 0 ? older : []} />
           ))}
         </ul>
+      )}
+      {current.length > 0 && (
+        <div className={over ? 'rounded-lg bg-accent/10' : ''}>
+          <Pick label="Add another file" icon={Upload} busy={add.isPending} onPick={(f) => add.mutate(f)} />
+        </div>
       )}
       {add.error && <Notice tone="danger">{add.error.message}</Notice>}
     </div>

@@ -343,8 +343,8 @@ export function AppShell() {
       {/* Bottom padding keeps content clear of the phone tab bar. */}
       {/* The dashboard, profile, universities and calendar use the full width, with a small margin at each end. */}
       <main
-        className={fitted ? 'flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto px-4 pt-4 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:px-5 lg:pb-3' : `mx-auto px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10 ${
-          pathname === '/' || pathname.startsWith('/universities') || pathname.startsWith('/calendar') || pathname.startsWith('/finance') || pathname.startsWith('/settings')
+        className={fitted ? 'flex min-h-0 w-full flex-1 flex-col gap-6 overflow-y-auto px-4 pt-6 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:px-5 lg:pb-3' : `mx-auto px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10 ${
+          pathname === '/' || pathname.startsWith('/universities') || pathname.startsWith('/calendar') || pathname.startsWith('/finance') || pathname.startsWith('/settings') || pathname.startsWith('/visa')
             ? 'space-y-6 lg:px-5'
             : pathname.startsWith('/profile')
               ? 'space-y-3 lg:px-5'
