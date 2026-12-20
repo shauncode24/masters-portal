@@ -25,24 +25,24 @@ function Cost({ p }: { p: Detail }) {
       >
         <ul className="divide-y divide-border border-y border-border">
           {c.lines.map((l) => (
-            <li key={l.key} className="flex items-baseline justify-between gap-3 py-3 text-base">
+            <li key={l.key} className="flex items-baseline justify-between gap-3 py-3 text-sm">
               <span>{l.label}{l.note && <span className="ml-2 text-compact text-text-muted">{l.note}</span>}</span>
               {l.amount === null ? <span className="text-compact italic text-text-muted">Not added</span> : <span className="tabular-nums">{money(l.amount)}</span>}
             </li>
           ))}
-          <li className="flex items-baseline justify-between gap-3 py-3 text-base font-semibold">
+          <li className="flex items-baseline justify-between gap-3 py-3 text-sm font-semibold">
             <span>Estimated cost</span><span className="tabular-nums">{money(c.total)}</span>
           </li>
           {Number(c.funding) > 0 && (
-            <li className="flex items-baseline justify-between gap-3 py-3 text-base text-success">
+            <li className="flex items-baseline justify-between gap-3 py-3 text-sm text-success">
               <span>Awarded funding</span><span className="tabular-nums">− {money(c.funding)}</span>
             </li>
           )}
         </ul>
         {Number(c.funding) > 0 && (
           <div className="flex items-baseline justify-between gap-3">
-            <span className="font-serif text-2xl">After funding</span>
-            <span className="font-serif text-4xl tabular-nums">{money(c.net)}</span>
+            <span className="font-serif text-lg">After funding</span>
+            <span className="font-serif text-xl tabular-nums">{money(c.net)}</span>
           </div>
         )}
         {c.missing.length > 0 && (
@@ -56,7 +56,7 @@ function Cost({ p }: { p: Detail }) {
       </Plain>
       <div className="space-y-10">
         <Plain title="Budget">
-          <p className="font-serif text-4xl tabular-nums">{c.budget === null ? 'Not set' : money(c.budget)}</p>
+          <p className="font-serif text-xl tabular-nums">{c.budget === null ? 'Not set' : money(c.budget)}</p>
           {c.within_budget === null && c.budget !== null && <span className="inline-block rounded-full bg-warning/15 px-3 py-1 text-xs font-medium text-warning">Not complete yet</span>}
           {c.within_budget === false && <p className="text-compact text-danger">Over your budget{c.budget_gap ? ` by ${money(c.budget_gap)}` : ''}.</p>}
           {c.within_budget === true && <p className="text-compact text-success">Within your budget.</p>}
@@ -67,7 +67,7 @@ function Cost({ p }: { p: Detail }) {
         </Plain>
         <div className="border-t border-border pt-8">
           <Plain title={p.university.country === 'de' ? 'Blocked account' : 'Proof of funds'}>
-            <p className="font-serif text-4xl tabular-nums">{c.funds_proof === null ? 'Not added' : money(c.funds_proof)}</p>
+            <p className="font-serif text-xl tabular-nums">{c.funds_proof === null ? 'Not added' : money(c.funds_proof)}</p>
             <p className="text-compact text-text-muted">Money to show for the visa, not an extra tuition or living cost. It is not part of the total.</p>
             {p.funds_note && <p className="text-xs text-text-muted">{p.funds_note}</p>}
           </Plain>
@@ -130,7 +130,7 @@ function FundingList({ p }: { p: Detail }) {
           {p.funding.map((f) => (
             <li key={f.id} className="grid items-start gap-x-6 gap-y-2 py-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]">
               <div className="min-w-0">
-                <p className="text-base font-medium">
+                <p className="text-sm font-medium">
                   {f.name}
                   {f.url && (
                     <a href={f.url} target="_blank" rel="noreferrer" aria-label={`Details of ${f.name}`} className="ml-2 inline-block align-middle text-text-muted">
@@ -144,7 +144,7 @@ function FundingList({ p }: { p: Detail }) {
                 {f.note && <p className="text-xs text-text-muted">{f.note}</p>}
               </div>
               <div className="text-compact">
-                <p className="text-base">{f.amount ? `${formatMoney(f.amount, f.currency)} ${f.period === 'total' ? 'in total' : FUNDING_PERIOD[f.period]}` : 'Amount not set'}</p>
+                <p className="text-compact">{f.amount ? `${formatMoney(f.amount, f.currency)} ${f.period === 'total' ? 'in total' : FUNDING_PERIOD[f.period]}` : 'Amount not set'}</p>
                 <p className="text-text-muted">Apply by {f.deadline ? formatDay(f.deadline) : 'Not set'}</p>
                 <p className={f.status === 'awarded' ? 'text-success' : 'text-text-muted'}>
                   {f.status !== 'awarded' ? 'Not counted in the cost yet' : f.amount ? 'Lowers the estimated cost' : 'Awarded; add the amount to lower the cost'}

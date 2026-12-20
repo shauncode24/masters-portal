@@ -282,7 +282,7 @@ function Guide({ onClose }: { onClose: () => void }) {
       <div onClick={(e) => e.stopPropagation()} className="flex h-dvh w-full max-w-5xl flex-col overflow-hidden bg-surface sm:h-[88dvh] sm:rounded-2xl">
         <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div>
-            <h2 className="font-serif text-xl font-medium">How credit matching works</h2>
+            <h2 className="font-serif text-lg font-medium">How credit matching works</h2>
             <p className="text-compact text-text-muted">Check whether your Bachelor’s covers what a German Master’s asks for.</p>
           </div>
           <button type="button" aria-label="Close" title="Close" onClick={onClose} className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-text-muted hover:text-text">
@@ -310,7 +310,7 @@ function Guide({ onClose }: { onClose: () => void }) {
             {SECTIONS.map(({ id, title, lead, body: content }) => (
               <section key={id} data-part={id} className="space-y-3 border-b border-border py-6 last:border-b-0">
                 <div>
-                  <h3 className="font-serif text-lg font-medium">{title}</h3>
+                  <h3 className="font-serif text-base font-medium">{title}</h3>
                   <p className="text-text-muted">{lead}</p>
                 </div>
                 {content}

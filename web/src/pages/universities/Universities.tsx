@@ -1,9 +1,8 @@
-import { Columns2, GraduationCap, Plus, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react'
+import { ChevronDown, Columns2, GraduationCap, Plus, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { headButton, PageHead } from '../../components/layout'
-import { Segmented } from '../../components/rows'
-import { DaysLeft, EligibilityBar, StatusPill, UniLogo } from '../../components/planner'
+import { StatusPill, UniLogo } from '../../components/planner'
 import { Button, controlClass, EmptyState, ErrorState, Loading } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import { countryName, termLabel } from '../../lib/countries'
@@ -15,16 +14,15 @@ import {
   daysWords, formatDay, formatMoney, periodLabel, SETTLED, STAGES, useAction, useProgrammes,
   type ProgrammeRow, type Status,
 } from '../../lib/planner'
-import { CreditStatus } from './detail/CreditStatus'
+import { OUTCOMES } from './detail/CreditStatus'
 import { QuickAdd } from './QuickAdd'
 import { Timeline } from './Timeline'
 
 const MAX_COMPARE = 4
-// Shown even when empty; later stages appear once something is in them.
-const CORE: Status[] = ['interested', 'shortlisted', 'researching', 'preparing', 'submitted']
 
-type Sort = 'deadline' | 'ranking' | 'name' | 'tuition' | 'eligibility'
+type Sort = 'needs' | 'deadline' | 'ranking' | 'name' | 'tuition' | 'eligibility'
 const SORTS: { value: Sort; label: string }[] = [
+  { value: 'needs', label: 'Needs you first' },
   { value: 'deadline', label: 'Nearest deadline' },
   { value: 'ranking', label: 'Best ranked' },
   { value: 'name', label: 'Name' },
@@ -34,7 +32,15 @@ const SORTS: { value: Sort; label: string }[] = [
 
 function sorted(list: ProgrammeRow[], by: Sort, convert: Convert) {
   const rank = (p: ProgrammeRow) => (p.eligibility.total ? p.eligibility.met / p.eligibility.total : -1)
+  // What is still to be sent comes first, soonest deadline on top; then by stage, latest first.
+  const stage = (p: ProgrammeRow) => (SETTLED.includes(p.status) ? STAGES.findIndex((s) => s.value === p.status) : -1)
   const order: Record<Sort, (a: ProgrammeRow, b: ProgrammeRow) => number> = {
+    needs: (a, b) =>
+      stage(a) - stage(b) ||
+      (stage(a) < 0
+        ? (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999')
+        : (b.deadline ?? '').localeCompare(a.deadline ?? '')) ||
+      a.university.name.localeCompare(b.university.name),
     deadline: (a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999') || a.name.localeCompare(b.name),
     ranking: (a, b) => (a.university.ranking ?? Infinity) - (b.university.ranking ?? Infinity) || a.university.name.localeCompare(b.university.name),
     name: (a, b) => a.university.name.localeCompare(b.university.name) || a.name.localeCompare(b.name),
@@ -141,165 +147,166 @@ function FilterPanel({
   )
 }
 
-function Tuition({ p }: { p: ProgrammeRow }) {
-  const money = formatMoney(p.tuition_amount, p.tuition_currency)
-  if (!money) return <span className="text-compact text-warning">Not added</span>
-  return Number(p.tuition_amount) === 0 ? (
-    <span className="text-sm">No tuition</span>
-  ) : (
-    <span className="text-sm tabular-nums">{money} <span className="text-xs text-text-muted">{periodLabel(p.tuition_period)}</span></span>
-  )
+const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
+
+/** What is still open for a programme, in a few words. */
+function leftToDo(p: ProgrammeRow) {
+  // Once it has been sent, only what was never confirmed is left.
+  if (SETTLED.includes(p.status)) {
+    return p.eligibility.verify ? `${many(p.eligibility.verify, 'requirement')} to verify` : 'Nothing left'
+  }
+  if (p.fit.need.length) return `${many(p.fit.need.length, 'thing')} left`
+  const documents = p.documents_total - p.documents_done
+  const letters = p.recommenders_total - p.recommenders_done
+  const open = [documents > 0 && many(documents, 'document'), letters > 0 && many(letters, 'letter')].filter(Boolean)
+  return open.length ? `${open.join(', ')} left` : 'Nothing left'
 }
 
-function Stat({ label, children }: { label: string; children: React.ReactNode }) {
+function Cell({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 space-y-1">
+    <div className="min-w-0">
       <p className="text-xs text-text-muted">{label}</p>
       {children}
     </div>
   )
 }
 
-function ApplicationBar({ p }: { p: ProgrammeRow }) {
-  const { documents_done: done, documents_total: total, recommenders_total: letters } = p
-  const parts = [total ? `${done}/${total} ready` : 'None added']
-  if (letters) parts.push(`${p.recommenders_done}/${letters} letters`)
+/** A figure in words over a thin bar made of one or more parts. */
+function Progress({ label, text, parts }: { label: string; text: React.ReactNode; parts: [number, string][] }) {
   return (
-    <div className="min-w-0 space-y-2">
-      <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-border">
-        <span className={`block h-full ${done === total ? 'bg-success' : 'bg-accent'}`} style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+    <div className="min-w-0 space-y-1">
+      <p className="text-xs text-text-muted">{label}</p>
+      <p className="text-compact">{text}</p>
+      <div aria-hidden className="flex h-1 overflow-hidden rounded-full bg-border">
+        {parts.map(([share, colour]) => <span key={colour} className={colour} style={{ width: `${share * 100}%` }} />)}
       </div>
-      <p className="text-xs text-text-muted">{parts.join(' · ')}</p>
     </div>
   )
 }
 
-function Card({
-  p, selected, toggle, canSelect, onAccept, credit,
+/** One programme as a line, which opens to show how far along it is. */
+function Item({
+  p, open, onOpen, selected, toggle, canSelect, onAccept, credit,
 }: {
-  p: ProgrammeRow; selected: boolean; toggle: () => void; canSelect: boolean; onAccept?: () => void
+  p: ProgrammeRow; open: boolean; onOpen: () => void; selected: boolean; toggle: () => void; canSelect: boolean
+  onAccept?: () => void
+  /** Null when no credit requirement is entered; undefined while loading, or outside Germany. */
   credit?: Summary | null
 }) {
+  const de = p.university.country === 'de'
   const settled = SETTLED.includes(p.status)
   const title = `${p.name}, ${p.university.name}`
+  // Some names already start with the degree ("MSc Computer Science").
+  const course = p.degree && !p.name.toLowerCase().startsWith(p.degree.toLowerCase()) ? `${p.degree} ${p.name}` : p.name
+  const { met, verify, not_met, total } = p.eligibility
+  const tuition = formatMoney(p.tuition_amount, p.tuition_currency)
   const facts = [
     p.degree,
     p.duration_months ? `${p.duration_months} months` : null,
     p.language,
-    p.credits ? `${p.credits} ${p.credit_unit === 'ects' ? 'ECTS' : 'credits'}` : null,
+    p.credits ? `${Number(p.credits)} ${p.credit_unit === 'ects' ? 'ECTS' : 'credits'}` : null,
     p.intake_term && p.intake_year ? `Starts ${termLabel(p.intake_term, p.university.country)} ${p.intake_year}` : null,
+    !tuition ? 'Tuition not added' : Number(p.tuition_amount) === 0 ? 'No tuition' : `${tuition} ${periodLabel(p.tuition_period)}`,
+    p.university.ranking ? `Ranked #${p.university.ranking}` : null,
   ].filter(Boolean)
+  const share = (n: number, of: number) => (of ? n / of : 0)
   return (
-    <li className={`relative rounded-2xl border bg-surface p-4 sm:p-5 ${selected ? 'border-accent' : 'border-border'}`}>
-      <div className="flex items-start gap-3">
+    <li className="border-b border-border py-4">
+      <div className="flex items-center gap-3">
+        <input
+          type="checkbox"
+          aria-label={`Compare ${title}`}
+          title="Compare"
+          checked={selected}
+          disabled={!selected && !canSelect}
+          onChange={toggle}
+          className="size-4 shrink-0 accent-accent"
+        />
         <UniLogo name={p.university.name} url={p.university.logo_url} />
-        <div className="min-w-0 flex-1">
-          <Link
-            to={`/universities/${p.id}`}
-            aria-label={title}
-            className="block font-serif text-lg font-medium leading-snug after:absolute after:inset-0 after:rounded-2xl hover:underline"
-          >
-            {p.university.name}
-            {p.university.ranking && <span className="ml-2 font-sans text-compact text-text-muted tabular-nums">#{p.university.ranking}</span>}
-          </Link>
-          <p className="text-compact text-text-muted">
-            <span className="text-text">{p.name}</span>
-            {p.university.city && ` · ${p.university.city}`}
-            {p.recheck && <span className="text-warning"> · recheck</span>}
-          </p>
-          {facts.length > 0 && <p className="mt-1 text-xs text-text-muted">{facts.join(' · ')}</p>}
-          {(p.fit.need.length > 0 || p.warnings.length > 0) && (
-            <p className="mt-1 text-xs text-warning">
-              {p.fit.need.length > 0 && `You need ${p.fit.need.length} more ${p.fit.need.length === 1 ? 'thing' : 'things'}`}
-              {p.fit.need.length > 0 && p.warnings.length > 0 && ' · '}
-              {p.warnings[0]?.message}
+        <div className="grid min-w-0 flex-1 grid-cols-2 items-center gap-x-4 gap-y-2 md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.2fr)_9rem]">
+          <div className="col-span-2 min-w-0 md:col-span-1">
+            <Link to={`/universities/${p.id}`} aria-label={title} className="block font-serif text-base font-medium leading-snug hover:underline">
+              {p.university.name}
+            </Link>
+            <p className="text-xs text-text-muted">{[course, p.university.city].filter(Boolean).join(' · ')}</p>
+          </div>
+          <Cell label="Deadline">
+            {p.deadline ? (
+              <>
+                <p className="text-compact tabular-nums">{formatDay(p.deadline)}</p>
+                {!settled && p.days_left !== null && (
+                  <p className={`text-xs ${p.days_left <= 35 ? 'text-danger' : 'text-text-muted'}`}>{daysWords(p.days_left)}</p>
+                )}
+              </>
+            ) : (
+              <p className="text-compact text-warning">Not added</p>
+            )}
+          </Cell>
+          <Cell label="Left to do"><p className="text-compact">{leftToDo(p)}</p></Cell>
+          <div className="col-span-2 justify-self-start md:col-span-1">
+            {onAccept ? (
+              <Button variant="secondary" size="sm" onClick={onAccept}>Accept</Button>
+            ) : (
+              <StatusPill status={p.status} outcome={p.outcome} />
+            )}
+          </div>
+        </div>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={`${open ? 'Hide' : 'Show'} details of ${title}`}
+          onClick={onOpen}
+          className="inline-flex size-9 shrink-0 items-center justify-center text-text-muted hover:text-text"
+        >
+          <ChevronDown aria-hidden className={`size-4 ${open ? 'rotate-180' : ''}`} />
+        </button>
+      </div>
+      {open && (
+        <div className="unfold space-y-4 pt-4 pl-7 md:pr-12">
+          <div className={`grid gap-4 ${de ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} sm:gap-6`}>
+            <Progress
+              label="Requirements"
+              text={total ? [`${met} of ${total} met`, verify && `${verify} to verify`, not_met && `${not_met} not met`].filter(Boolean).join(', ') : 'None added yet'}
+              parts={[[share(met, total), 'bg-accent'], [share(verify, total), 'bg-warning'], [share(not_met, total), 'bg-danger']]}
+            />
+            {de && (
+              <Progress
+                label="Credits"
+                text={
+                  credit ? (
+                    `${OUTCOMES[credit.outcome][0]}. ${credit.areas_met} of ${credit.areas_total} areas met`
+                  ) : credit === null ? (
+                    <Link to={`/universities/${p.id}?tab=credits`} className="text-accent underline">Add what it requires</Link>
+                  ) : (
+                    '—'
+                  )
+                }
+                parts={[[share(credit?.areas_met ?? 0, credit?.areas_total ?? 0), 'bg-accent']]}
+              />
+            )}
+            <Progress
+              label="Documents and letters"
+              text={[
+                p.documents_total ? `${p.documents_done} of ${p.documents_total} final` : 'No documents yet',
+                p.recommenders_total > 0 && `${p.recommenders_done} of ${p.recommenders_total} letters`,
+              ].filter(Boolean).join(', ')}
+              parts={[[share(p.documents_done, p.documents_total), 'bg-accent']]}
+            />
+          </div>
+          {(p.recheck || p.warnings.length > 0) && (
+            <p className="text-xs text-warning">
+              {[p.recheck && 'Flagged for a recheck.', ...p.warnings.map((w) => w.message)].filter(Boolean).join(' ')}
             </p>
           )}
-          {p.fit.need.length === 0 && p.fit.have.length > 0 && p.warnings.length === 0 && (
-            <p className="mt-1 text-xs text-success">Everything asked for is in your profile.</p>
-          )}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
+            <p className="text-text-muted">{facts.join(' · ')}</p>
+            <Link to={`/universities/${p.id}`} className="font-medium text-accent">Open programme →</Link>
+          </div>
         </div>
-        <div className="relative z-10 flex shrink-0 flex-col items-end gap-2">
-          {onAccept ? (
-            <Button variant="secondary" size="sm" onClick={onAccept}>Accept</Button>
-          ) : (
-            <StatusPill status={p.status} outcome={p.outcome} />
-          )}
-          <label className="inline-flex min-h-8 items-center gap-2 text-xs text-text-muted">
-            <input
-              type="checkbox"
-              aria-label={`Compare ${title}`}
-              checked={selected}
-              disabled={!selected && !canSelect}
-              onChange={toggle}
-              className="size-4 accent-accent"
-            />
-            Compare
-          </label>
-        </div>
-      </div>
-      <div className={`mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3 ${p.university.country === 'de' ? 'sm:grid-cols-3 lg:grid-cols-5' : 'sm:grid-cols-4'}`}>
-        <Stat label="Deadline">
-          {p.deadline ? (
-            <span className="block text-sm tabular-nums">
-              {formatDay(p.deadline)}
-              <DaysLeft days={p.days_left} settled={settled} />
-            </span>
-          ) : (
-            <span className="text-compact text-warning">Not added</span>
-          )}
-        </Stat>
-        <Stat label="Tuition"><Tuition p={p} /></Stat>
-        <Stat label="Requirements"><EligibilityBar eligibility={p.eligibility} /></Stat>
-        {p.university.country === 'de' && (
-          <Stat label="Credit requirement">{credit !== undefined && <CreditStatus programmeId={p.id} credit={credit} />}</Stat>
-        )}
-        <Stat label="Application documents"><ApplicationBar p={p} /></Stat>
-      </div>
-    </li>
-  )
-}
-
-/** One programme on one line: the university and its rank. */
-function Row({
-  p, programme, selected, toggle, canSelect, onAccept,
-}: {
-  p: ProgrammeRow; selected: boolean; toggle: () => void; canSelect: boolean; onAccept?: () => void
-  /** Show the programme too, when its university is listed more than once. */
-  programme: boolean
-}) {
-  const title = `${p.name}, ${p.university.name}`
-  return (
-    <li className="relative flex min-h-12 items-center gap-3 px-4 py-2 hover:bg-surface-muted">
-      <span className="w-10 shrink-0 text-compact text-text-muted tabular-nums">
-        {p.university.ranking && `#${p.university.ranking}`}
-      </span>
-      <Link
-        to={`/universities/${p.id}`}
-        aria-label={title}
-        className="min-w-0 flex-1 truncate text-base font-medium after:absolute after:inset-0 hover:underline"
-      >
-        {p.university.name}
-        {programme && <span className="ml-2 text-compact font-normal text-text-muted">{p.name}</span>}
-      </Link>
-      {onAccept && (
-        <Button variant="secondary" size="sm" className="relative z-10" onClick={onAccept}>Accept</Button>
       )}
-      <input
-        type="checkbox"
-        aria-label={`Compare ${title}`}
-        title="Compare"
-        checked={selected}
-        disabled={!selected && !canSelect}
-        onChange={toggle}
-        className="relative z-10 size-4 shrink-0 accent-accent"
-      />
     </li>
   )
 }
-
-type View = 'expanded' | 'list'
-const VIEW_KEY = 'universities-view'
 
 function Overview({ rows }: { rows: ProgrammeRow[] }) {
   const live = rows.filter((p) => p.status !== 'archived')
@@ -325,13 +332,13 @@ function Overview({ rows }: { rows: ProgrammeRow[] }) {
         <dt className="text-xs text-text-muted">Applications ready</dt>
         <dd className="font-serif text-lg tabular-nums">
           {live.filter((p) => p.documents_total > 0 && p.documents_done === p.documents_total).length}
-          <span className="text-sm text-text-muted"> of {live.filter((p) => p.documents_total > 0).length}</span>
+          <span className="text-compact text-text-muted"> of {live.filter((p) => p.documents_total > 0).length}</span>
         </dd>
         <dd className="text-xs text-text-muted">With every required document final</dd>
       </div>
       <div className="rounded-lg border border-border bg-surface px-3 py-2">
         <dt className="text-xs text-text-muted">Decisions</dt>
-        <dd className="font-serif text-lg tabular-nums">{count('admitted')} <span className="text-sm text-text-muted">admitted</span></dd>
+        <dd className="font-serif text-lg tabular-nums">{count('admitted')} <span className="text-compact text-text-muted">admitted</span></dd>
         <dd className="text-xs text-text-muted">{count('waitlisted')} waitlisted · {count('rejected')} rejected</dd>
       </div>
     </dl>
@@ -340,7 +347,6 @@ function Overview({ rows }: { rows: ProgrammeRow[] }) {
 
 function List({ country }: { country: 'us' | 'de' }) {
   const { preferences } = useAccount()
-  const intake = preferences.intake?.[country]
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const pendingView = params.get('pending') === '1'
@@ -351,17 +357,13 @@ function List({ country }: { country: 'us' | 'de' }) {
   )
 
   const [status, setStatus] = useState<Status | 'all'>('all')
-  const [filters, setFilters] = useState<Filters>({ ...NONE, field: Boolean(preferences.study_field), intake: intake ? `${intake.term}-${intake.year}` : '' })
+  const [filters, setFilters] = useState<Filters>(NONE)
   const [open, setOpen] = useState(false)
-  const [sort, setSort] = useState<Sort>('deadline')
+  const [sort, setSort] = useState<Sort>('needs')
   const [picked, setPicked] = useState<string[]>([])
   const [quick, setQuick] = useState(false)
-  // Kept on this device, so the list opens the way it was left.
-  const [view, setView] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'expanded'))
-  const changeView = (next: View) => {
-    localStorage.setItem(VIEW_KEY, next)
-    setView(next)
-  }
+  // Which lines were opened or closed by hand; the ones being applied to start open.
+  const [opened, setOpened] = useState<Record<string, boolean>>({})
   const wide = useWide()
   const rates = useRates().data
   const convert: Convert = (amount, currency) => {
@@ -386,7 +388,7 @@ function List({ country }: { country: 'us' | 'de' }) {
   if (filters.language) chips.push({ key: 'language', text: `Language: ${filters.language}` })
   if (filters.route) chips.push({ key: 'route', text: `Route: ${filters.route === 'direct' ? 'Direct' : 'uni-assist'}` })
   if (filters.maxTuition) chips.push({ key: 'maxTuition', text: `Tuition up to ${filters.maxTuition}` })
-  if (filters.field) chips.push({ key: 'field', text: `Matches my field: ${preferences.study_field}` })
+  if (filters.field) chips.push({ key: 'field', text: `Field: ${preferences.study_field}` })
   if (filters.q.trim()) chips.push({ key: 'q', text: `Search: ${filters.q.trim()}` })
 
   const toggle = (id: string) =>
@@ -460,7 +462,7 @@ function List({ country }: { country: 'us' | 'de' }) {
               </details>
             ))}
           <nav aria-label="Status" className="flex gap-6 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {[{ value: 'all' as const, label: 'All' }, ...STAGES.filter((s) => CORE.includes(s.value) || count(s.value))].map((s) => (
+            {[{ value: 'all' as const, label: 'All' }, ...STAGES.filter((s) => count(s.value) || status === s.value)].map((s) => (
               <button
                 key={s.value}
                 type="button"
@@ -479,7 +481,7 @@ function List({ country }: { country: 'us' | 'de' }) {
           </nav>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="relative min-w-52 flex-1 sm:max-w-xs">
+            <label className="relative min-w-52 flex-1">
               <span className="sr-only">Search programme, university or specialization</span>
               <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-muted" />
               <input
@@ -487,60 +489,59 @@ function List({ country }: { country: 'us' | 'de' }) {
                 value={filters.q}
                 placeholder="Search programmes"
                 onChange={(event) => set({ q: event.target.value })}
-                className={`${controlClass} min-h-9 pl-9 text-compact`}
+                className={`${controlClass} min-h-10 pl-9 text-compact`}
               />
             </label>
             <button
               type="button"
               aria-expanded={open}
               onClick={() => setOpen(!open)}
-              className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 text-compact font-medium"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 text-compact font-medium"
             >
               <SlidersHorizontal aria-hidden className="size-4" />
               Filters
             </button>
-            {/* With the panel open its fields already show these; only the search stays. */}
-            {chips.filter((chip) => !open || chip.key === 'q').map((chip) => (
-              <span key={chip.key} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-surface-muted px-3 text-compact">
-                {chip.text}
-                <button type="button" aria-label={`Remove filter ${chip.text}`} title={`Remove filter ${chip.text}`} onClick={() => set({ [chip.key]: '' })}>
-                  <X aria-hidden className="size-4 text-text-muted" />
-                </button>
-              </span>
-            ))}
-            <div className="ml-auto flex flex-wrap items-center gap-3">
-              <Segmented
-                small
-                label="View"
-                value={view}
-                options={[{ value: 'expanded', label: 'Expanded' }, { value: 'list', label: 'List' }]}
-                onChange={changeView}
-              />
-              <label className="inline-flex items-center gap-2 text-compact text-text-muted">
-                Sort
-                <select
-                  value={sort}
-                  onChange={(event) => setSort(event.target.value as Sort)}
-                  className="min-h-9 rounded-lg border border-border-strong bg-surface px-2 text-compact text-text"
-                >
-                  {SORTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
-              </label>
-              {chosen.length > 0 && <span className="text-compact text-text-muted">{chosen.length} selected</span>}
-              {chosen.length < 2 && <span id="compare-hint" className="text-xs text-text-muted">Choose at least two programmes</span>}
-              <button
-                type="button"
-                disabled={chosen.length < 2}
-                title={chosen.length < 2 ? 'Choose at least two programmes' : undefined}
-                aria-describedby={chosen.length < 2 ? 'compare-hint' : undefined}
-                onClick={() => void navigate(`/universities/compare?ids=${chosen.join(',')}`)}
-                className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 text-compact font-medium disabled:opacity-50"
+            <label className="inline-flex items-center gap-2 text-compact text-text-muted">
+              Sort
+              <select
+                value={sort}
+                onChange={(event) => setSort(event.target.value as Sort)}
+                className="min-h-10 rounded-lg border border-border-strong bg-surface px-2 text-compact text-text"
               >
-                <Columns2 aria-hidden className="size-4" />
-                Compare
-              </button>
-            </div>
+                {SORTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </label>
           </div>
+          {/* With the panel open its fields already show the filters; only the search stays. */}
+          {(chips.length > 0 || chosen.length > 0) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {chips.filter((chip) => !open || chip.key === 'q').map((chip) => (
+                <span key={chip.key} className="inline-flex min-h-8 items-center gap-2 rounded-full border border-border bg-surface px-3 text-xs">
+                  {chip.text}
+                  <button type="button" aria-label={`Remove filter ${chip.text}`} title={`Remove filter ${chip.text}`} onClick={() => set({ [chip.key]: '' })}>
+                    <X aria-hidden className="size-3.5 text-text-muted" />
+                  </button>
+                </span>
+              ))}
+              {chosen.length > 0 && (
+                <div className="ml-auto flex flex-wrap items-center gap-3">
+                  <span id="compare-hint" className="text-xs text-text-muted">
+                    {chosen.length} selected{chosen.length < 2 && ' · choose at least two programmes'}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={chosen.length < 2}
+                    aria-describedby="compare-hint"
+                    onClick={() => void navigate(`/universities/compare?ids=${chosen.join(',')}`)}
+                    className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 text-compact font-medium disabled:opacity-50"
+                  >
+                    <Columns2 aria-hidden className="size-4" />
+                    Compare
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
           {open && <FilterPanel filters={filters} set={set} programmes={shown} />}
           {hidden > 0 && (
             <p className="text-compact text-text-muted">
@@ -551,33 +552,24 @@ function List({ country }: { country: 'us' | 'de' }) {
             </p>
           )}
 
-          {rows.length && view === 'list' ? (
-            <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
-              {rows.map((p) => (
-                <Row
-                  key={p.id}
-                  p={p}
-                  programme={rows.filter((o) => o.university.name === p.university.name).length > 1}
-                  selected={picked.includes(p.id)}
-                  toggle={() => toggle(p.id)}
-                  canSelect={chosen.length < MAX_COMPARE}
-                  onAccept={pendingView ? () => accept.mutate(p.id) : undefined}
-                />
-              ))}
-            </ul>
-          ) : rows.length ? (
-            <ul className="space-y-3">
-              {rows.map((p) => (
-                <Card
-                  credit={credits.data ? credits.data.find((c) => c.programme_id === p.id) ?? null : undefined}
-                  key={p.id}
-                  p={p}
-                  selected={picked.includes(p.id)}
-                  toggle={() => toggle(p.id)}
-                  canSelect={chosen.length < MAX_COMPARE}
-                  onAccept={pendingView ? () => accept.mutate(p.id) : undefined}
-                />
-              ))}
+          {rows.length ? (
+            <ul className="border-t border-border">
+              {rows.map((p) => {
+                const isOpen = opened[p.id] ?? p.status === 'preparing'
+                return (
+                  <Item
+                    key={p.id}
+                    p={p}
+                    credit={credits.data ? credits.data.find((c) => c.programme_id === p.id) ?? null : undefined}
+                    open={isOpen}
+                    onOpen={() => setOpened((o) => ({ ...o, [p.id]: !isOpen }))}
+                    selected={picked.includes(p.id)}
+                    toggle={() => toggle(p.id)}
+                    canSelect={chosen.length < MAX_COMPARE}
+                    onAccept={pendingView ? () => accept.mutate(p.id) : undefined}
+                  />
+                )
+              })}
             </ul>
           ) : (
             <p className="rounded-lg border border-border bg-surface p-6 text-compact text-text-muted">

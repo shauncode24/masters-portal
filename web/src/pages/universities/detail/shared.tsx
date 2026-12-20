@@ -205,7 +205,7 @@ export function Plain({ title, intro, aside, alignEnd, children }: { title: Reac
     <section className="space-y-4 [&_input]:text-compact [&_select]:text-compact [&_textarea]:text-compact [&_input]:min-h-9 [&_select]:min-h-9 [&_label]:text-xs">
       <div className={`flex flex-wrap justify-between gap-3 ${alignEnd ? 'items-end' : 'items-start'}`}>
         <div className="min-w-0 space-y-1">
-          <h2 className="font-serif text-xl font-medium">{title}</h2>
+          <h2 className="font-serif text-lg font-medium">{title}</h2>
           {intro && <p className="text-compact text-text-muted">{intro}</p>}
         </div>
         {aside && <div className="flex flex-wrap items-center gap-2 text-compact">{aside}</div>}

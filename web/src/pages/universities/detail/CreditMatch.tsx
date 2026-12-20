@@ -84,16 +84,16 @@ function Result({ match, name }: { match: Match; name: string }) {
       <section className="grid gap-8 rounded-2xl border border-border bg-surface p-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="space-y-3">
           <Pill tone={tone}>{label}</Pill>
-          <h2 className="font-serif text-3xl font-medium leading-snug">{match.message}</h2>
+          <h2 className="font-serif text-lg font-medium leading-snug">{match.message}</h2>
           {next && <p className="text-compact"><b>Next:</b> {next}</p>}
         </div>
         <dl className="space-y-3 text-right text-compact">
-          <div><dt className="text-text-muted">Degree counted as</dt><dd className="text-base font-medium tabular-nums">{match.degree_ects} ECTS</dd></div>
-          {match.german_grade !== null && <div><dt className="text-text-muted">German grade</dt><dd className="text-base font-medium tabular-nums">{Number(match.german_grade)}</dd></div>}
+          <div><dt className="text-text-muted">Degree counted as</dt><dd className="text-sm font-medium tabular-nums">{match.degree_ects} ECTS</dd></div>
+          {match.german_grade !== null && <div><dt className="text-text-muted">German grade</dt><dd className="text-sm font-medium tabular-nums">{Number(match.german_grade)}</dd></div>}
           {match.unreviewed.length > 0 && (
             <div>
               <dt className="text-text-muted">Need topics</dt>
-              <dd><Link to="/profile/credits" className="text-base font-medium text-accent">{match.unreviewed.length} {match.unreviewed.length === 1 ? 'course' : 'courses'} →</Link></dd>
+              <dd><Link to="/profile/credits" className="text-sm font-medium text-accent">{match.unreviewed.length} {match.unreviewed.length === 1 ? 'course' : 'courses'} →</Link></dd>
             </div>
           )}
         </dl>
@@ -108,7 +108,7 @@ function Result({ match, name }: { match: Match; name: string }) {
       <section className="space-y-3 border-t border-border pt-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="font-serif text-2xl font-semibold">By subject area</h2>
+            <h2 className="font-serif text-lg font-medium">By subject area</h2>
             <p className="text-compact text-text-muted">Extra ECTS in one subject never fill a gap in another.</p>
           </div>
           <span className="flex gap-2">
@@ -162,13 +162,13 @@ function Result({ match, name }: { match: Match; name: string }) {
       </section>
       {match.points && (
         <section className="space-y-3 border-t border-border pt-8">
-          <h2 className="font-serif text-2xl font-semibold">Points</h2>
+          <h2 className="font-serif text-lg font-medium">Points</h2>
           <p className="text-compact text-text-muted">This programme scores applicants on points.</p>
           <div className="flex flex-wrap items-end gap-x-10 gap-y-3">
             <Pill tone={match.points.verdict === 'pass' ? 'success' : match.points.verdict === 'fail' ? 'danger' : 'warning'}>{VERDICTS[match.points.verdict]}</Pill>
-            <div><p className="text-compact text-text-muted">Curriculum</p><p className="font-serif text-3xl tabular-nums">{Number(match.points.curriculum)}</p></div>
-            {match.points.grade !== null && <div><p className="text-compact text-text-muted">Grade</p><p className="font-serif text-3xl tabular-nums">{Number(match.points.grade)}</p></div>}
-            <div><p className="text-compact text-text-muted">Total</p><p className="font-serif text-3xl tabular-nums">{Number(match.points.total)}</p></div>
+            <div><p className="text-compact text-text-muted">Curriculum</p><p className="font-serif text-xl tabular-nums">{Number(match.points.curriculum)}</p></div>
+            {match.points.grade !== null && <div><p className="text-compact text-text-muted">Grade</p><p className="font-serif text-xl tabular-nums">{Number(match.points.grade)}</p></div>}
+            <div><p className="text-compact text-text-muted">Total</p><p className="font-serif text-xl tabular-nums">{Number(match.points.total)}</p></div>
           </div>
           <p className="max-w-xl text-compact text-text-muted">{match.points.message}</p>
         </section>
@@ -194,7 +194,7 @@ function HowItWorks() {
     <div className="max-w-3xl space-y-2">
       <div className="flex flex-wrap items-start justify-between gap-3 pb-2">
         <div>
-          <h2 className="font-serif text-xl font-medium">How credit matching works</h2>
+          <h2 className="font-serif text-lg font-medium">How credit matching works</h2>
           <p className="text-compact text-text-muted">Courses are measured against what the programme asks in each subject. It is an estimate, not an admission decision.</p>
         </div>
         <CreditGuide />
@@ -203,7 +203,7 @@ function HowItWorks() {
         {HOW.map(([title, text], i) => (
           <li key={title} className="flex gap-5 py-5">
             <span className="w-4 font-serif text-text-muted">{i + 1}</span>
-            <div><h3 className="text-base font-medium">{title}</h3><p className="text-compact text-text-muted">{text}</p></div>
+            <div><h3 className="text-sm font-medium">{title}</h3><p className="text-compact text-text-muted">{text}</p></div>
           </li>
         ))}
       </ol>

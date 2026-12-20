@@ -54,7 +54,7 @@ function Tile({ title, value, note, tone = '', noteTone = 'text-text-muted', ope
   const body = (
     <>
       <span className="block text-compact text-text-muted">{title}</span>
-      <span className={`mt-1 block font-serif text-2xl leading-tight tabular-nums ${tone}`}>{value}</span>
+      <span className={`mt-1 block font-serif text-xl leading-tight tabular-nums ${tone}`}>{value}</span>
       <span className={`mt-1 block text-xs ${noteTone}`}>{note || '\u00a0'}</span>
     </>
   )
@@ -199,7 +199,7 @@ function Content({ p }: { p: Programme }) {
             <UniLogo name={p.university.name} url={p.university.logo_url} size="lg" />
             <div className="min-w-0 space-y-1">
               <p className="text-compact text-text-muted">{eyebrow}</p>
-              <h1 className="flex flex-wrap items-center gap-3 font-serif text-3xl font-medium tracking-tight">
+              <h1 className="flex flex-wrap items-center gap-3 font-serif text-2xl font-medium tracking-tight">
                 {p.university.name}
                 {p.outcome && <StatusPill status={p.status} outcome={p.outcome} />}
               </h1>
@@ -301,7 +301,7 @@ function OtherCountry({ country }: { country?: 'us' | 'de' }) {
   const name = country ? countryName(country) : 'the other country'
   return (
     <div className="mx-auto max-w-md space-y-3 py-16 text-center">
-      <h1 className="font-serif text-xl font-medium">This programme is in {name}</h1>
+      <h1 className="font-serif text-lg font-medium">This programme is in {name}</h1>
       <p className="text-compact text-text-muted">You are looking at the other country, so it is hidden. Nothing was lost.</p>
       <div className="flex justify-center gap-2">
         {country && <button type="button" className={headButton('primary')} onClick={() => update.mutate({ country })}>Switch to {name}</button>}

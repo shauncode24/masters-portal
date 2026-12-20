@@ -43,11 +43,11 @@ function Tasks({ p }: { p: Detail }) {
         <Check aria-hidden className="pointer-events-none absolute inset-1 hidden size-4 text-on-accent peer-checked:block" />
       </span>
       <button type="button" onClick={() => setSheet({ task: t })} className="min-w-0 flex-1 text-left">
-        <span className={`flex flex-wrap items-center gap-2 text-base font-medium ${t.done ? 'text-text-muted line-through' : ''}`}>
+        <span className={`flex flex-wrap items-center gap-2 text-sm font-medium ${t.done ? 'text-text-muted line-through' : ''}`}>
           {t.title}
           {t.priority === 'high' && !t.done && <Pill tone="danger">High</Pill>}
         </span>
-        <span className="block text-sm text-text-muted">
+        <span className="block text-compact text-text-muted">
           {categoryName(t.category)}
           {t.auto_done && ' · Ticked by the app'}
           {t.blocked_by.length > 0 && !t.done && (t.blocked_by.length > 1 ? ` · Waits for ${t.blocked_by.length} tasks` : ` · Waits for: ${lowerFirst(t.blocked_by[0])}`)}
@@ -55,7 +55,7 @@ function Tasks({ p }: { p: Detail }) {
         </span>
         {!t.done && t.evidence && <span className="block text-compact text-warning">{t.evidence}</span>}
       </button>
-      <span className="shrink-0 text-sm tabular-nums text-text-muted">{shortDay(t.due_date)}</span>
+      <span className="shrink-0 text-compact tabular-nums text-text-muted">{shortDay(t.due_date)}</span>
     </li>
   )
   return (
@@ -110,10 +110,10 @@ function Dates({ p }: { p: Detail }) {
       {p.key_dates.length ? (
         <ol className="ml-2.5 border-l border-border">
           {p.key_dates.map((d) => (
-            <li key={d.key + d.date} className={`relative flex flex-wrap items-baseline gap-x-6 gap-y-1 py-4 pl-9 text-sm ${d.days_left < 0 ? 'text-text-muted' : ''}`}>
+            <li key={d.key + d.date} className={`relative flex flex-wrap items-baseline gap-x-6 gap-y-1 py-4 pl-9 text-compact ${d.days_left < 0 ? 'text-text-muted' : ''}`}>
               <span aria-hidden className={`absolute top-[1.1rem] -left-[6.5px] size-3 rounded-full border-2 ${d === nearest ? 'border-accent bg-accent' : d.days_left < 0 ? 'border-border-strong bg-border-strong' : 'border-border-strong bg-surface'}`} />
               <span className="w-32 shrink-0 tabular-nums text-text-muted">{formatDay(d.date)}</span>
-              <span className={`min-w-0 flex-1 text-base ${d === nearest ? 'font-semibold text-text' : ''}`}>
+              <span className={`min-w-0 flex-1 text-sm ${d === nearest ? 'font-semibold text-text' : ''}`}>
                 {d.label}
                 {DATE_NOTE[d.key] && <span className="ml-2 text-xs font-normal text-text-muted">{DATE_NOTE[d.key]}</span>}
               </span>
@@ -160,9 +160,9 @@ function Offers({ p }: { p: Detail }) {
       {p.offers.length ? (
         <ul className="divide-y divide-border border-y border-border">
           {p.offers.map((o) => (
-            <li key={o.id} className="space-y-2 py-4 text-sm">
+            <li key={o.id} className="space-y-2 py-4 text-compact">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-base font-medium">{OUTCOMES[o.decision]}{o.received_on && ` · ${formatDay(o.received_on)}`}</span>
+                <span className="text-sm font-medium">{OUTCOMES[o.decision]}{o.received_on && ` · ${formatDay(o.received_on)}`}</span>
                 <Pill tone={o.response === 'accepted' ? 'success' : o.response === 'declined' ? 'neutral' : 'warning'}>
                   {o.response === 'pending' ? 'Reply pending' : o.response === 'accepted' ? 'Accepted' : 'Declined'}
                 </Pill>
@@ -215,7 +215,7 @@ function Offers({ p }: { p: Detail }) {
 function History({ p }: { p: Detail }) {
   return (
     <Plain title="History">
-      <ul className="divide-y divide-border border-y border-border text-sm">
+      <ul className="divide-y divide-border border-y border-border text-compact">
         {p.history.map((h) => (
           <li key={h.id} className="flex flex-wrap justify-between gap-2 py-4">
             <span>
@@ -251,7 +251,7 @@ function Changes({ p }: { p: Detail }) {
   }
   return (
     <Plain title="What changed" intro="What the app and your files changed. Automatic ones are marked.">
-      <ul className="divide-y divide-border border-y border-border text-sm">
+      <ul className="divide-y divide-border border-y border-border text-compact">
         {[...groups.values()].slice(0, 10).map((rows) => {
           const [first] = rows
           const day = <span className="text-text-muted">{formatDay(first.created_at.slice(0, 10))}</span>

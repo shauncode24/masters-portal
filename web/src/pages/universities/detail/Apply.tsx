@@ -147,7 +147,7 @@ function Letters({ p }: { p: Detail }) {
             return (
               <li key={r.id} className="grid items-start gap-x-8 gap-y-3 py-5 lg:grid-cols-[minmax(0,1.3fr)_14rem_minmax(0,1fr)]">
                 <div className="min-w-0 space-y-1">
-                  <p className="flex flex-wrap items-center gap-3 text-base font-medium">
+                  <p className="flex flex-wrap items-center gap-3 text-sm font-medium">
                     {r.name}
                     <Pill tone={LOR_TONE[r.status]}>{LOR_STATUS.find((s) => s.value === r.status)!.label}</Pill>
                   </p>
@@ -198,7 +198,7 @@ function DocumentRow({ d, change, remove, files }: {
   return (
     <div className={`grid items-center gap-x-4 gap-y-2 border-t border-border py-4 ${COLUMNS}`}>
       <div className="min-w-0">
-        <p className="text-base font-medium">
+        <p className="text-sm font-medium">
           {d.label}
           {!d.required && <span className="ml-2 text-xs font-normal text-text-muted">Optional</span>}
         </p>

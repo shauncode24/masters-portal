@@ -47,7 +47,7 @@ function Column({ label, big, sub, children }: { label: string; big: ReactNode; 
   return (
     <div className="min-w-0 p-6">
       <p className="text-compact text-text-muted">{label}</p>
-      <p className="mt-1 font-serif text-3xl font-medium tracking-tight">{big}</p>
+      <p className="mt-1 font-serif text-xl font-medium tracking-tight">{big}</p>
       <p className="min-h-5 text-compact text-text-muted">{sub}</p>
       <dl className="mt-4">{children}</dl>
     </div>
@@ -86,7 +86,7 @@ function Facts({ p }: { p: Detail }) {
     <section className="rounded-2xl border border-border bg-surface">
       <header className="flex flex-wrap items-baseline justify-between gap-3 border-b border-border px-6 py-4">
         <div className="flex flex-wrap items-baseline gap-3">
-          <h2 className="font-serif text-xl font-medium">Programme facts</h2>
+          <h2 className="font-serif text-lg font-medium">Programme facts</h2>
           {missing.length > 0 && <span className="text-xs text-warning">{missing.length} not entered: {missing.join(', ')}</span>}
         </div>
         <Link to={edit} className="inline-flex items-center gap-1 text-compact text-accent"><Pencil aria-hidden className="size-3.5" /> Edit</Link>
@@ -164,7 +164,7 @@ function Readiness({ p, go }: { p: Detail; go: Go }) {
   const href = (l: (typeof need)[number]) => l.to ?? `/universities/${p.id}${l.tab ? `?tab=${l.tab}${l.sub ? `&sub=${l.sub}` : ''}` : ''}`
   return (
     <section id="readiness" className="scroll-mt-20 space-y-4">
-      <h2 className="font-serif text-2xl font-medium">Your readiness</h2>
+      <h2 className="font-serif text-lg font-medium">Your readiness</h2>
       <p className="text-compact text-text-muted">Having a file in your profile is not the same as being ready to submit.</p>
       <Warnings p={p} go={(tab) => go(tab)} />
       {total > 0 ? (
@@ -181,7 +181,7 @@ function Readiness({ p, go }: { p: Detail; go: Go }) {
               [have, 'in place', 'text-success'],
             ].map(([n, label, tone]) => (
               <div key={String(label)}>
-                <dd className={`font-serif text-3xl tabular-nums ${tone}`}>{n}</dd>
+                <dd className={`font-serif text-xl tabular-nums ${tone}`}>{n}</dd>
                 <dt className="text-compact text-text-muted">{label}</dt>
               </div>
             ))}
@@ -199,7 +199,7 @@ function Readiness({ p, go }: { p: Detail; go: Go }) {
           {need.map((l) => (
             <li key={l.key} className="flex items-start justify-between gap-4 border-b border-border py-3 text-compact">
               <span className="min-w-0">
-                <span className="block text-base font-medium">{l.label}</span>
+                <span className="block text-sm font-medium">{l.label}</span>
                 <span className="block text-text-muted">{l.key.startsWith('adm:doc:') ? 'Document' : 'Grades and tests'} · <Message text={l.message} /></span>
               </span>
               <Link to={href(l)} aria-label={`Fix ${l.label}`} className="shrink-0 text-accent">
@@ -231,14 +231,14 @@ export function OverviewTab({ p, go }: { p: Detail; go: Go }) {
     : [{ key: 'all', title: '', rows: items }]
   const upcoming = p.key_dates.filter((d) => d.days_left >= 0)
   const nearest = upcoming.find((d) => d.key === 'deadline') ?? upcoming.find((d) => !DATE_KIND[d.key])
-  const row = 'flex min-h-12 w-full items-center gap-3 border-t border-border py-3 text-left text-base hover:text-accent'
+  const row = 'flex min-h-12 w-full items-center gap-3 border-t border-border py-3 text-left text-sm hover:text-accent'
   return (
     <div className="space-y-8">
       <Facts p={p} />
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-16">
         <section className="min-w-0 space-y-3">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="font-serif text-2xl font-medium">Next steps</h2>
+            <h2 className="font-serif text-lg font-medium">Next steps</h2>
             {items.length > 0 && <span className="text-compact text-text-muted">{items.length} open</span>}
           </div>
           {items.length ? (
@@ -277,7 +277,7 @@ export function OverviewTab({ p, go }: { p: Detail; go: Go }) {
         <div className="min-w-0 space-y-10">
           <section className="space-y-3">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-serif text-2xl font-medium">Coming up</h2>
+              <h2 className="font-serif text-lg font-medium">Coming up</h2>
               <button type="button" onClick={() => go('progress', 'dates')} className="text-compact text-accent">All dates →</button>
             </div>
             {upcoming.length ? (
@@ -285,7 +285,7 @@ export function OverviewTab({ p, go }: { p: Detail; go: Go }) {
                 {upcoming.slice(0, 4).map((d) => (
                   <li key={d.key + d.date} className="flex items-center gap-4 border-t border-border py-3 text-compact">
                     <span className="w-14 shrink-0 text-text-muted">{shortDay(d.date)}</span>
-                    <span className="min-w-0 flex-1 text-base">{d.label}</span>
+                    <span className="min-w-0 flex-1 text-sm">{d.label}</span>
                     {d === nearest ? (
                       <span className="rounded-full bg-warning/15 px-3 py-1 text-xs font-medium text-warning">{daysWords(d.days_left)}</span>
                     ) : (

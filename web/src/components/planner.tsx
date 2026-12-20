@@ -105,10 +105,3 @@ export function EligibilityBar({ eligibility }: { eligibility: ProgrammeRow['eli
     </div>
   )
 }
-
-/** The days left, in the colour of how soon it is. */
-export function DaysLeft({ days, settled }: { days: number | null; settled?: boolean }) {
-  if (days === null || settled) return null
-  const text = days < 0 ? 'Passed' : days === 0 ? 'Today' : `${days} days`
-  return <span className={`block text-xs ${days <= 35 ? 'text-danger' : 'text-text-muted'}`}>{text}</span>
-}

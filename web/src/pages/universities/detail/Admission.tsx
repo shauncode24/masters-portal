@@ -137,7 +137,7 @@ function Requirements({ p }: { p: Detail }) {
               <Row
                 summary={
                   <>
-                    <span className="block text-base font-medium">{r.label}</span>
+                    <span className="block text-sm font-medium">{r.label}</span>
                     <span className="block text-compact text-text-muted"><Message text={r.message} /></span>
                   </>
                 }
@@ -208,7 +208,7 @@ function Policy({ p }: { p: Detail }) {
             {p.admission_checks.map((c) => (
               <li key={c.key} className="flex flex-wrap items-start justify-between gap-3 py-4">
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-base font-medium">{c.label}</p>
+                  <p className="text-sm font-medium">{c.label}</p>
                   <p className="text-compact text-text-muted">{c.message}</p>
                 </div>
                 <VerdictPill verdict={c.verdict} />
@@ -223,7 +223,7 @@ function Policy({ p }: { p: Detail }) {
         <Plain title="Your converted grade" intro="Used for the minimum grade check.">
           <div className="flex flex-wrap items-start gap-x-10 gap-y-3">
             <div>
-              <p className="font-serif text-6xl leading-none tabular-nums">{p.grade_converted}</p>
+              <p className="font-serif text-2xl leading-none tabular-nums">{p.grade_converted}</p>
               <p className="mt-2 text-compact text-text-muted">German scale, 1.0 best</p>
             </div>
             <p className="max-w-xl text-compact text-text-muted">{p.grade_how}</p>
@@ -258,7 +258,7 @@ function Checks({ p }: { p: Detail }) {
         <ul className="divide-y divide-border border-y border-border">
           {p.checks.map((c, i) => (
             <li key={i} className="flex items-center justify-between gap-3 py-3 text-compact">
-              <span className="min-w-0 flex-1 text-base">{c.message}</span>
+              <span className="min-w-0 flex-1 text-sm">{c.message}</span>
               <Pill tone={tone[c.code]}>{names[c.code]}</Pill>
               <Link to="/profile/uploads" className="inline-flex items-center gap-1 text-accent"><Upload aria-hidden className="size-4" /> Uploads</Link>
             </li>

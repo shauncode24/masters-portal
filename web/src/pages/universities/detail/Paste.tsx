@@ -78,7 +78,7 @@ export function PasteRequirements({ programmeId, officialUrl }: { programmeId: s
                 read.mutate()
               }}
             >
-              <h2 className="font-serif text-base font-medium">Paste requirements</h2>
+              <h2 className="font-serif text-lg font-medium">Paste requirements</h2>
               <TextArea label="Text from the official page" rows={10} value={text} onChange={(e) => setText(e.target.value)} />
               <p className={`text-xs ${text.length > MAX ? 'text-danger' : 'text-text-muted'}`}>
                 {text.length.toLocaleString('en-GB')} of {MAX.toLocaleString('en-GB')} characters. This text is sent to Groq.
@@ -90,7 +90,7 @@ export function PasteRequirements({ programmeId, officialUrl }: { programmeId: s
               </div>
               {read.error && <Notice tone="danger">{read.error.message}</Notice>}
               {read.data && !read.data.length && (
-                <p role="status" className="text-sm text-text-muted">No requirement could be matched to that text.</p>
+                <p role="status" className="text-compact text-text-muted">No requirement could be matched to that text.</p>
               )}
             </form>
           )}
