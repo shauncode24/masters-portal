@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 import { normalizeUrl } from '../lib/url'
+import { Input } from './Input'
 
 const buttonStyles = {
   primary: 'bg-accent text-on-accent shadow-card',
@@ -99,7 +100,7 @@ export function Field({
       <label htmlFor={id} className={`block text-sm text-text-muted ${props.required ? 'required' : ''} ${labelClass}`}>
         {label}
       </label>
-      <input
+      <Input
         id={id}
         className={`${controlClass} aria-invalid:border-danger`}
         {...props}

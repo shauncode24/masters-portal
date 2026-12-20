@@ -19,6 +19,8 @@ Never write passwords or keys in this file. Keep them in a password manager.
 
 ## Now
 
+- [ ] Look over the new sign-up consent boxes and the restyled `/privacy` page
+- [ ] Before hosting: apply migration `20261231020000_signup_ai_consent.sql` to the hosted database along with the others
 - [ ] Run `.\run` again so the API gets privacy policy `draft-3`, then accept it when asked, and read the new AI paragraph at `/privacy`
 - [ ] After the phase 3 changes, run `.\run` again (the API changed), then look over the Dashboard, Finance, Review queue, Calendar, Visa and Settings pages
 

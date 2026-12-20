@@ -9,7 +9,8 @@ from pathlib import Path
 import httpx
 from fastapi.testclient import TestClient
 
-from app.config import PRIVACY_POLICY_VERSION
+import pytest
+from app.config import AI_CONSENT_VERSION, PRIVACY_POLICY_VERSION
 from app.main import create_app
 
 
@@ -51,10 +52,22 @@ def test_consent_given_at_sign_up_is_recorded(client, auth):
     assert client.get("/api/me", headers=account.headers).json()["consent_required"] is False
 
 
+@pytest.mark.parametrize("ticked", [True, False])
+def test_ai_consent_is_recorded_only_when_ticked_at_sign_up(client, auth, ticked):
+    metadata = {"privacy_policy_version": PRIVACY_POLICY_VERSION}
+    if ticked:
+        metadata["ai_consent_version"] = AI_CONSENT_VERSION
+    account = auth.create(**metadata)
+    status = client.get("/api/copilot/status", headers=account.headers).json()
+    assert status["consented"] is ticked
+
+
 def test_policy_version_matches_the_web_app():
     config = Path(__file__).parents[2] / "web" / "src" / "lib" / "config.ts"
     found = re.search(r"PRIVACY_POLICY_VERSION = '([^']+)'", config.read_text(encoding="utf-8"))
     assert found and found.group(1) == PRIVACY_POLICY_VERSION
+    ai = re.search(r"AI_CONSENT_VERSION = '([^']+)'", config.read_text(encoding="utf-8"))
+    assert ai and ai.group(1) == AI_CONSENT_VERSION
 
 
 def test_preferences_are_saved_per_country(client, alice):

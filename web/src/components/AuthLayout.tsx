@@ -4,6 +4,7 @@ import { Check, FileText, Link2 } from 'lucide-react'
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { APP_NAME } from '../lib/config'
+import { Input } from './Input'
 
 export const linkClass = 'font-medium text-accent hover:underline underline-offset-2'
 
@@ -131,7 +132,7 @@ export function AuthField({
         </label>
         {action}
       </div>
-      <input
+      <Input
         id={id}
         aria-describedby={hint ? `${id}-hint` : undefined}
         className={authControl}
