@@ -56,7 +56,7 @@ function Steps({ items }: { items: { title: string; where: string; text: string 
   )
 }
 
-const MEANINGS: [Match['outcome'], string, string][] = [
+export const MEANINGS: [Match['outcome'], string, string][] = [
   ['sufficient', 'Every subject area is met.', 'Check deadlines and documents.'],
   ['sufficient_if_passed', 'Met only once your running courses are passed.', 'Pass them; check the programme accepts an application before then.'],
   ['cannot_tell', 'You are short so far, but some courses have no confirmed topic.', 'Confirm the remaining courses.'],

@@ -1,17 +1,16 @@
 import { Ellipsis, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
-import { headButton, PageHead } from '../../components/layout'
-import { DaysLeft, StatusPill, UniLogo } from '../../components/planner'
+import { headButton } from '../../components/layout'
+import { StatusPill, UniLogo } from '../../components/planner'
 import { ErrorState, Loading, Notice } from '../../components/ui'
-import { api, call } from '../../lib/api'
-import { ApiError } from '../../lib/api'
-import { countryName, termLabel } from '../../lib/countries'
+import { api, ApiError, call } from '../../lib/api'
+import { countryName, termName } from '../../lib/countries'
 import { useCreditSummaries } from '../../lib/credits'
 import { useUpdateMe } from '../../lib/me'
 import { useActiveInView } from '../../lib/useActiveInView'
 import {
-  confirmingSubmit, formatDay, formatMoney, SETTLED, STAGES, useAction, useProgramme, useProgrammeChange,
+  confirmingSubmit, daysWords, formatDay, formatMoney, SETTLED, STAGES, useAction, useProgramme, useProgrammeChange,
   type ProgrammeDetail as Programme,
 } from '../../lib/planner'
 import { AcceptSheet, MoveSheet } from './detail/Readiness'
@@ -22,10 +21,10 @@ import { CreditMatchTab } from './detail/CreditMatch'
 import { FitTab } from './detail/Fit'
 import { MoneyTab } from './detail/Money'
 import { OverviewTab } from './detail/Overview'
-import { ProgressTab } from './detail/Progress'
+import { DecisionTab, ProgressTab } from './detail/Progress'
 import { isTab, TABS, type TabKey } from './tabs'
 
-/** The stage, at the top: always visible, one choice moves the programme there. */
+/** The stage: one choice moves the programme there. */
 function StageSelect({ p }: { p: Programme }) {
   const change = useProgrammeChange((status: Programme['status']) =>
     confirmingSubmit((confirm_submit) =>
@@ -34,44 +33,32 @@ function StageSelect({ p }: { p: Programme }) {
   )
   return (
     <div className="flex flex-col items-end gap-1">
-      <label className="inline-flex items-center gap-2 text-compact font-medium text-text-muted">
-        Stage
-        <select
-          aria-label="Stage"
-          value={p.status}
-          disabled={change.isPending}
-          onChange={(event) => change.mutate(event.target.value as Programme['status'])}
-          className="min-h-10 cursor-pointer rounded-lg border border-border-strong bg-surface px-3 text-sm font-semibold text-text outline-none focus:outline-none focus-visible:outline-none"
-        >
-          {STAGES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-        </select>
-      </label>
+      <select
+        aria-label="Stage"
+        value={p.status}
+        disabled={change.isPending}
+        onChange={(event) => change.mutate(event.target.value as Programme['status'])}
+        className="min-h-11 cursor-pointer rounded-lg border border-border-strong bg-surface px-3 text-sm font-medium text-text outline-none focus-visible:outline-none lg:min-h-9"
+      >
+        {STAGES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+      </select>
       {change.error && <Notice tone="danger">{change.error.message}</Notice>}
     </div>
   )
 }
 
-/** Label, main value, supporting line, bar. A card with somewhere to go is one large link. */
-function Tile({ title, value, note, noteTone = 'text-text-muted', bar, open }: {
-  title: string; value: React.ReactNode; note?: React.ReactNode; noteTone?: string
-  bar?: { share: number; tone: string }[]; open?: () => void
+/** One boxed figure. With somewhere to go, the whole box is a button. */
+function Tile({ title, value, note, tone = '', noteTone = 'text-text-muted', open }: {
+  title: string; value: React.ReactNode; note?: React.ReactNode; tone?: string; noteTone?: string; open?: () => void
 }) {
   const body = (
     <>
-      <span className="flex justify-between gap-2 text-xs text-text-muted">
-        {title}
-        {open && <span aria-hidden className="text-accent">View</span>}
-      </span>
-      <span className="block text-sm font-medium tabular-nums">{value}</span>
-      <span className={`block text-xs ${noteTone}`}>{note}</span>
-      {bar && (
-        <span aria-hidden className="mt-auto flex h-1.5 overflow-hidden rounded-full bg-border">
-          {bar.map((b, i) => <span key={i} className={b.tone} style={{ width: `${b.share * 100}%` }} />)}
-        </span>
-      )}
+      <span className="block text-compact text-text-muted">{title}</span>
+      <span className={`mt-1 block font-serif text-2xl leading-tight tabular-nums ${tone}`}>{value}</span>
+      <span className={`mt-1 block text-xs ${noteTone}`}>{note || '\u00a0'}</span>
     </>
   )
-  const box = 'flex min-w-0 flex-col gap-1 rounded-lg border border-border bg-surface p-3 text-left'
+  const box = 'block min-w-0 rounded-xl border border-border bg-surface p-4 text-left'
   return open ? (
     <button type="button" onClick={open} className={`${box} cursor-pointer hover:border-accent`}>{body}</button>
   ) : (
@@ -79,46 +66,54 @@ function Tile({ title, value, note, noteTone = 'text-text-muted', bar, open }: {
   )
 }
 
-const BAR_TONE = { success: 'bg-success', warning: 'bg-warning', danger: 'bg-danger', neutral: 'bg-border-strong' }
-
-function Summary({ p, go }: { p: Programme; go: (tab: TabKey) => void }) {
+function Summary({ p, go }: { p: Programme; go: (tab: TabKey, sub?: string) => void }) {
   const c = p.cost
   const e = p.eligibility
   const de = p.university.country === 'de'
   const credits = useCreditSummaries(de)
   const credit = credits.data?.find((x) => x.programme_id === p.id)
-  const count = (done: number, total: number) => (total ? `${done} of ${total}` : 'None added')
-  const meter = (done: number, total: number) => [{ share: total ? done / total : 0, tone: done === total ? 'bg-success' : 'bg-accent' }]
-  const share = (n: number) => (e.total ? n / e.total : 0)
+  const drafted = p.documents.filter((d) => d.status === 'drafted').length
+  const asked = p.recommenders.filter((r) => r.status === 'requested').length
   const priced = c && Number(c.total) > 0
+  const settled = SETTLED.includes(p.status)
   return (
-    <div className={`grid grid-cols-2 gap-3 ${de ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-5'}`}>
+    <div className={`grid grid-cols-2 gap-3 md:grid-cols-3 ${de ? 'xl:grid-cols-6' : 'xl:grid-cols-5'}`}>
       <Tile
         title="Deadline"
         value={p.deadline ? formatDay(p.deadline) : <span className="text-warning">Not added</span>}
-        note={p.deadline && <DaysLeft days={p.days_left} settled={SETTLED.includes(p.status)} />}
+        note={p.deadline && p.days_left !== null && !settled ? daysWords(p.days_left) : ''}
+        noteTone={p.days_left !== null && p.days_left <= 35 && !settled ? 'text-danger' : 'text-text-muted'}
       />
       <Tile
-        title="Listed requirements"
+        title="Requirements"
         open={() => go('admission')}
         value={e.total ? `${e.met} of ${e.total} met` : 'None yet'}
         note={[e.verify && `${e.verify} to verify`, e.not_met && `${e.not_met} not met`, e.unspecified && `${e.unspecified} not specified`].filter(Boolean).join(' · ')}
-        bar={[{ share: share(e.met), tone: 'bg-success' }, { share: share(e.verify), tone: 'bg-warning' }, { share: share(e.not_met), tone: 'bg-danger' }]}
       />
       {de && (
         <Tile
           title="Credits"
           open={() => go('credits')}
           value={credit ? OUTCOMES[credit.outcome][0] : credits.data ? 'No rules yet' : '—'}
-          note={credit ? `${credit.areas_met} of ${credit.areas_total} areas${Number(credit.total_missing) > 0 ? ` · ${Number(credit.total_missing)} ECTS short so far` : ''}` : 'Add what it requires'}
-          bar={[{ share: credit?.areas_total ? credit.areas_met / credit.areas_total : 0, tone: BAR_TONE[credit ? OUTCOMES[credit.outcome][1] : 'neutral'] }]}
+          note={credit ? `${credit.areas_met} of ${credit.areas_total} areas met${Number(credit.total_missing) > 0 ? ` · ${Number(credit.total_missing)} ECTS short` : ''}` : 'Add what it requires'}
         />
       )}
-      <Tile title="Documents" open={() => go('apply')} value={count(p.documents_done, p.documents_total)} note={p.documents_total ? 'Final' : ''} bar={meter(p.documents_done, p.documents_total)} />
-      <Tile title="Letters" open={() => go('apply')} value={count(p.recommenders_done, p.recommenders_total)} note={p.recommenders_total ? 'Submitted' : ''} bar={meter(p.recommenders_done, p.recommenders_total)} />
+      <Tile
+        title="Documents"
+        open={() => go('apply')}
+        value={p.documents_total ? `${p.documents_done} of ${p.documents_total} final` : 'None added'}
+        note={p.documents_total ? `${drafted} drafted` : ''}
+      />
+      <Tile
+        title="Recommendation letters"
+        open={() => go('apply', 'letters')}
+        value={p.recommenders_total ? `${p.recommenders_done} of ${p.recommenders_total} submitted` : 'None added'}
+        note={p.recommenders_total ? `${asked} requested` : ''}
+      />
       <Tile
         title={Number(c?.funding) > 0 ? 'Cost after funding' : 'Estimated cost'}
         open={() => go('money')}
+        tone={priced ? 'text-accent' : ''}
         value={priced ? formatMoney(c.net, c.currency) : <span className="text-warning">Not added</span>}
         note={priced ? (c.within_budget === false ? 'Over budget' : c.missing.length ? 'Incomplete' : c.within_budget ? 'Within budget' : 'No budget set') : ''}
         noteTone={c?.within_budget === false ? 'text-danger' : c?.missing.length ? 'text-warning' : 'text-text-muted'}
@@ -158,8 +153,10 @@ function Content({ p }: { p: Programme }) {
   const tabs = TABS.filter((t) => t.key !== 'credits' || p.university.country === 'de')
   const tab: TabKey = isTab(params.get('tab')) && tabs.some((t) => t.key === params.get('tab')) ? (params.get('tab') as TabKey) : 'overview'
   const strip = useActiveInView<HTMLDivElement>(tab)
-  const go = (next: TabKey) => {
-    setParams(next === 'overview' ? {} : { tab: next }, { replace: true })
+  const go = (next: TabKey, sub?: string) => {
+    const query: Record<string, string> = next === 'overview' ? {} : { tab: next }
+    if (sub) query.sub = sub
+    setParams(query, { replace: true })
     window.scrollTo({ top: 0 })
   }
   const accept = useProgrammeChange(() =>
@@ -168,16 +165,24 @@ function Content({ p }: { p: Programme }) {
   const [sheet, setSheet] = useState<'move' | 'accept' | null>(null)
   const answered = p.offers.some((o) => o.response !== 'pending')
   const remove = useAction(() => call(api.DELETE('/api/programmes/{programme_id}', { params: { path: { programme_id: p.id } } })))
-  const place = [p.university.name, p.university.city, p.university.ranking ? `Ranked #${p.university.ranking}` : null, p.intake_term && p.intake_year ? `${termLabel(p.intake_term, p.university.country)} ${p.intake_year}` : null]
 
-  // Only what is left to do; how many things a tab holds is not news.
-  const toCheck = p.eligibility.not_met + p.eligibility.verify + p.eligibility.unspecified
-  const toFinish = p.documents_total - p.documents_done
-  const openTasks = p.tasks.filter((t) => !t.done).length
+  // Some names already start with the degree ("MSc Computer Science").
+  const course = p.degree && !p.name.toLowerCase().startsWith(p.degree.toLowerCase()) ? `${p.degree} ${p.name}` : p.name
+  const eyebrow = [
+    course,
+    countryName(p.university.country),
+    p.intake_term && p.intake_year ? `Starts ${termName(p.intake_term)} ${p.intake_year}` : null,
+  ].filter(Boolean).join(' · ')
+  const openCount = p.next_actions.length || p.fit.need.length
+  // Once the application has gone, there is nothing to be ready for.
+  const status = SETTLED.includes(p.status)
+    ? null
+    : p.ready
+      ? 'Ready to submit.'
+      : `Not ready to submit yet.${openCount ? ` ${openCount} ${openCount === 1 ? 'thing is' : 'things are'} still open.` : ''}`
   const badge: Partial<Record<TabKey, string>> = {
-    admission: toCheck ? `${toCheck} to check` : '',
-    apply: toFinish ? `${toFinish} left` : '',
-    progress: openTasks ? `${openTasks} open` : '',
+    admission: p.eligibility.total ? `${p.eligibility.met}/${p.eligibility.total}` : '',
+    progress: p.tasks.length ? String(p.tasks.length) : '',
   }
 
   const showReadiness = () => {
@@ -186,55 +191,54 @@ function Content({ p }: { p: Programme }) {
   }
 
   return (
-    <div className="space-y-6">
-      <PageHead
-        eyebrow={<Link to="/universities" className="text-accent">← Universities</Link>}
-        title={
-          <span className="flex items-center gap-3">
+    <div className="programme-page space-y-6">
+      <header className="space-y-4">
+        <Link to="/universities" className="inline-block text-compact text-text-muted hover:text-text">← All universities</Link>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-0 items-start gap-4">
             <UniLogo name={p.university.name} url={p.university.logo_url} size="lg" />
-            <span className="min-w-0">
-              {p.name}
-              <span className="mt-1 flex flex-wrap items-center gap-2 font-sans text-sm font-normal tracking-normal">
-                {/* The stage is in the box beside; the pill only adds how it ended. */}
+            <div className="min-w-0 space-y-1">
+              <p className="text-compact text-text-muted">{eyebrow}</p>
+              <h1 className="flex flex-wrap items-center gap-3 font-serif text-3xl font-medium tracking-tight">
+                {p.university.name}
                 {p.outcome && <StatusPill status={p.status} outcome={p.outcome} />}
-                {p.degree && <span className="text-text-muted">{p.degree}</span>}
-              </span>
-            </span>
-          </span>
-        }
-        note={place.filter(Boolean).join(' · ')}
-      >
-        <StageSelect p={p} />
-        {!p.accepted && (
-          <button type="button" onClick={() => accept.mutate(undefined)} className={headButton('primary')}>Accept from research</button>
-        )}
-        <Link to={`/copilot?programme=${p.id}`} className={headButton('outline')}>Ask about this</Link>
-        <Link to={`/universities/${p.id}/edit`} className={headButton('outline')}>Edit</Link>
-        {/* The rare actions. Closes when the focus moves elsewhere. */}
-        <details
-          className="relative"
-          onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && event.currentTarget.removeAttribute('open')}
-        >
-          <summary className={`${headButton('ghost')} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
-            <Ellipsis aria-hidden className="size-4" /> More
-          </summary>
-          <div className="absolute right-0 z-20 mt-2 w-60 rounded-lg border border-border bg-surface p-2 shadow-card">
-            <button type="button" className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-compact hover:bg-surface-muted" onClick={() => setSheet('move')}>
-              Move to {p.university.country === 'de' ? 'the US' : 'Germany'}
-            </button>
-            <button
-              type="button"
-              className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-compact text-danger hover:bg-surface-muted"
-              onClick={() =>
-                window.confirm(`Remove ${p.name} and everything tracked for it? It stays in the bin under Settings for 30 days.`) &&
-                remove.mutate(undefined, { onSuccess: () => void navigate('/universities') })
-              }
-            >
-              <Trash2 aria-hidden className="size-4" /> Remove programme
-            </button>
+              </h1>
+              {status && <p className="text-compact text-text-muted">{status}</p>}
+            </div>
           </div>
-        </details>
-      </PageHead>
+          <div className="flex flex-wrap items-center gap-2">
+            <StageSelect p={p} />
+            {!p.accepted && (
+              <button type="button" onClick={() => accept.mutate(undefined)} className={headButton('outline')}>Accept from research</button>
+            )}
+            <Link to={`/universities/${p.id}/edit`} className={headButton('outline')}>Edit programme</Link>
+            <Link to={`/copilot?programme=${p.id}`} className={headButton('primary')}>Ask the assistant</Link>
+            <details
+              className="relative"
+              onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && event.currentTarget.removeAttribute('open')}
+            >
+              <summary className={`${headButton('outline')} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+                <Ellipsis aria-hidden className="size-4" /> More
+              </summary>
+              <div className="absolute right-0 z-20 mt-2 w-60 rounded-lg border border-border bg-surface p-2 shadow-card">
+                <button type="button" className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-compact hover:bg-surface-muted" onClick={() => setSheet('move')}>
+                  Move to {p.university.country === 'de' ? 'the US' : 'Germany'}
+                </button>
+                <button
+                  type="button"
+                  className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-compact text-danger hover:bg-surface-muted"
+                  onClick={() =>
+                    window.confirm(`Remove ${p.name} and everything tracked for it? It stays in the bin under Settings for 30 days.`) &&
+                    remove.mutate(undefined, { onSuccess: () => void navigate('/universities') })
+                  }
+                >
+                  <Trash2 aria-hidden className="size-4" /> Remove programme
+                </button>
+              </div>
+            </details>
+          </div>
+        </div>
+      </header>
       {remove.error && <Notice tone="danger">{remove.error.message}</Notice>}
       {justSaved && <Saved p={p} show={showReadiness} />}
       {answered && (
@@ -262,9 +266,9 @@ function Content({ p }: { p: Programme }) {
               tab === t.key ? 'border-text font-semibold text-text' : 'border-transparent text-text-muted hover:text-text'
             }`}
           >
-            <span className="inline-flex items-baseline gap-2">
+            <span className="inline-flex items-center gap-2">
               {t.label}
-              {badge[t.key] && <span className="text-xs tabular-nums text-text-muted">{badge[t.key]}</span>}
+              {badge[t.key] && <span className="rounded-md bg-surface-muted px-1.5 py-0.5 text-xs font-normal tabular-nums text-text-muted">{badge[t.key]}</span>}
             </span>
           </button>
         ))}
@@ -278,6 +282,7 @@ function Content({ p }: { p: Programme }) {
         {tab === 'money' && <MoneyTab p={p} />}
         {tab === 'fit' && <FitTab p={p} />}
         {tab === 'progress' && <ProgressTab p={p} />}
+        {tab === 'decision' && <DecisionTab p={p} />}
       </div>
     </div>
   )

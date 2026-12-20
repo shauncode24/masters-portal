@@ -1,12 +1,13 @@
 export const TABS = [
   { key: 'overview', label: 'Overview' },
-  { key: 'admission', label: 'Admission' },
+  { key: 'admission', label: 'Requirements' },
   // German programmes only.
   { key: 'credits', label: 'Credit match' },
-  { key: 'apply', label: 'Application' },
-  { key: 'money', label: 'Money' },
+  { key: 'apply', label: 'Documents & letters' },
+  { key: 'money', label: 'Cost & funding' },
   { key: 'fit', label: 'Fit' },
-  { key: 'progress', label: 'Tasks & decision' },
+  { key: 'progress', label: 'Tasks & dates' },
+  { key: 'decision', label: 'Decision & history' },
 ] as const
 
 export type TabKey = (typeof TABS)[number]['key']

@@ -10,6 +10,20 @@
   --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
+/* The programme page holds a lot, so its type runs one step smaller than the rest of the app. */
+.programme-page {
+  --text-xs: 0.71875rem;
+  --text-compact: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.3125rem;
+  --text-3xl: 1.625rem;
+  --text-4xl: 1.875rem;
+  --text-6xl: 3rem;
+}
+
 @layer base {
   html {
     background-color: var(--background);

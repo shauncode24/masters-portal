@@ -2,7 +2,7 @@
 // user's courses measure up. The server does all the matching.
 import { headButton } from '../../../components/layout'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Download, Plus, Printer } from 'lucide-react'
+import { CircleAlert, Download, Plus, Printer } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
@@ -13,10 +13,12 @@ import { api, call } from '../../../lib/api'
 import { useMatch, type Match, type Rules } from '../../../lib/credits'
 import { asInput } from '../../../lib/profile'
 import { useRefreshAll } from '../../../lib/refresh'
-import { CreditGuide } from './creditGuide'
-import { Help, matchHelp, rulesHelp } from './creditHelp'
 import { OUTCOMES } from './CreditStatus'
 import { Block, empty, type Detail } from './shared'
+import { CreditGuide, MEANINGS } from './creditGuide'
+import { Help, rulesHelp } from './creditHelp'
+import { formatDay } from '../../../lib/planner'
+import { SubTabs, useSub } from './shared'
 
 const VERDICTS = { pass: 'Passes outright', second_stage: 'Second stage', fail: 'Below the line', unknown: 'Cannot tell' }
 
@@ -70,96 +72,160 @@ function PrintSheet({ match, name }: { match: Match; name: string }) {
 
 function Result({ match, name }: { match: Match; name: string }) {
   const [label, tone] = OUTCOMES[match.outcome]
+  const next = MEANINGS.find((m) => m[0] === match.outcome)?.[2]
+  const checked = match.rules.checked_on
+  const sixMonthsAgo = new Date()
+  sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6)
+  const stale = checked && new Date(checked) < sixMonthsAgo
+  const warnings = [...(stale ? [`Rules were checked more than six months ago (${formatDay(checked)}).`] : []), ...match.notes]
   return (
-    <Block
-      title="Your match"
-      help={<Help title="Your match">{matchHelp}</Help>}
-      aside={match.areas.length > 0 && (
-        <span className="inline-flex gap-3">
-          <button type="button" className="inline-flex min-h-8 items-center gap-1 text-accent" onClick={() => csv(match, name)}>
-            <Download aria-hidden className="size-4" /> Spreadsheet
-          </button>
-          <button type="button" className="inline-flex min-h-8 items-center gap-1 text-accent" onClick={() => window.print()}>
-            <Printer aria-hidden className="size-4" /> Print or PDF
-          </button>
-        </span>
-      )}
-      intro="An estimate to prepare your application. The admissions committee makes its own assessment."
-    >
-      <div className="flex flex-wrap items-center gap-2 text-compact">
-        <Pill tone={tone}>{label}</Pill>
-        <span>{match.message}</span>
-      </div>
-      <p className="text-xs text-text-muted">
-        Degree counted as {match.degree_ects} ECTS
-        {match.german_grade !== null && ` · German grade ${Number(match.german_grade)}`}
-      </p>
-      {match.notes.map((n) => <p key={n} className="text-xs text-warning">{n}</p>)}
-      {match.unreviewed.length > 0 && (
-        <p className="rounded-lg bg-surface-muted p-3 text-compact">
-          {match.unreviewed.length} {match.unreviewed.length === 1 ? 'course needs' : 'courses need'} topics or ECTS.{' '}
-          <Link to="/profile/credits" className="font-medium text-accent underline">Check your courses</Link>
-        </p>
-      )}
-      <ul className="divide-y divide-border">
-        {match.areas.map((a, i) => {
-          const min = Number(a.min_ects)
-          const done = Number(a.completed)
-          const running = Number(a.in_progress)
-          const part = (v: number) => `${min ? Math.min(100, (v / min) * 100) : 100}%`
-          return (
-            <li key={i} className="space-y-2 py-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 text-compact">
-                <span className="font-medium">{a.name}</span>
-                <span className="tabular-nums">
-                  {done}{running ? ` + ${running} running` : ''} of {min} ECTS
-                  {Number(a.missing) > 0 ? <span className="text-danger"> · {Number(a.missing)} short</span> : <span className="text-success"> · met</span>}
-                </span>
-              </div>
-              <div aria-hidden className="flex h-1.5 overflow-hidden rounded-full bg-border">
-                <div className="bg-success" style={{ width: part(done) }} />
-                <div className="bg-warning" style={{ width: part(Math.min(running, Math.max(0, min - done))) }} />
-              </div>
-              {(a.modules ?? []).map((m, j) => (
-                <div key={j} className="rounded-lg bg-surface-muted p-2 text-xs">
-                  <p className="flex flex-wrap justify-between gap-2">
-                    <span className="font-medium">{m.name} · {Number(m.ects)} ECTS</span>
-                    <span className={m.met ? 'text-success' : 'text-danger'}>
-                      {m.met ? (m.if_passed ? 'Met if you pass' : 'Met') : `${Number(m.missing)} short`} · {m.coverage}% of topics
-                    </span>
-                  </p>
-                  {m.absent.length > 0 && <p className="text-text-muted">Not found: {m.absent.join(', ')}</p>}
-                  {m.courses.length > 0 && <p className="text-text-muted">From: {m.courses.join(', ')}</p>}
-                </div>
-              ))}
-              {a.courses.length > 0 && (
-                <details className="text-xs text-text-muted">
-                  <summary className="cursor-pointer">{a.courses.length} {a.courses.length === 1 ? 'course' : 'courses'}</summary>
-                  <ul className="pt-1">
-                    {a.courses.map((c, j) => (
-                      <li key={j} className="flex justify-between gap-3">
-                        <span>{c.label}{c.in_progress ? ' (running)' : ''}</span>
-                        <span className="tabular-nums">{Number(c.ects)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-      {match.points && (
-        <div className="space-y-1 rounded-lg bg-surface-muted p-3 text-compact">
-          <p className="font-medium">
-            Points: {VERDICTS[match.points.verdict]} · curriculum {Number(match.points.curriculum)}
-            {match.points.grade !== null && `, grade ${Number(match.points.grade)}`}
-          </p>
-          <p>{match.points.message}</p>
+    <div className="space-y-8">
+      <p className="text-compact text-text-muted">An estimate to prepare your application. The admissions committee makes its own assessment.</p>
+      <section className="grid gap-8 rounded-2xl border border-border bg-surface p-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="space-y-3">
+          <Pill tone={tone}>{label}</Pill>
+          <h2 className="font-serif text-3xl font-medium leading-snug">{match.message}</h2>
+          {next && <p className="text-compact"><b>Next:</b> {next}</p>}
         </div>
+        <dl className="space-y-3 text-right text-compact">
+          <div><dt className="text-text-muted">Degree counted as</dt><dd className="text-base font-medium tabular-nums">{match.degree_ects} ECTS</dd></div>
+          {match.german_grade !== null && <div><dt className="text-text-muted">German grade</dt><dd className="text-base font-medium tabular-nums">{Number(match.german_grade)}</dd></div>}
+          {match.unreviewed.length > 0 && (
+            <div>
+              <dt className="text-text-muted">Need topics</dt>
+              <dd><Link to="/profile/credits" className="text-base font-medium text-accent">{match.unreviewed.length} {match.unreviewed.length === 1 ? 'course' : 'courses'} →</Link></dd>
+            </div>
+          )}
+        </dl>
+      </section>
+      {warnings.length > 0 && (
+        <ul className="space-y-2">
+          {warnings.map((w) => (
+            <li key={w} className="flex items-center gap-2 text-compact"><CircleAlert aria-hidden className="size-4 shrink-0 text-warning" />{w}</li>
+          ))}
+        </ul>
+      )}
+      <section className="space-y-3 border-t border-border pt-8">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-serif text-2xl font-semibold">By subject area</h2>
+            <p className="text-compact text-text-muted">Extra ECTS in one subject never fill a gap in another.</p>
+          </div>
+          <span className="flex gap-2">
+            <button type="button" className={headButton('outline')} onClick={() => csv(match, name)}><Download aria-hidden className="size-4" /> Spreadsheet</button>
+            <button type="button" className={headButton('outline')} onClick={() => window.print()}><Printer aria-hidden className="size-4" /> Print or PDF</button>
+          </span>
+        </div>
+        <ul className="divide-y divide-border border-t border-border">
+          {match.areas.map((a, i) => {
+            const min = Number(a.min_ects)
+            const done = Number(a.completed)
+            const running = Number(a.in_progress)
+            const missing = Number(a.missing)
+            const part = (v: number) => `${min ? Math.min(100, (v / min) * 100) : 100}%`
+            return (
+              <li key={i}>
+                <details className="group py-4">
+                  <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 sm:grid-cols-[minmax(0,1fr)_16rem_9rem] [&::-webkit-details-marker]:hidden">
+                    <span>
+                      <span className="block text-sm font-medium">{a.name}</span>
+                      <span className="block text-xs text-text-muted tabular-nums">{done}{running ? ` + ${running} running` : ''} of {min} ECTS</span>
+                    </span>
+                    <span aria-hidden className="col-span-2 row-start-2 flex h-1.5 overflow-hidden rounded-full bg-border sm:col-span-1 sm:row-start-auto">
+                      <span className="bg-success" style={{ width: part(done) }} />
+                      <span className="bg-warning" style={{ width: part(Math.min(running, Math.max(0, min - done))) }} />
+                    </span>
+                    <span className="col-start-2 row-start-1 justify-self-end sm:col-start-auto sm:row-start-auto sm:justify-self-start">{missing > 0 ? <Pill tone="danger">{missing} ECTS short</Pill> : done < min ? <Pill tone="warning">Met if you pass</Pill> : <Pill tone="success">Met</Pill>}</span>
+                  </summary>
+                  <div className="space-y-2 pt-3">
+                    {(a.modules ?? []).map((m, j) => (
+                      <div key={j} className="rounded-lg bg-surface-muted p-2 text-xs">
+                        <p className="flex flex-wrap justify-between gap-2">
+                          <span className="font-medium">{m.name} · {Number(m.ects)} ECTS</span>
+                          <span className={m.met ? 'text-success' : 'text-danger'}>{m.met ? (m.if_passed ? 'Met if you pass' : 'Met') : `${Number(m.missing)} short`} · {m.coverage}% of topics</span>
+                        </p>
+                        {m.absent.length > 0 && <p className="text-text-muted">Not found: {m.absent.join(', ')}</p>}
+                        {m.courses.length > 0 && <p className="text-text-muted">From: {m.courses.join(', ')}</p>}
+                      </div>
+                    ))}
+                    <ul className="text-xs text-text-muted">
+                      {a.courses.map((c, j) => (
+                        <li key={j} className="flex justify-between gap-3"><span>{c.label}{c.in_progress ? ' (running)' : ''}</span><span className="tabular-nums">{Number(c.ects)}</span></li>
+                      ))}
+                    </ul>
+                  </div>
+                </details>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+      {match.points && (
+        <section className="space-y-3 border-t border-border pt-8">
+          <h2 className="font-serif text-2xl font-semibold">Points</h2>
+          <p className="text-compact text-text-muted">This programme scores applicants on points.</p>
+          <div className="flex flex-wrap items-end gap-x-10 gap-y-3">
+            <Pill tone={match.points.verdict === 'pass' ? 'success' : match.points.verdict === 'fail' ? 'danger' : 'warning'}>{VERDICTS[match.points.verdict]}</Pill>
+            <div><p className="text-compact text-text-muted">Curriculum</p><p className="font-serif text-3xl tabular-nums">{Number(match.points.curriculum)}</p></div>
+            {match.points.grade !== null && <div><p className="text-compact text-text-muted">Grade</p><p className="font-serif text-3xl tabular-nums">{Number(match.points.grade)}</p></div>}
+            <div><p className="text-compact text-text-muted">Total</p><p className="font-serif text-3xl tabular-nums">{Number(match.points.total)}</p></div>
+          </div>
+          <p className="max-w-xl text-compact text-text-muted">{match.points.message}</p>
+        </section>
       )}
       <PrintSheet match={match} name={name} />
-    </Block>
+    </div>
+  )
+}
+
+const HOW: [string, string][] = [
+  ['The idea', 'Many German Master’s need minimum ECTS in certain subjects, for example 24 in mathematics. One semester is 30 ECTS. The app converts, sorts and compares, showing which subjects are met or short and by how much. It does not decide admission.'],
+  ['Three steps', 'Enter the credits needed to graduate; confirm each course’s topic (both on the profile’s ECTS page); enter what the programme requires. A syllabus improves topic suggestions.'],
+  ['Converting credits', 'Course ECTS = course credits × degree ECTS ÷ credits needed to graduate. Example: 4 × 240 ÷ 160 = 6 ECTS. Degree ECTS = semesters × 30.'],
+  ['Your courses', 'A course counts only through its confirmed topic. Thesis and general courses never count; failed courses count 0.'],
+  ['What a programme requires', 'Found in the Prüfungsordnung, Eignungsverfahren or Modulhandbuch. Save the link and date. A keyword ending in * also matches longer forms.'],
+  ['Reading the result', 'See the result above. Spreadsheet and print give a course-by-course list for application forms.'],
+  ['How it counts', 'No compensation between subjects. German grade = 1 + 3 × (best − yours) ÷ (best − lowest pass). Example: 1 + 3 × (10 − 8.5) ÷ (10 − 4) = 1.75.'],
+  ['If something looks wrong', 'Course not counted: check its topic is confirmed and the area ticks it. No German grade: CGPA, scale and lowest pass are all needed.'],
+]
+
+function HowItWorks() {
+  return (
+    <div className="max-w-3xl space-y-2">
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-2">
+        <div>
+          <h2 className="font-serif text-xl font-medium">How credit matching works</h2>
+          <p className="text-compact text-text-muted">Courses are measured against what the programme asks in each subject. It is an estimate, not an admission decision.</p>
+        </div>
+        <CreditGuide />
+      </div>
+      <ol className="divide-y divide-border border-y border-border">
+        {HOW.map(([title, text], i) => (
+          <li key={title} className="flex gap-5 py-5">
+            <span className="w-4 font-serif text-text-muted">{i + 1}</span>
+            <div><h3 className="text-base font-medium">{title}</h3><p className="text-compact text-text-muted">{text}</p></div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
+const SUBS = ['result', 'rules', 'how'] as const
+
+export function CreditMatchTab({ p }: { p: Detail }) {
+  const query = useMatch(p.id)
+  const [sub, setSub] = useSub(SUBS)
+  if (query.error) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+  if (!query.data) return <Loading />
+  return (
+    <div className="space-y-6">
+      <SubTabs value={sub} onChange={setSub} items={[{ key: 'result', label: 'Result' }, { key: 'rules', label: 'What they require' }, { key: 'how', label: 'How it works' }]} />
+      {sub === 'result' && (query.data.areas.length > 0 ? <Result match={query.data} name={p.university.name} /> : empty('Nothing to match yet. Add what the programme requires first.'))}
+      {/* Keyed by programme, so what you are typing is not replaced by a background refresh. */}
+      {sub === 'rules' && <RulesForm key={p.id} p={p} match={query.data} />}
+      {sub === 'how' && <HowItWorks />}
+    </div>
   )
 }
 
@@ -439,19 +505,5 @@ function RulesForm({ p, match }: { p: Detail; match: Match }) {
         </div>
       </form>
     </Block>
-  )
-}
-
-export function CreditMatchTab({ p }: { p: Detail }) {
-  const query = useMatch(p.id)
-  if (query.error) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-  if (!query.data) return <Loading />
-  return (
-    <div className="space-y-4">
-      <div className="flex justify-end"><CreditGuide /></div>
-      {query.data.areas.length > 0 && <Result match={query.data} name={p.university.name} />}
-      {/* Keyed by programme, so what you are typing is not replaced by a background refresh. */}
-      <RulesForm key={p.id} p={p} match={query.data} />
-    </div>
   )
 }

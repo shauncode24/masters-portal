@@ -1,19 +1,18 @@
-import { ExternalLink } from 'lucide-react'
+import { CircleAlert, FileText } from 'lucide-react'
 import { Link } from 'react-router'
-import { type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { ChoiceField, Select, TextArea } from '../../../components/form'
-import { Pill } from '../../../components/layout'
-import { Meter } from '../../../components/planner'
+import { headButton, Pill } from '../../../components/layout'
 import { Button, Field, Notice, UrlField } from '../../../components/ui'
 import { api, call } from '../../../lib/api'
 import { asInput, useProfile } from '../../../lib/profile'
 import {
-  DOC_KINDS, DOC_STATUS, DOC_SUBMISSION, formatDay, formatMoney, isoDay, LOR_STATUS, useProgrammeChange, useReferees,
+  DOC_KINDS, DOC_STATUS, DOC_SUBMISSION, formatDay, isoDay, LOR_STATUS, parseDay, useProgrammeChange, useReferees,
   type DocumentItem, type Recommender,
 } from '../../../lib/planner'
-import { Adder, Block, empty, FormActions, InlineSelect, Remove, Row, useFieldState, type Detail } from './shared'
+import { empty, FormActions, InlineSelect, Plain, SubTabs, useFieldState, useSub, type Detail } from './shared'
 
-// Portal, fee and confirmation -----------------------------------------------------------------
+// Portal & fee -----------------------------------------------------------------------------------
 
 function PortalAndFee({ p }: { p: Detail }) {
   const start = {
@@ -28,78 +27,48 @@ function PortalAndFee({ p }: { p: Detail }) {
     call(api.PATCH('/api/applications/{application_id}', { params: { path: { application_id: p.application_id } }, body: asInput(body) })),
   )
   return (
-    <Block
-      title="Portal, fee and confirmation"
-      aside={p.portal_url && (
-        <a href={p.portal_url} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-1 text-accent">
-          Open the portal <ExternalLink aria-hidden className="size-3" />
-        </a>
-      )}
+    <form
+      className="grid gap-10 lg:grid-cols-2"
+      onSubmit={(event) => {
+        event.preventDefault()
+        save.mutate(draft)
+      }}
     >
-      <form
-        className="space-y-3"
-        onSubmit={(event) => {
-          event.preventDefault()
-          save.mutate(draft)
-        }}
-      >
-        <Group title="Application portal" now={p.portal_name ?? 'Not chosen'}>
+      <Plain title="Portal">
+        <div className="space-y-4">
           <ChoiceField label="Portal" options={['uni-assist', 'TUMonline', 'Direct portal', 'Common App', 'Email']} {...field('portal_name')} />
-          <UrlField label="Portal link" {...field('portal_url')} />
-          <div className="sm:col-span-2">
-            <Field label="Account on the portal" autoComplete="off" hint="The email or username you registered with. Never a password." {...field('portal_username')} />
-          </div>
-        </Group>
-        <Group
-          title="Fee and payment"
-          now={p.fee_status === 'waived' ? 'Waived' : p.fee_amount ? `${formatMoney(p.fee_amount, p.fee_currency)} · ${p.fee_status === 'paid' ? 'paid' : 'not paid'}` : 'Not added'}
-        >
-          <Field label="Application fee" type="number" min={0} step="any" inputMode="decimal" {...field('fee_amount')} />
-          <Select label="Fee currency" {...field('fee_currency')}>
-            {['USD', 'EUR', 'INR'].map((c) => <option key={c}>{c}</option>)}
-          </Select>
-          <Select label="Fee status" {...field('fee_status')}>
+          <UrlField label="Link" {...field('portal_url')} />
+          <Field label="Account email or username" autoComplete="off" hint="Never a password." {...field('portal_username')} />
+          {p.portal_url && <a href={p.portal_url} target="_blank" rel="noreferrer" className="inline-block text-compact text-accent">Open the portal ↗</a>}
+        </div>
+      </Plain>
+      <Plain title="Fee and submission">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Amount" type="number" min={0} step="any" inputMode="decimal" {...field('fee_amount')} />
+          <Select label="Currency" {...field('fee_currency')}>{['USD', 'EUR', 'INR'].map((c) => <option key={c}>{c}</option>)}</Select>
+          <Select label="Status" {...field('fee_status')}>
             <option value="unpaid">Not paid</option>
             <option value="paid">Paid</option>
             <option value="waived">Waived</option>
           </Select>
-          <Field label="Paid on" type="date" {...field('fee_paid_on')} />
-        </Group>
-        <Group title="Submission confirmation" now={p.submitted_on ? `Submitted ${formatDay(p.submitted_on)}` : 'Not submitted'}>
-          <Field label="Submitted on" type="date" {...field('submitted_on')} />
+          <Field label="Date paid" type="date" {...field('fee_paid_on')} />
+          <Field label="Date submitted" type="date" {...field('submitted_on')} />
           <Field label="Confirmation number" {...field('reference')} />
-        </Group>
-        <details>
-          <summary className="flex min-h-9 cursor-pointer items-center text-compact font-medium text-accent">
-            {p.application_notes ? 'Notes' : 'Add notes'}
-          </summary>
-          <TextArea label="Notes" {...field('notes')} />
-        </details>
+          <div className="sm:col-span-2"><TextArea label="Notes" {...field('notes')} /></div>
+        </div>
         {save.error && <Notice tone="danger">{save.error.message}</Notice>}
-        {(changed || save.isPending) && <Button type="submit" busy={save.isPending}>Save</Button>}
-      </form>
-    </Block>
+        <Button type="submit" busy={save.isPending} disabled={!changed}>Save</Button>
+      </Plain>
+    </form>
   )
 }
 
-function Group({ title, now, children }: { title: string; now: string; children: ReactNode }) {
-  return (
-    <div className="border-b border-border">
-      <Row
-        summary={<span className="text-compact font-medium">{title}</span>}
-        aside={<span className="text-xs text-text-muted">{now}</span>}
-      >
-        <fieldset aria-label={title} className="grid gap-3 sm:grid-cols-2">
-          {children}
-        </fieldset>
-      </Row>
-    </div>
-  )
-}
+// Letters ----------------------------------------------------------------------------------------
 
-// Recommenders -----------------------------------------------------------------------------------
+const LOR_TONE = { to_ask: 'neutral', requested: 'warning', submitted: 'success', declined: 'danger' } as const
 
-function Recommenders({ p }: { p: Detail }) {
+function Letters({ p }: { p: Detail }) {
+  const [adding, setAdding] = useState(false)
   const change = useProgrammeChange(({ id, body }: { id: string; body: Partial<Recommender> }) =>
     call(api.PATCH('/api/recommenders/{item_id}', { params: { path: { item_id: id } }, body: asInput(body) })),
   )
@@ -117,54 +86,93 @@ function Recommenders({ p }: { p: Detail }) {
   const attached = new Set(p.recommenders.map((r) => r.referee_id))
   const pickable = (referees.data ?? []).filter((r) => !attached.has(r.id))
   const today = isoDay(new Date())
+  const late = (iso: string) => Math.round((parseDay(today).getTime() - parseDay(iso).getTime()) / 86_400_000)
+  const attention = (r: Recommender) => {
+    if (r.status === 'declined') return 'Needs attention: this letter was declined'
+    if (r.status === 'submitted') return null
+    if (r.status === 'requested' && r.follow_up_on && r.follow_up_on <= today) {
+      const n = late(r.follow_up_on)
+      return `Needs attention: follow-up ${n > 0 ? `is ${n} ${n === 1 ? 'day' : 'days'} late` : 'is due today'}`
+    }
+    if (r.due_on && r.due_on < today) return `Needs attention: ${late(r.due_on)} days past the due date`
+    return null
+  }
   return (
-    <div className="space-y-3">
-      <Meter label="Submitted" done={p.recommenders_done} total={p.recommenders_total} />
+    <Plain
+      title="Recommendation letters"
+      intro={`${p.recommenders_done} of ${p.recommenders_total} submitted. A follow-up is suggested a week after an unanswered request.`}
+      aside={<button type="button" onClick={() => setAdding(!adding)} className={headButton('primary')}>+ Add recommender</button>}
+    >
+      {adding && (
+        <form
+          className="grid gap-3 rounded-lg border border-border-strong bg-background p-4 sm:grid-cols-2"
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault()
+            const { referee_id, ...rest } = draft
+            const body = referee_id ? { ...rest, name: undefined, role: undefined, email: undefined, referee_id } : rest
+            add.mutate(body as never, { onSuccess: () => { reset(); setAdding(false) } })
+          }}
+        >
+          {pickable.length > 0 && (
+            <div className="sm:col-span-2">
+              <Select label="Someone you already listed" {...field('referee_id')}>
+                <option value="">A new person</option>
+                {pickable.map((r) => <option key={r.id} value={r.id}>{r.name}{r.role ? ` · ${r.role}` : ''}</option>)}
+              </Select>
+            </div>
+          )}
+          {!draft.referee_id && (
+            <>
+              <Field label="Name" required {...field('name')} />
+              <Field label="Role" placeholder="Project guide, HOD" {...field('role')} />
+              <Field label="Email" type="email" {...field('email')} />
+            </>
+          )}
+          <Select label="Status" {...field('status')}>{LOR_STATUS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</Select>
+          <Field label="Asked on" type="date" {...field('requested_on')} />
+          <Field label="Due on" type="date" {...field('due_on')} />
+          <FormActions busy={add.isPending} error={add.error} label="Add recommender" onCancel={() => setAdding(false)} />
+        </form>
+      )}
       {p.recommenders.length ? (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-border border-y border-border">
           {p.recommenders.map((r) => {
-            const late = r.status !== 'submitted' && ((r.follow_up_on && r.follow_up_on <= today) || (r.due_on && r.due_on < today))
+            const warn = attention(r)
+            const dates: [string, string][] = [
+              ['Due', r.due_on ? formatDay(r.due_on) : 'Not set'],
+              ['Asked', r.requested_on ? formatDay(r.requested_on) : 'Not asked yet'],
+            ]
+            if (r.follow_up_on && r.status === 'requested') dates.push(['Follow up', formatDay(r.follow_up_on)])
+            if (r.submitted_on) dates.push(['Submitted', formatDay(r.submitted_on)])
             return (
-              <li key={r.id} className="py-1">
-                <Row
-                  summary={
-                    <>
-                      <span className="flex flex-wrap items-center gap-2 text-compact font-medium">
-                        {r.name}
-                        {(late || r.status === 'declined') && <Pill tone="warning">Needs attention</Pill>}
-                      </span>
-                      <span className="block text-xs text-text-muted">Due {r.due_on ? formatDay(r.due_on) : 'not set'}</span>
-                    </>
-                  }
-                  aside={
-                    <InlineSelect
-                      label={`Status of the letter from ${r.name}`}
-                      value={r.status}
-                      options={LOR_STATUS}
-                      onChange={(status) => change.mutate({ id: r.id, body: { status } })}
-                    />
-                  }
-                >
-                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
-                    {r.role && <span>{r.role}</span>}
-                    {r.email && <a href={`mailto:${r.email}`} className="break-all text-accent">{r.email}</a>}
-                    <span>{r.requested_on ? `Asked ${formatDay(r.requested_on)}` : 'Not asked yet'}</span>
-                    {r.submitted_on && <span>Submitted {formatDay(r.submitted_on)}</span>}
-                    {r.follow_up_on && r.status === 'requested' && <span className="text-warning">Follow up {formatDay(r.follow_up_on)}</span>}
+              <li key={r.id} className="grid items-start gap-x-8 gap-y-3 py-5 lg:grid-cols-[minmax(0,1.3fr)_14rem_minmax(0,1fr)]">
+                <div className="min-w-0 space-y-1">
+                  <p className="flex flex-wrap items-center gap-3 text-base font-medium">
+                    {r.name}
+                    <Pill tone={LOR_TONE[r.status]}>{LOR_STATUS.find((s) => s.value === r.status)!.label}</Pill>
                   </p>
-                  <div className="flex items-center gap-2">
-                <select
-                  aria-label={`Letter file from ${r.name}`}
-                  value={r.document_id ?? ''}
-                  onChange={(event) => change.mutate({ id: r.id, body: { document_id: event.target.value || null } as never })}
-                  className="min-h-8 w-full rounded-lg border border-border-strong bg-surface px-2 text-xs"
-                >
-                  <option value="">No file selected</option>
-                  {(profile.data?.documents ?? []).filter((x) => !x.superseded && x.slot.startsWith('lor')).map((x) => <option key={x.id} value={x.id}>{x.title || x.filename}</option>)}
-                </select>
-                    <Remove label={`Remove ${r.name}`} ask={`Remove ${r.name}?`} onConfirm={() => remove.mutate(r.id)} />
+                  {r.role && <p className="text-compact text-text-muted">{r.role}</p>}
+                  {r.email && <a href={`mailto:${r.email}`} className="block break-all text-compact text-text-muted">{r.email}</a>}
+                  {warn && <p className="flex items-center gap-2 text-compact text-warning"><CircleAlert aria-hidden className="size-4 shrink-0" />{warn}</p>}
+                </div>
+                <dl className="space-y-1 text-compact">
+                  {dates.map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-text-muted">{k}</dt><dd>{v}</dd></div>)}
+                </dl>
+                <div className="min-w-0 space-y-2">
+                  <select
+                    aria-label={`Letter file from ${r.name}`}
+                    value={r.document_id ?? ''}
+                    onChange={(event) => change.mutate({ id: r.id, body: { document_id: event.target.value || null } as never })}
+                    className="min-h-9 w-full rounded-lg border border-border-strong bg-surface px-2 text-compact"
+                  >
+                    <option value="">No file selected</option>
+                    {(profile.data?.documents ?? []).filter((x) => !x.superseded && x.slot.startsWith('lor')).map((x) => <option key={x.id} value={x.id}>{x.title || x.filename}</option>)}
+                  </select>
+                  <div className="flex items-center justify-between gap-3">
+                    <InlineSelect label={`Status of the letter from ${r.name}`} value={r.status} options={LOR_STATUS} onChange={(status) => change.mutate({ id: r.id, body: { status } })} />
+                    <button type="button" className="text-compact text-text-muted hover:text-danger" onClick={() => window.confirm(`Remove ${r.name}?`) && remove.mutate(r.id)}>Remove</button>
                   </div>
-                </Row>
+                </div>
               </li>
             )
           })}
@@ -173,130 +181,74 @@ function Recommenders({ p }: { p: Detail }) {
         empty('No recommenders yet. Most US programmes ask for three; many German ones ask for none.')
       )}
       {(change.error || remove.error) && <Notice tone="danger">{(change.error ?? remove.error)!.message}</Notice>}
-      <Adder label="Add a recommender">
-        {(close) => (
-          <form
-            className="grid gap-3 sm:grid-cols-2"
-            onSubmit={(event: FormEvent) => {
-              event.preventDefault()
-              const { referee_id, ...rest } = draft
-              const body = referee_id ? { ...rest, name: undefined, role: undefined, email: undefined, referee_id } : rest
-              add.mutate(body as never, { onSuccess: () => { reset(); close() } })
-            }}
-          >
-            {pickable.length > 0 && (
-              <div className="sm:col-span-2">
-                <Select label="Someone you already listed" {...field('referee_id')}>
-                  <option value="">A new person</option>
-                  {pickable.map((r) => <option key={r.id} value={r.id}>{r.name}{r.role ? ` · ${r.role}` : ''}</option>)}
-                </Select>
-              </div>
-            )}
-            {!draft.referee_id && (
-              <>
-                <Field label="Name" required {...field('name')} />
-                <Field label="Role" placeholder="Project guide, HOD" {...field('role')} />
-                <Field label="Email" type="email" {...field('email')} />
-              </>
-            )}
-            <Select label="Status" {...field('status')}>
-              {LOR_STATUS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </Select>
-            <Field label="Asked on" type="date" {...field('requested_on')} />
-            <Field label="Due on" type="date" hint={p.lor_deadline ? 'Starts at the programme’s letter deadline.' : undefined} {...field('due_on')} />
-            <FormActions busy={add.isPending} error={add.error} label="Add recommender" onCancel={close} />
-          </form>
-        )}
-      </Adder>
-    </div>
+    </Plain>
   )
 }
 
-// Checklist --------------------------------------------------------------------------------------
+// Documents --------------------------------------------------------------------------------------
 
 type Change = (id: string, body: Partial<DocumentItem>) => void
+const COLUMNS = 'lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1.6fr)_9rem_10rem_4rem]'
 
-/** How far a document has got, in a word: sent, else missing, else how far it is written. */
-function state(d: DocumentItem, hideFile: boolean) {
-  if (d.submission !== 'not_submitted') {
-    return { text: DOC_SUBMISSION.find((x) => x.value === d.submission)!.label, tone: 'success' as const }
-  }
-  if (!hideFile && d.file === 'missing') return { text: 'Missing', tone: 'neutral' as const }
-  const text = DOC_STATUS.find((x) => x.value === d.status)!.label
-  return { text: `${text}, not submitted`, tone: d.status === 'final' ? ('warning' as const) : ('neutral' as const) }
-}
-
-/** One document on a line; opened, the file it needs, how far it is written and whether it has gone. */
-function DocumentRow({
-  d, change, remove, files, hideFile = false,
-}: {
+function DocumentRow({ d, change, remove, files }: {
   d: DocumentItem; change: Change; remove: (id: string) => void
-  files: { id: string; title: string | null; filename: string }[]; hideFile?: boolean
+  files: { id: string; title: string | null; filename: string }[]
 }) {
-  const now = state(d, hideFile)
+  const fromProfile = d.source === 'profile'
   return (
-    <Row
-      summary={
-        <span className="flex flex-wrap items-center gap-2 text-compact font-medium">
+    <div className={`grid items-center gap-x-4 gap-y-2 border-t border-border py-4 ${COLUMNS}`}>
+      <div className="min-w-0">
+        <p className="text-base font-medium">
           {d.label}
-          {!d.required && <span className="text-xs font-normal text-text-muted">Optional</span>}
-          {!hideFile && d.attention && <Pill tone="warning">{d.attention}</Pill>}
-        </span>
-      }
-      aside={<Pill tone={now.tone}>{now.text}</Pill>}
-    >
-    <div className="grid grid-cols-2 items-start gap-x-3 gap-y-2 lg:grid-cols-[minmax(0,1fr)_8.5rem_9.5rem_auto]">
-      <div className="col-span-2 min-w-0 space-y-1 lg:col-span-1">
-        <p className="text-xs text-text-muted">
-          {d.source === 'profile' ? 'From your profile' : 'For this programme'}
-          {d.document_title && ` · ${d.document_title}`}
-          {d.status_source === 'auto' && ' · ticked by the app'}
+          {!d.required && <span className="ml-2 text-xs font-normal text-text-muted">Optional</span>}
         </p>
-        {!hideFile && d.source === 'programme' && (
+        <p className="text-compact text-text-muted">
+          {fromProfile ? 'From your profile' : 'For this programme'}
+          {d.status_source === 'auto' && ' · Ticked by the app'}
+          {' · '}
+          <button type="button" className="text-accent" onClick={() => change(d.id, { required: !d.required })}>{d.required ? 'Make optional' : 'Make required'}</button>
+        </p>
+        {d.attention && <p className="text-xs text-warning">{d.attention}</p>}
+      </div>
+      <div className="min-w-0 text-compact">
+        {fromProfile ? (
+          d.file === 'missing' ? (
+            <span className="flex flex-wrap items-center gap-2">
+              <CircleAlert aria-hidden className="size-4 text-danger" />
+              <span className="text-danger">Missing</span>
+              <Link to="/profile/uploads" className="text-accent">Upload</Link>
+            </span>
+          ) : (
+            <span className="flex items-center gap-2"><FileText aria-hidden className="size-4 shrink-0 text-text-muted" /><span className="truncate">{d.document_title ?? 'File in your profile'}</span></span>
+          )
+        ) : (
           <select
             aria-label={`File for ${d.label}`}
             value={d.document_id ?? ''}
             onChange={(event) => change(d.id, { document_id: event.target.value || null } as never)}
-            className="min-h-8 w-full max-w-64 rounded-lg border border-border-strong bg-surface px-2 text-xs"
+            className="min-h-8 w-full rounded-lg border border-border-strong bg-surface px-2 text-compact"
           >
             <option value="">No file selected</option>
             {files.map((x) => <option key={x.id} value={x.id}>{x.title || x.filename}</option>)}
           </select>
         )}
-        {d.source === 'profile' && d.file === 'missing' && (
-          <Link to="/profile/uploads" className="text-xs text-accent">Upload it once, every programme sees it</Link>
-        )}
       </div>
-      <label className="min-w-0 space-y-1 text-xs text-text-muted [&_select]:w-full">
-        <span className="block">Preparation</span>
-        <InlineSelect label={`Preparation of ${d.label}`} value={d.status} options={DOC_STATUS} onChange={(status) => change(d.id, { status })} />
-      </label>
-      <label className="min-w-0 space-y-1 text-xs text-text-muted [&_select]:w-full">
-        <span className="block">Submission</span>
-        <InlineSelect label={`Submission of ${d.label}`} value={d.submission} options={DOC_SUBMISSION} onChange={(submission) => change(d.id, { submission })} />
-      </label>
-      <div className="col-span-2 flex items-center justify-end gap-2 lg:col-span-1 lg:pt-4">
-        <label className="flex min-h-9 items-center gap-2 text-xs text-text-muted">
-          <input type="checkbox" checked={d.required} onChange={(event) => change(d.id, { required: event.target.checked })} className="size-4 accent-accent" />
-          Required
-        </label>
-        <Remove label={`Remove ${d.label}`} onConfirm={() => remove(d.id)} />
-      </div>
+      <InlineSelect label={`Preparation of ${d.label}`} value={d.status} options={DOC_STATUS} onChange={(status) => change(d.id, { status })} />
+      <InlineSelect label={`Submission of ${d.label}`} value={d.submission} options={DOC_SUBMISSION} onChange={(submission) => change(d.id, { submission })} />
+      <button type="button" aria-label={`Remove ${d.label}`} className="text-left text-compact text-text-muted hover:text-danger lg:text-right" onClick={() => remove(d.id)}>Remove</button>
     </div>
-    </Row>
   )
 }
 
-function Checklist({ p }: { p: Detail }) {
+function Documents({ p }: { p: Detail }) {
+  const [adding, setAdding] = useState(false)
   const standard = useProgrammeChange(() =>
     call(api.POST('/api/applications/{application_id}/checklist', { params: { path: { application_id: p.application_id } }, body: { standard: true } })),
   )
   const change = useProgrammeChange(({ id, body }: { id: string; body: Partial<DocumentItem> }) =>
     call(api.PATCH('/api/checklist/{item_id}', { params: { path: { item_id: id } }, body: asInput(body) })),
   )
-  const remove = useProgrammeChange((id: string) =>
-    call(api.DELETE('/api/checklist/{item_id}', { params: { path: { item_id: id } } })),
-  )
+  const remove = useProgrammeChange((id: string) => call(api.DELETE('/api/checklist/{item_id}', { params: { path: { item_id: id } } })))
   const add = useProgrammeChange((body: { kind: string; label: string }) =>
     call(api.POST('/api/applications/{application_id}/documents', { params: { path: { application_id: p.application_id } }, body: asInput(body) })),
   )
@@ -304,62 +256,70 @@ function Checklist({ p }: { p: Detail }) {
   const used = new Set(p.documents.map((d) => d.kind))
   const { draft, field, reset } = useFieldState({ kind: DOC_KINDS.find((k) => !used.has(k.value))?.value ?? 'other', label: '' })
   const files = (profile.data?.documents ?? []).filter((x) => !x.superseded)
-  const row = (d: DocumentItem, hideFile = false) => (
-    <DocumentRow d={d} files={files} hideFile={hideFile} change={(id, body) => change.mutate({ id, body })} remove={(id) => remove.mutate(id)} />
-  )
-  const letters = p.documents.find((d) => d.kind === 'lor')
-  const others = p.documents.filter((d) => d !== letters)
-
   return (
-    <Block
-      title="Documents"
+    <Plain
+      title="Application documents"
       intro="Files you upload in your profile tick the matching item. Attach what was written for this programme here. Having a file is not the same as having sent it."
-      aside={<Meter label="Final" done={p.documents_done} total={p.documents_total} />}
+      aside={
+        <>
+          <Button variant="secondary" busy={standard.isPending} onClick={() => standard.mutate(undefined)}>
+            {p.university.country === 'de' ? 'Add the usual German set' : 'Add the usual documents'}
+          </Button>
+          <button type="button" onClick={() => setAdding(!adding)} className={headButton('primary')}>+ Add document</button>
+        </>
+      }
     >
+      {adding && (
+        <form
+          className="grid gap-3 rounded-lg border border-border-strong bg-background p-4 sm:grid-cols-2"
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault()
+            const label = draft.label.trim() || DOC_KINDS.find((k) => k.value === draft.kind)!.label
+            add.mutate({ kind: draft.kind, label }, { onSuccess: () => { reset(); setAdding(false) } })
+          }}
+        >
+          <Select label="Kind" {...field('kind')}>
+            {DOC_KINDS.map((k) => <option key={k.value} value={k.value} disabled={k.value !== 'other' && used.has(k.value)}>{k.label}</option>)}
+          </Select>
+          <Field label="Name" placeholder="Same as the kind if left empty" {...field('label')} />
+          <FormActions busy={add.isPending} error={add.error} label="Add" onCancel={() => setAdding(false)} />
+        </form>
+      )}
       {!p.documents.length && empty('Nothing listed yet. Add the usual documents for this country in one step, then change what does not apply.')}
-      <ul className="divide-y divide-border border-y border-border">
-        {others.map((d) => <li key={d.id} className="py-1">{row(d)}</li>)}
-        <li className="space-y-3 py-3">
-          {letters ? row(letters, p.recommenders.length > 0) : <p className="text-compact font-medium">Recommendation letters</p>}
-          <div className="border-l-2 border-border pl-3 sm:pl-4">
-            <Recommenders p={p} />
+      {p.documents.length > 0 && (
+        <div>
+          <div className={`hidden gap-x-4 pb-2 text-compact text-text-muted lg:grid ${COLUMNS}`}>
+            <span>Document</span><span>File</span><span>Preparation</span><span>Submission</span><span />
           </div>
-        </li>
-      </ul>
+          {p.documents.map((d) => (
+            <DocumentRow key={d.id} d={d} files={files} change={(id, body) => change.mutate({ id, body })} remove={(id) => remove.mutate(id)} />
+          ))}
+          <div className="border-t border-border" />
+        </div>
+      )}
       {(change.error || remove.error || standard.error) && <Notice tone="danger">{(change.error ?? remove.error ?? standard.error)!.message}</Notice>}
-      <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" busy={standard.isPending} onClick={() => standard.mutate(undefined)}>
-          Add the usual documents
-        </Button>
-        <Adder label="Add a document">
-          {(close) => (
-            <form
-              className="grid gap-3 sm:grid-cols-2"
-              onSubmit={(event: FormEvent) => {
-                event.preventDefault()
-                const label = draft.label.trim() || DOC_KINDS.find((k) => k.value === draft.kind)!.label
-                add.mutate({ kind: draft.kind, label }, { onSuccess: () => { reset(); close() } })
-              }}
-            >
-              <Select label="Kind" {...field('kind')}>
-                {DOC_KINDS.map((k) => <option key={k.value} value={k.value} disabled={k.value !== 'other' && used.has(k.value)}>{k.label}</option>)}
-              </Select>
-              <Field label="Name" placeholder="Same as the kind if left empty" {...field('label')} />
-              <FormActions busy={add.isPending} error={add.error} label="Add" onCancel={close} />
-            </form>
-          )}
-        </Adder>
-      </div>
-    </Block>
+    </Plain>
   )
 }
 
+const SUBS = ['docs', 'letters', 'portal'] as const
+
 export function ApplyTab({ p }: { p: Detail }) {
+  const [sub, setSub] = useSub(SUBS)
   return (
     <div className="space-y-6">
-      <Checklist p={p} />
-      <PortalAndFee key={p.application_id + p.status + (p.submitted_on ?? '')} p={p} />
+      <SubTabs
+        value={sub}
+        onChange={setSub}
+        items={[
+          { key: 'docs', label: `Documents · ${p.documents_done}/${p.documents_total}` },
+          { key: 'letters', label: `Letters · ${p.recommenders_done}/${p.recommenders_total}` },
+          { key: 'portal', label: 'Portal & fee' },
+        ]}
+      />
+      {sub === 'docs' && <Documents p={p} />}
+      {sub === 'letters' && <Letters p={p} />}
+      {sub === 'portal' && <PortalAndFee key={p.application_id + p.status + (p.submitted_on ?? '')} p={p} />}
     </div>
   )
 }
-
