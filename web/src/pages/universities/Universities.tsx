@@ -2,6 +2,7 @@ import { Columns2, GraduationCap, Plus, Search, SlidersHorizontal, Sparkles, X }
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { headButton, PageHead } from '../../components/layout'
+import { Segmented } from '../../components/rows'
 import { DaysLeft, EligibilityBar, StatusPill, UniLogo } from '../../components/planner'
 import { Button, controlClass, EmptyState, ErrorState, Loading } from '../../components/ui'
 import { api, call } from '../../lib/api'
@@ -195,13 +196,15 @@ function Card({
         <div className="min-w-0 flex-1">
           <Link
             to={`/universities/${p.id}`}
-            className="block text-base font-medium after:absolute after:inset-0 after:rounded-2xl hover:underline"
+            aria-label={title}
+            className="block font-serif text-lg font-medium leading-snug after:absolute after:inset-0 after:rounded-2xl hover:underline"
           >
-            {p.name}
+            {p.university.name}
+            {p.university.ranking && <span className="ml-2 font-sans text-compact text-text-muted tabular-nums">#{p.university.ranking}</span>}
           </Link>
           <p className="text-compact text-text-muted">
-            {p.university.name}{p.university.city && ` · ${p.university.city}`}
-            {p.university.ranking && <span className="font-medium text-text tabular-nums"> · #{p.university.ranking}</span>}
+            <span className="text-text">{p.name}</span>
+            {p.university.city && ` · ${p.university.city}`}
             {p.recheck && <span className="text-warning"> · recheck</span>}
           </p>
           {facts.length > 0 && <p className="mt-1 text-xs text-text-muted">{facts.join(' · ')}</p>}
@@ -256,6 +259,47 @@ function Card({
     </li>
   )
 }
+
+/** One programme on one line: the university and its rank. */
+function Row({
+  p, programme, selected, toggle, canSelect, onAccept,
+}: {
+  p: ProgrammeRow; selected: boolean; toggle: () => void; canSelect: boolean; onAccept?: () => void
+  /** Show the programme too, when its university is listed more than once. */
+  programme: boolean
+}) {
+  const title = `${p.name}, ${p.university.name}`
+  return (
+    <li className="relative flex min-h-12 items-center gap-3 px-4 py-2 hover:bg-surface-muted">
+      <span className="w-10 shrink-0 text-compact text-text-muted tabular-nums">
+        {p.university.ranking && `#${p.university.ranking}`}
+      </span>
+      <Link
+        to={`/universities/${p.id}`}
+        aria-label={title}
+        className="min-w-0 flex-1 truncate text-base font-medium after:absolute after:inset-0 hover:underline"
+      >
+        {p.university.name}
+        {programme && <span className="ml-2 text-compact font-normal text-text-muted">{p.name}</span>}
+      </Link>
+      {onAccept && (
+        <Button variant="secondary" size="sm" className="relative z-10" onClick={onAccept}>Accept</Button>
+      )}
+      <input
+        type="checkbox"
+        aria-label={`Compare ${title}`}
+        title="Compare"
+        checked={selected}
+        disabled={!selected && !canSelect}
+        onChange={toggle}
+        className="relative z-10 size-4 shrink-0 accent-accent"
+      />
+    </li>
+  )
+}
+
+type View = 'expanded' | 'list'
+const VIEW_KEY = 'universities-view'
 
 function Overview({ rows }: { rows: ProgrammeRow[] }) {
   const live = rows.filter((p) => p.status !== 'archived')
@@ -312,6 +356,12 @@ function List({ country }: { country: 'us' | 'de' }) {
   const [sort, setSort] = useState<Sort>('deadline')
   const [picked, setPicked] = useState<string[]>([])
   const [quick, setQuick] = useState(false)
+  // Kept on this device, so the list opens the way it was left.
+  const [view, setView] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'expanded'))
+  const changeView = (next: View) => {
+    localStorage.setItem(VIEW_KEY, next)
+    setView(next)
+  }
   const wide = useWide()
   const rates = useRates().data
   const convert: Convert = (amount, currency) => {
@@ -459,6 +509,13 @@ function List({ country }: { country: 'us' | 'de' }) {
               </span>
             ))}
             <div className="ml-auto flex flex-wrap items-center gap-3">
+              <Segmented
+                small
+                label="View"
+                value={view}
+                options={[{ value: 'expanded', label: 'Expanded' }, { value: 'list', label: 'List' }]}
+                onChange={changeView}
+              />
               <label className="inline-flex items-center gap-2 text-compact text-text-muted">
                 Sort
                 <select
@@ -494,7 +551,21 @@ function List({ country }: { country: 'us' | 'de' }) {
             </p>
           )}
 
-          {rows.length ? (
+          {rows.length && view === 'list' ? (
+            <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+              {rows.map((p) => (
+                <Row
+                  key={p.id}
+                  p={p}
+                  programme={rows.filter((o) => o.university.name === p.university.name).length > 1}
+                  selected={picked.includes(p.id)}
+                  toggle={() => toggle(p.id)}
+                  canSelect={chosen.length < MAX_COMPARE}
+                  onAccept={pendingView ? () => accept.mutate(p.id) : undefined}
+                />
+              ))}
+            </ul>
+          ) : rows.length ? (
             <ul className="space-y-3">
               {rows.map((p) => (
                 <Card

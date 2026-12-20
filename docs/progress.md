@@ -4,6 +4,8 @@ Update this after any task that changes something.
 
 ## Current state (15 December 2026)
 
+**Universities list (20 December 2026, not committed).** A View switch: Expanded (the cards) or List (one line each: rank, university, compare box; the programme name only when a university appears twice), remembered on the device. On the cards the university name is now the title, with the programme under it. Checked: typecheck, web tests, colour check. Not looked at in a browser.
+
 **Experience and projects (20 December 2026, not committed).** Each role and each project is its own foldable card (title, then dates, type, organisation and role), with Edit on the card; the single list card is gone. Checked: typecheck, web tests, colour check. Not looked at in a browser.
 
 **Tests tab (20 December 2026, not committed).** A test's parts sit side by side in one row. "Add test" and each test's "Add attempt" open a dialog (dates, parts, overall, score to use, score report); nothing is created until Add is pressed, and Escape or a click outside closes it, asking first if something was entered. The file is read after adding and fills only what was left empty; the attempt then opens for checking. Editing an attempt uses the same dialog (it no longer expands under its row), with its files, the document viewer, the read-value markers and Delete attempt. Escape on an open dropdown now closes only the dropdown. Checked: typecheck, 40 web tests, colour check. Not looked at in a browser.
