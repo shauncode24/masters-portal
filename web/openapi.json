@@ -15165,6 +15165,10 @@
           "eligibility": {
             "$ref": "#/components/schemas/Eligibility"
           },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
           "department": {
             "anyOf": [
               {
@@ -15851,10 +15855,6 @@
             },
             "type": "array",
             "title": "Tasks"
-          },
-          "ready": {
-            "type": "boolean",
-            "title": "Ready"
           }
         },
         "type": "object",
@@ -15882,6 +15882,7 @@
           "application_id",
           "status",
           "eligibility",
+          "ready",
           "fees_note",
           "official_url",
           "notes",
@@ -15895,8 +15896,7 @@
           "checks",
           "history",
           "offers",
-          "tasks",
-          "ready"
+          "tasks"
         ],
         "title": "ProgrammeDetail"
       },
@@ -17152,6 +17152,10 @@
           "eligibility": {
             "$ref": "#/components/schemas/Eligibility"
           },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
           "department": {
             "anyOf": [
               {
@@ -17291,7 +17295,8 @@
           "accepted",
           "application_id",
           "status",
-          "eligibility"
+          "eligibility",
+          "ready"
         ],
         "title": "ProgrammeRow"
       },

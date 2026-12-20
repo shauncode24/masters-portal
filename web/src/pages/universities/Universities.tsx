@@ -331,10 +331,10 @@ function Overview({ rows }: { rows: ProgrammeRow[] }) {
       <div className="rounded-lg border border-border bg-surface px-3 py-2">
         <dt className="text-xs text-text-muted">Applications ready</dt>
         <dd className="font-serif text-lg tabular-nums">
-          {live.filter((p) => p.documents_total > 0 && p.documents_done === p.documents_total).length}
+          {live.filter((p) => p.ready).length}
           <span className="text-compact text-text-muted"> of {live.filter((p) => p.documents_total > 0).length}</span>
         </dd>
-        <dd className="text-xs text-text-muted">With every required document final</dd>
+        <dd className="text-xs text-text-muted">Documents final, requirements met, nothing blocking</dd>
       </div>
       <div className="rounded-lg border border-border bg-surface px-3 py-2">
         <dt className="text-xs text-text-muted">Decisions</dt>

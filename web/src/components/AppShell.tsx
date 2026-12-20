@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   ClipboardCheck,
+  Ellipsis,
   GraduationCap,
   House,
   IdCard,
@@ -283,6 +284,52 @@ function SearchBox() {
   )
 }
 
+/** The sections that do not fit among the phone tabs. */
+function MoreTab({ waiting }: { waiting: number }) {
+  const [open, setOpen] = useState(false)
+  const container = useRef<HTMLDivElement>(null)
+  const { pathname } = useLocation()
+  const destinations: Destination[] = [REVIEW, ...useSecondary()]
+  const here = destinations.some((d) => pathname.startsWith(d.to))
+
+  useEffect(() => setOpen(false), [pathname])
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false)
+    const onPress = (event: PointerEvent) =>
+      !container.current?.contains(event.target as Node) && setOpen(false)
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPress)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPress)
+    }
+  }, [open])
+
+  return (
+    <div ref={container} className="relative min-w-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className={`flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-lg border text-xs ${
+          open || here ? 'border-accent font-semibold text-accent' : 'border-border text-text-muted'
+        }`}
+      >
+        <Ellipsis aria-hidden className="size-4" />
+        More
+      </button>
+      {open && (
+        <div className="absolute right-0 bottom-full mb-3 w-56 rounded-lg border border-border bg-surface p-2 shadow-card">
+          {destinations.map((d) => (
+            <SideLink key={d.to} {...d} badge={d === REVIEW ? waiting : undefined} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function AppShell() {
   const { pathname } = useLocation()
   const wide = useWide()
@@ -362,7 +409,7 @@ export function AppShell() {
 
       <nav
         aria-label="Tabs"
-        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 gap-1 border-t border-border bg-surface px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-6 gap-1 border-t border-border bg-surface px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
       >
         {MAIN.map(({ to, label, short, icon: Icon }) => (
           <NavLink
@@ -379,6 +426,7 @@ export function AppShell() {
             <span className="max-w-full truncate">{short ?? label}</span>
           </NavLink>
         ))}
+        <MoreTab waiting={reviewCount(profile.data)} />
       </nav>
     </div>
   )

@@ -139,3 +139,11 @@ The free database keeps no backups of its own, so these matter.
 - **Rebuild the API for the new experience fields.** Stop `.\run` (Ctrl+C) and run `.\run` again so the API image has `employment_type` and `readme`; the migration is already applied to the local database (`npx supabase@3.6.0 migration up` on any other database).
 
 - **Universities redesign (phase 5).** Run `.\run` again (API and database changed; `run` applies the migration). Then open a programme's Application tab: if two rows share a name (the old duplicate "Motivation letter"), delete the one you do not want. New rows can no longer repeat a name.
+
+## From the 20 Dec 2026 audit
+
+- [ ] The copies already in `backups/` are not encrypted and sit in OneDrive. Once `BACKUP_PASSWORD` is set and a new encrypted backup has been made, delete the old folders there (and from the OneDrive recycle bin).
+- [ ] After the audit fixes: stop `.\run`, run `npx --yes supabase@3.6.0 stop`, then `.\run` again. This applies the new password rules and migration `20261231030000` and restarts the API and worker.
+- [ ] Hosted project, Authentication settings: minimum password length 10, require letters and numbers, and turn on "Secure password change" (with email confirmation and captcha, already on your list).
+- [ ] If you ever applied an accepted-offer plan twice, look in Finance > Expenses for duplicate lines and delete them.
+- [ ] Marks lost by deleting and then restoring a marksheet before this fix cannot be recovered; open any semester you did that to and re-enter them.

@@ -51,14 +51,15 @@ def _detail(request: Request, user: User, db: UserDb, section_id: UUID) -> Sylla
         return detail
     detail.body = tidy.clean(detail.body)
     if detail.document_id is None:
-        detail.blocks = typed.blocks(detail.body)
+        detail.blocks = [Block.model_validate(b) for b in typed.blocks(detail.body)]
         return detail
     document = documents.get_row(db, user.id, detail.document_id)
     path, mime = documents.viewable(document)
     if mime == PDF and detail.code:
         try:
             data = request.app.state.storage.download(path)
-            detail.blocks = layout.blocks(data, detail.page_start, detail.page_end, detail.code)
+            found = layout.blocks(data, detail.page_start, detail.page_end, detail.code)
+            detail.blocks = [Block.model_validate(b) for b in found]
         except Exception:
             # The stored text is still worth showing.
             logger.exception("Could not lay out section %s", section_id)

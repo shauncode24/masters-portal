@@ -71,7 +71,9 @@ def next_actions(
             out.append(NextAction(label=f"Start: {item['label']}", tab="apply"))
     for item in items:
         if item["required"] and item["status"] == "drafted":
-            out.append(NextAction(label=f"Finish: {item['label']}", tab="apply", group="in_progress"))
+            written = item.get("profile_slot") in (None, "sop", "lor")
+            verb = "Finish" if written else "Check and mark final"
+            out.append(NextAction(label=f"{verb}: {item['label']}", tab="apply", group="in_progress"))
     for person in recommenders:
         if person["status"] == "to_ask":
             out.append(NextAction(label=f"Ask {person['name']} for a letter", tab="apply", sub="letters"))
@@ -85,6 +87,25 @@ def next_actions(
         ))
     # Rows with the same name read as one thing to do.
     return list({a.label: a for a in out}.values())
+
+
+def unmet(lines: list[tuple[FitLine, str]]) -> list[str]:
+    """Admission conditions the profile fails; files are covered by the checklist."""
+    return [line.label for line, verdict in lines if verdict == "not_met" and line.tab == "admission"]
+
+
+def is_ready(
+    items: list[dict], progress: dict, blocked: bool, lines: list[tuple[FitLine, str]], checks: list
+) -> bool:
+    """Nothing missing or unmet, no task waiting on another, every document and letter in."""
+    return (
+        bool(items)
+        and all(d["status"] in ("final", "submitted") for d in items if d["required"])
+        and progress["recommenders_done"] == progress["recommenders_total"]
+        and not blocked
+        and not unmet(lines)
+        and not any(c.code in ("missing", "incomplete", "unreadable", "expired") for c in checks)
+    )
 
 
 def profile_fit(lines: list[tuple[FitLine, str]]) -> ProfileFit:

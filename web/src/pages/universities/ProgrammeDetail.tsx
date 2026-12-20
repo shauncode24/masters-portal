@@ -20,7 +20,7 @@ import { ApplyTab } from './detail/Apply'
 import { CreditMatchTab } from './detail/CreditMatch'
 import { FitTab } from './detail/Fit'
 import { MoneyTab } from './detail/Money'
-import { OverviewTab } from './detail/Overview'
+import { openItems, OverviewTab, requirementsEntered } from './detail/Overview'
 import { DecisionTab, ProgressTab } from './detail/Progress'
 import { isTab, TABS, type TabKey } from './tabs'
 
@@ -87,8 +87,8 @@ function Summary({ p, go }: { p: Programme; go: (tab: TabKey, sub?: string) => v
       <Tile
         title="Requirements"
         open={() => go('admission')}
-        value={e.total ? `${e.met} of ${e.total} met` : 'None yet'}
-        note={[e.verify && `${e.verify} to verify`, e.not_met && `${e.not_met} not met`, e.unspecified && `${e.unspecified} not specified`].filter(Boolean).join(' · ')}
+        value={!requirementsEntered(p) ? <span className="text-warning">Not entered</span> : e.total ? `${e.met} of ${e.total} met` : 'None yet'}
+        note={!requirementsEntered(p) ? (e.total ? `${e.met} of ${e.total} documents in your profile` : '') : [e.verify && `${e.verify} to verify`, e.not_met && `${e.not_met} not met`, e.unspecified && `${e.unspecified} not specified`].filter(Boolean).join(' · ')}
       />
       {de && (
         <Tile
@@ -173,7 +173,7 @@ function Content({ p }: { p: Programme }) {
     countryName(p.university.country),
     p.intake_term && p.intake_year ? `Starts ${termName(p.intake_term)} ${p.intake_year}` : null,
   ].filter(Boolean).join(' · ')
-  const openCount = p.next_actions.length || p.fit.need.length
+  const openCount = openItems(p).length
   // Once the application has gone, there is nothing to be ready for.
   const status = SETTLED.includes(p.status)
     ? null
@@ -181,7 +181,7 @@ function Content({ p }: { p: Programme }) {
       ? 'Ready to submit.'
       : `Not ready to submit yet.${openCount ? ` ${openCount} ${openCount === 1 ? 'thing is' : 'things are'} still open.` : ''}`
   const badge: Partial<Record<TabKey, string>> = {
-    admission: p.eligibility.total ? `${p.eligibility.met}/${p.eligibility.total}` : '',
+    admission: requirementsEntered(p) && p.eligibility.total ? `${p.eligibility.met}/${p.eligibility.total}` : '',
     progress: p.tasks.length ? String(p.tasks.length) : '',
   }
 

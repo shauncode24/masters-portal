@@ -282,12 +282,12 @@ export function Calendar() {
           </div>
         )}
         <h2 className="font-serif text-lg font-medium">{title}</h2>
-        <div className="ml-auto flex flex-wrap gap-2">
-          <select aria-label="University" value={university} onChange={(e) => setUniversity(e.target.value)} className={`${controlClass} min-h-9 w-auto! text-compact`}>
+        <div className="ml-auto flex min-w-0 max-w-full flex-wrap gap-2">
+          <select aria-label="University" value={university} onChange={(e) => setUniversity(e.target.value)} className={`${controlClass} min-h-9 w-auto! max-w-full min-w-0 text-compact`}>
             <option value="">All universities</option>
             {universities.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
-          <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value as Category | '')} className={`${controlClass} min-h-9 w-auto! text-compact`}>
+          <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value as Category | '')} className={`${controlClass} min-h-9 w-auto! max-w-full min-w-0 text-compact`}>
             <option value="">All categories</option>
             {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>

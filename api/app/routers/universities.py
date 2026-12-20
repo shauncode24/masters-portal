@@ -74,7 +74,7 @@ def read_programme(programme_id: UUID, request: Request, user: User, db: UserDb)
 def edit_programme(
     programme_id: UUID, data: ProgrammeIn, request: Request, user: User, db: UserDb
 ) -> ProgrammeDetail:
-    universities.update_programme(db, user.id, programme_id, data, request.app.state.fx)
+    universities.update_programme(db, user.id, programme_id, data, request.app.state.fx, facts_for(request, db, user))
     return detail(request, db, user, programme_id)
 
 
@@ -118,7 +118,8 @@ def remove_requirement(
 def edit_application(
     application_id: UUID, data: ApplicationIn, request: Request, user: User, db: UserDb
 ) -> ProgrammeDetail:
-    programme_id = universities.update_application(db, user.id, application_id, data, request.app.state.fx)
+    programme_id = universities.update_application(
+        db, user.id, application_id, data, request.app.state.fx, facts_for(request, db, user))
     if data.status:
         log(db, user.id, "application.status", {"application": str(application_id), "to": data.status})
     return detail(request, db, user, programme_id)

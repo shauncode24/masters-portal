@@ -53,14 +53,9 @@ def download_export(job_id: UUID, request: Request, user: User, db: UserDb) -> S
     )
     log(db, user.id, "export.downloaded", job_id=job_id)
 
-    def chunks():
-        with archive:
-            while chunk := archive.read(64 * 1024):
-                yield chunk
-
     filename = f"masters-portal-export-{exported_at:%Y-%m-%d}.zip"
     return StreamingResponse(
-        chunks(),
+        archive,
         media_type="application/zip",
         headers={
             "Content-Disposition": f'attachment; filename="{filename}"',

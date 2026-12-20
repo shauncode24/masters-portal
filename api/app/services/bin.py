@@ -8,6 +8,7 @@ from psycopg.types.json import Jsonb
 
 from ..db import Conn
 from ..errors import api_error
+from . import fees
 
 KEEP = timedelta(days=30)
 
@@ -28,7 +29,7 @@ def _put(conn: Conn, user_id: UUID, kind: str, label: str, data: dict) -> None:
     )
 
 
-def _insert(conn: Conn, table: str, row: dict) -> None:
+def insert_row(conn: Conn, table: str, row: dict) -> None:
     """Put a kept row back exactly as it was."""
     query = sql.SQL("insert into app.{t} select * from jsonb_populate_record(null::app.{t}, %s)")
     conn.execute(query.format(t=sql.Identifier(table)), [Jsonb(row)])
@@ -75,15 +76,18 @@ def keep_programme(conn: Conn, user_id: UUID, programme_id: UUID) -> None:
     _put(conn, user_id, "programme", f"{found['university']} · {found['name']}", data)
 
 
-def keep_document(conn: Conn, user_id: UUID, document_id: UUID) -> None:
+def keep_document(conn: Conn, user_id: UUID, document_id: UUID, entered: dict | None = None) -> None:
     row = _rows(conn, "document", "id = %s and user_id = %s", [document_id, user_id])[0]
-    _put(conn, user_id, "document", row["filename"], {"document": [row]})
+    _put(conn, user_id, "document", row["filename"], {"document": [row], "entered": entered})
 
 
 def keep_expense(conn: Conn, user_id: UUID, expense_id: UUID) -> None:
     rows = _rows(conn, "expense", "id = %s and user_id = %s", [expense_id, user_id])
     if rows:
-        _put(conn, user_id, "expense", rows[0]["title"], {"expense": rows})
+        receipts = [str(r["id"]) for r in conn.execute(
+            "select id from app.document where user_id = %s and slot = %s", [user_id, f"receipt:{expense_id}"]
+        ).fetchall()]
+        _put(conn, user_id, "expense", rows[0]["title"], {"expense": rows, "receipts": receipts})
 
 
 # Listing, restoring and emptying ------------------------------------------------------------
@@ -104,6 +108,16 @@ def purge_expired(conn: Conn, storage, user_id: UUID) -> None:
     paths = [p for entry in old for p in _files(entry["kind"], entry["data"])]
     if paths:
         storage.remove(paths)
+
+
+def purge_all_expired(database, storage) -> None:
+    """The worker's daily sweep, so the 30 days hold for people who never open the bin."""
+    with database.worker() as conn:
+        rows = conn.execute("select * from app.claim_expired_bin()").fetchall()
+        # Inside the transaction: if the files cannot be removed, the entries stay for next time.
+        paths = [p for entry in rows for p in _files(entry["kind"], entry["data"])]
+        if paths:
+            storage.remove(paths)
 
 
 def list_items(conn: Conn, user_id: UUID) -> list[dict]:
@@ -137,13 +151,23 @@ def restore(conn: Conn, user_id: UUID, item_id: UUID) -> None:
     if entry["kind"] == "programme":
         _restore_programme(conn, user_id, data)
     elif entry["kind"] == "document":
-        _insert(conn, "document", dict(data["document"][0], superseded_by=None))
+        from . import documents
+
+        row = dict(data["document"][0], superseded_by=None)
+        insert_row(conn, "document", row)
+        documents.restore_values(conn, user_id, row, data.get("entered"))
     else:
         row = dict(data["expense"][0])
         for column, table in (("application_id", "application"), ("university_id", "university")):
             if not _exists(conn, table, row.get(column), user_id):
                 row[column] = None
-        _insert(conn, "expense", row)
+        insert_row(conn, "expense", row)
+        conn.execute(
+            "update app.document set slot = %s where user_id = %s and slot = 'other' and id = any(%s::uuid[])",
+            [f"receipt:{row['id']}", user_id, data.get("receipts", [])])
+        fee = conn.execute("select * from app.expense where id = %s and user_id = %s", [row["id"], user_id]).fetchone()
+        if fee["status"] == "paid":
+            fees.pull(conn, user_id, fee)
     conn.execute("delete from app.bin where id = %s and user_id = %s", [item_id, user_id])
 
 
@@ -158,11 +182,11 @@ def _restore_programme(conn: Conn, user_id: UUID, data: dict) -> None:
         if same:
             university_id = str(same["id"])
         else:
-            _insert(conn, "university", university)
-    _insert(conn, "programme", dict(data["programme"][0], university_id=university_id))
+            insert_row(conn, "university", university)
+    insert_row(conn, "programme", dict(data["programme"][0], university_id=university_id))
     for table in ("programme_requirement", "application", "status_history", "offer", "funding"):
         for row in data[table]:
-            _insert(conn, table, row)
+            insert_row(conn, table, row)
     # Links to things deleted since are dropped, not restored.
     for row in data["application_document"]:
         if not _exists(conn, "document", row.get("document_id"), user_id):
@@ -171,23 +195,23 @@ def _restore_programme(conn: Conn, user_id: UUID, data: dict) -> None:
         if not row.get("submission"):
             sent = row["status"] == "submitted"
             row = dict(row, status="final" if sent else row["status"], submission="submitted" if sent else "not_submitted")
-        _insert(conn, "application_document", row)
+        insert_row(conn, "application_document", row)
     for row in data["recommender"]:
         if not _exists(conn, "referee", row["referee_id"], user_id):
             continue
         if not _exists(conn, "document", row.get("document_id"), user_id):
             row = dict(row, document_id=None)
-        _insert(conn, "recommender", row)
+        insert_row(conn, "recommender", row)
     for row in data["fit_item"]:
         for column, table in (("course_id", "academic_course"), ("section_id", "syllabus_section")):
             if row.get(column) and not _exists(conn, table, row[column], user_id):
                 row = dict(row, **{column: None})
-        _insert(conn, "fit_item", row)
+        insert_row(conn, "fit_item", row)
     for row in data["task"]:
-        _insert(conn, "task", row)
+        insert_row(conn, "task", row)
     for row in data["task_dependency"]:
         if _exists(conn, "task", row["task_id"], user_id) and _exists(conn, "task", row["depends_on_id"], user_id):
-            _insert(conn, "task_dependency", row)
+            insert_row(conn, "task_dependency", row)
     for row in data["expense"]:
         if _exists(conn, "expense", row["id"], user_id):
             conn.execute(
@@ -195,4 +219,4 @@ def _restore_programme(conn: Conn, user_id: UUID, data: dict) -> None:
                 [row["application_id"], university_id, row["id"], user_id],
             )
         else:
-            _insert(conn, "expense", dict(row, university_id=university_id))
+            insert_row(conn, "expense", dict(row, university_id=university_id))

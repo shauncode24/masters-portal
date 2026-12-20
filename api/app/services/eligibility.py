@@ -189,6 +189,11 @@ def _compare(
         value = _number(score)
         if value is None and minimum is not None:
             return "verify", f"Your {requirement['test_name']} score is not recorded."
+        if minimum is not None and name.startswith("toefl") and (value <= 6) != (minimum <= 6):
+            return "verify", (
+                f"Your score is {value:g} and {minimum:g} is asked: one is on TOEFL's 1-6 scale, "
+                "the other on 0-120. Check the official concordance."
+            )
         if minimum is not None and value < minimum:
             return "not_met", f"Your score is {value:g}; {minimum:g} is asked.{_other_attempt(facts, name, value, minimum)}"
         verdict, message = _test_details(requirement, facts, key, value, minimum, today)

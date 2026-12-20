@@ -4,11 +4,9 @@ import base64
 import json
 import re
 import zipfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date
 from decimal import Decimal
-from tempfile import SpooledTemporaryFile
-from typing import IO
 from uuid import UUID
 
 from psycopg import sql
@@ -69,8 +67,6 @@ USER_TABLES: dict[str, set[str]] = {
 
 # Stored encrypted. The job result keeps them that way; they are opened on download.
 _ENCRYPTED = ("date_of_birth", "passport_number")
-# Archives larger than this are built on disk rather than in memory.
-_IN_MEMORY = 20 * 1024 * 1024
 
 
 def _json_safe(value):
@@ -119,7 +115,7 @@ def build_archive(
     exported: dict,
     cipher: FieldCipher,
     storage: Storage,
-) -> IO[bytes]:
+) -> Iterator[bytes]:
     """A zip with data.json and every file the user has uploaded."""
     _open_secrets(exported["tables"], user_id, cipher)
     documents = conn.execute(
@@ -127,15 +123,44 @@ def build_archive(
         "where user_id = %s order by slot, created_at",
         [user_id],
     ).fetchall()
-    # Closed by whoever sends it.
-    output = SpooledTemporaryFile(max_size=_IN_MEMORY)
-    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr(
-            "data.json", json.dumps({**head, **exported}, indent=2, ensure_ascii=False)
-        )
-        for document in documents:
-            folder = re.sub(r"[^A-Za-z0-9-]+", "-", document["slot"].split(":")[0])
-            name = f"files/{folder}/{str(document['id'])[:8]}-{document['filename']}"
-            archive.writestr(name, storage.download(document["storage_path"]))
-    output.seek(0)
-    return output
+    binned = conn.execute(
+        "select data from app.bin where user_id = %s and kind = 'document'", [user_id]
+    ).fetchall()
+    files = []
+    for document in documents:
+        folder = re.sub(r"[^A-Za-z0-9-]+", "-", document["slot"].split(":")[0])
+        files.append((f"files/{folder}/{str(document['id'])[:8]}-{document['filename']}", document["storage_path"]))
+    for entry in binned:
+        row = entry["data"]["document"][0]
+        files.append((f"files/bin/{row['id'][:8]}-{row['filename']}", row["storage_path"]))
+    data = json.dumps({**head, **exported}, indent=2, ensure_ascii=False)
+    return _zip(data, files, storage)
+
+
+class _Sink:
+    """Collects what zipfile writes until it is sent. Not seekable, so the zip is written in one pass."""
+
+    def __init__(self) -> None:
+        self.parts: list[bytes] = []
+
+    def write(self, data) -> int:
+        self.parts.append(bytes(data))
+        return len(data)
+
+    def flush(self) -> None:
+        pass
+
+    def take(self) -> bytes:
+        out, self.parts = b"".join(self.parts), []
+        return out
+
+
+def _zip(data: str, files: list[tuple[str, str]], storage: Storage) -> Iterator[bytes]:
+    sink = _Sink()
+    with zipfile.ZipFile(sink, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("data.json", data)
+        yield sink.take()
+        for name, path in files:
+            archive.writestr(name, storage.download(path))
+            yield sink.take()
+    yield sink.take()

@@ -10,6 +10,7 @@ from uuid import uuid4
 from psycopg.types.json import Jsonb
 
 from ..db import Database
+from ..services import bin as bin_
 from ..services import reminders
 from ..services.activity import log
 from .handlers import HANDLERS, SINGLE_RESULT, Handler, JobContext, Services
@@ -20,6 +21,7 @@ logger = logging.getLogger(__name__)
 LEASE_SECONDS = 300
 RETRY_DELAY_SECONDS = 30
 REMINDER_SECONDS = 60
+PURGE_SECONDS = 3600
 
 
 class LeaseLost(Exception):
@@ -148,7 +150,7 @@ class Worker:
 
     def run_forever(self, stop: threading.Event, idle_seconds: float = 2.0) -> None:
         logger.info("worker %s started", self.name)
-        next_reminders = 0.0
+        next_reminders = next_purge = 0.0
         while not stop.is_set():
             if monotonic() >= next_reminders:
                 next_reminders = monotonic() + REMINDER_SECONDS
@@ -156,6 +158,12 @@ class Worker:
                     reminders.send_due(self.database, self.services.settings)
                 except Exception:
                     logger.exception("reminder loop error")
+            if monotonic() >= next_purge:
+                next_purge = monotonic() + PURGE_SECONDS
+                try:
+                    bin_.purge_all_expired(self.database, self.services.storage)
+                except Exception:
+                    logger.exception("bin purge error")
             try:
                 busy = self.run_once()
             except Exception:

@@ -39,7 +39,7 @@ export const CATEGORIES: { value: Category; label: string; stage: Stage }[] = [
   { value: 'deposit', label: 'Enrollment deposit', stage: 'admission' },
   { value: 'tuition', label: 'Tuition and fees', stage: 'study' },
   { value: 'visa_fee', label: 'Visa and immigration fee', stage: 'visa' },
-  { value: 'blocked_account', label: 'Blocked account', stage: 'visa' },
+  { value: 'blocked_account', label: 'Blocked account or proof of funds', stage: 'visa' },
   { value: 'insurance', label: 'Insurance', stage: 'visa' },
   { value: 'housing', label: 'Housing', stage: 'relocation' },
   { value: 'flight', label: 'Flight and travel', stage: 'relocation' },

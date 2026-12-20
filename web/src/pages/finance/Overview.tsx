@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, Info, RefreshCw, TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Panel, Pill, Tile } from '../../components/layout'
 import { ErrorState, Loading, Button, EmptyState } from '../../components/ui'
@@ -90,6 +90,15 @@ function Stages({ s }: { s: Summary }) {
 
 function CashFlow({ s }: { s: Summary }) {
   const [picked, setPicked] = useState<string | null>(null)
+  const chart = useRef<HTMLDivElement>(null)
+  const sizes = s.months.map((m) => Number(m.paid) + Number(m.upcoming))
+  const largest = sizes.indexOf(Math.max(...sizes, 0))
+  // On a narrow screen the largest month can start out of sight.
+  useEffect(() => {
+    const box = chart.current
+    const bar = box?.querySelectorAll('button')[largest]
+    if (box && bar) box.scrollLeft = bar.offsetLeft - box.offsetLeft - (box.clientWidth - bar.offsetWidth) / 2
+  }, [largest, s.months.length])
   if (s.months.length < 2) return null
   const max = Math.max(...s.months.map((m) => Number(m.paid) + Number(m.upcoming)), 1)
   const words = (m: Summary['months'][number]) =>
@@ -99,7 +108,7 @@ function CashFlow({ s }: { s: Summary }) {
   const bar = (value: string) => ({ height: `${(Number(value) / max) * 100}%`, minHeight: Number(value) ? 3 : 0 })
   return (
     <Panel title="Month by month" note="What has been paid and is still to pay in each month. Costs with no amount are not included." aside={s.currency}>
-      <div className="overflow-x-auto">
+      <div ref={chart} className="overflow-x-auto">
         <div className="flex h-36 items-end gap-2 border-b border-border pb-px">
           {s.months.map((m) => {
             const total = Number(m.paid) + Number(m.upcoming)
@@ -125,7 +134,7 @@ function CashFlow({ s }: { s: Summary }) {
           {s.months.map((m) => <span key={m.month} className="min-w-12 flex-1 text-center text-xs text-text-muted">{monthLabel(m.month)}</span>)}
         </div>
       </div>
-      <p aria-live="polite" className="text-xs tabular-nums">{chosen ? words(chosen) : 'Select a month for its exact figures.'}</p>
+      <p aria-live="polite" className="text-xs tabular-nums">{chosen ? words(chosen) : `Largest: ${words(s.months[largest]!)}. Select another month for its figures.`}</p>
       <p className="flex gap-4 text-xs text-text-muted">
         <span className="inline-flex items-center gap-2"><span aria-hidden className="size-2 rounded-sm bg-accent" />Paid</span>
         <span className="inline-flex items-center gap-2"><span aria-hidden className="size-2 rounded-sm bg-accent/35" />Still to pay</span>
@@ -265,7 +274,7 @@ export function Overview({
               label={left !== null && left < 0 ? 'Over budget' : 'Left in budget'}
               value={left === null ? '—' : formatMoney(String(Math.abs(left)), currency, true)}
               tone={left === null ? undefined : left < 0 ? 'danger' : 'success'}
-              note={left === null ? 'Needs a budget' : `After the estimate: ${Math.round(used ?? 0)}% used`}
+              note={left === null ? 'Needs a budget' : `${Math.round(used ?? 0)}% used by ${HORIZONS.find((h) => h.value === horizon)?.label}`}
             />
           </div>
         </Panel>

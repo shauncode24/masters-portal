@@ -130,14 +130,25 @@ def _documents(conn: Conn, user_id: UUID, application_ids: list[UUID]) -> dict[U
     return out
 
 
+def _blocked(conn: Conn, user_id: UUID) -> set[UUID]:
+    """Applications with an open task that still waits on another."""
+    return {r["application_id"] for r in conn.execute(
+        "select distinct t.application_id from app.task t "
+        "join app.task_dependency d on d.task_id = t.id join app.task w on w.id = d.depends_on_id "
+        "where t.user_id = %s and not t.done and not w.done", [user_id],
+    ).fetchall()}
+
+
 def _row(
-    r: dict, requirements: list[dict], items: list[dict], facts: Facts, today: date, progress: dict
+    r: dict, requirements: list[dict], items: list[dict], facts: Facts, today: date, progress: dict, blocked: bool
 ) -> ProgrammeRow:
     lines, _ = readiness.evaluate(r, requirements, items, facts, today)
     warned, intake_match = readiness.warnings(r, facts)
+    checks = eligibility.missing_documents(requirements, facts) + eligibility.checklist_missing(items, facts)
     return ProgrammeRow(
+        ready=readiness.is_ready(items, progress, blocked, lines, checks),
         **{k: r[k] for k in ProgrammeRow.model_fields if k in r and k not in (
-            "university", "eligibility", "days_left", "fit", "warnings", "intake_match", "field_match")},
+            "university", "eligibility", "days_left", "fit", "warnings", "intake_match", "field_match", "ready")},
         **progress,
         fit=readiness.profile_fit(lines), warnings=warned, intake_match=intake_match,
         field_match=readiness.field_match(r, facts),
@@ -158,8 +169,10 @@ def list_programmes(
     ids = [r["application_id"] for r in rows]
     progress = _progress(conn, user_id, ids)
     items = _documents(conn, user_id, ids)
+    blocked = _blocked(conn, user_id)
     out = [
-        _row(r, reqs[r["id"]], items[r["application_id"]], facts, today, progress[r["application_id"]])
+        _row(r, reqs[r["id"]], items[r["application_id"]], facts, today, progress[r["application_id"]],
+             r["application_id"] in blocked)
         for r in rows
     ]
     return out, sum(1 for p in out if not p.accepted)
@@ -228,7 +241,7 @@ def get_detail(
     requirements = _requirements(conn, user_id, [programme_id])[programme_id]
     progress = _progress(conn, user_id, [application_id])[application_id]
     items = _documents(conn, user_id, [application_id])[application_id]
-    row = _row(r, requirements, items, facts, today, progress)
+    row = _row(r, requirements, items, facts, today, progress, application_id in _blocked(conn, user_id))
     deadline = r["test_score_deadline"] or r["deadline"]
     next_actions = readiness.next_actions(r, requirements, items, recommenders_of(conn, user_id, application_id), facts, today)
     evaluated = []
@@ -259,14 +272,6 @@ def get_detail(
         # Germany asks for the German grade even when the minimum is written another way.
         r_de = {**r, "gpa_scale": "de"}
         grade, how = eligibility.converted_grade(r_de, facts)
-    # Nothing is missing, no task still waits on another, and the checklist is done.
-    open_documents = any(d["required"] and d["status"] not in ("final", "submitted") for d in items)
-    open_letters = any(x["status"] not in ("submitted", "declined") for x in recommenders)
-    ready = (
-        not any(c.code in ("missing", "incomplete", "unreadable") for c in checks)
-        and not any(t.blocked_by for t in task_list if not t.done)
-        and not open_documents and not open_letters
-    )
     extra = {
         k: r[k] for k in ProgrammeDetail.model_fields
         if k in r and k not in ProgrammeRow.model_fields and k not in (
@@ -277,7 +282,7 @@ def get_detail(
     return ProgrammeDetail(
         **row.model_dump(), **extra,
         application_notes=r["application_notes"], requirements=evaluated, checks=checks,
-        history=history, offers=offers, tasks=task_list, ready=ready,
+        history=history, offers=offers, tasks=task_list,
         admission_checks=eligibility.admission_checks(r, facts, items, requirements),
         next_actions=next_actions,
         grade_converted=grade, grade_how=how,
@@ -300,6 +305,8 @@ def _document_out(d: dict, facts: Facts) -> DocumentItemOut:
     shared = bool(slot) and slot not in ("sop", "lor")
     available = d["document_id"] is not None or (shared and bool(have))
     attention = "No file selected" if not available and d["status"] != "not_started" else None
+    if slot == "aps" and facts.aps_received and "aps" not in facts.uploaded and d["document_id"] is None:
+        attention = "Marked received in your profile: upload the certificate to finish this."
     return DocumentItemOut(
         **d, have=have, file="available" if available else "missing",
         source="profile" if shared else "programme", attention=attention,
@@ -385,7 +392,7 @@ def create_programme(conn: Conn, user_id: UUID, data: ProgrammeIn) -> UUID:
     return row["id"]
 
 
-def update_programme(conn: Conn, user_id: UUID, programme_id: UUID, data: ProgrammeIn, fx=None) -> None:
+def update_programme(conn: Conn, user_id: UUID, programme_id: UUID, data: ProgrammeIn, fx=None, facts: Facts | None = None) -> None:
     found = conn.execute(
         "select p.university_id, p.opens_on, p.deadline, a.id as application_id, a.status from app.programme p "
         "join app.application a on a.programme_id = p.id where p.id = %s and p.user_id = %s",
@@ -430,8 +437,9 @@ def update_programme(conn: Conn, user_id: UUID, programme_id: UUID, data: Progra
         if fx is not None and any(f in application_values for f in FEE_FIELDS):
             fees.push(conn, user_id, found["application_id"], fx)
     if data.status and data.status != found["status"]:
-        _check_ready(conn, user_id, found["application_id"], data.status, data.confirm_submit)
+        _check_ready(conn, user_id, found["application_id"], data.status, data.confirm_submit, facts)
         change_status(conn, user_id, found["application_id"], data.status, None)
+    _drop_empty_university(conn, user_id, found["university_id"])
 
 
 def delete_programme(conn: Conn, user_id: UUID, programme_id: UUID) -> None:
@@ -447,11 +455,15 @@ def delete_programme(conn: Conn, user_id: UUID, programme_id: UUID) -> None:
     ).fetchone()
     if not gone:
         raise _missing_programme
-    # A university with no programmes left has nothing to show.
+    _drop_empty_university(conn, user_id, gone["university_id"])
+
+
+def _drop_empty_university(conn: Conn, user_id: UUID, university_id: UUID) -> None:
+    """A university with no programmes left has nothing to show."""
     conn.execute(
         "delete from app.university u where u.id = %s and u.user_id = %s "
         "and not exists (select 1 from app.programme p where p.university_id = u.id)",
-        [gone["university_id"], user_id],
+        [university_id, user_id],
     )
 
 
@@ -571,7 +583,9 @@ def _application(conn: Conn, user_id: UUID, application_id: UUID) -> dict:
     return row
 
 
-def _check_ready(conn: Conn, user_id: UUID, application_id: UUID, status: str, confirmed: bool | None) -> None:
+def _check_ready(
+    conn: Conn, user_id: UUID, application_id: UUID, status: str, confirmed: bool | None, facts: Facts | None
+) -> None:
     """Saying an application has been sent, with things still open, takes a second yes."""
     if confirmed or status not in ("submitted", "under_review"):
         return
@@ -587,6 +601,12 @@ def _check_ready(conn: Conn, user_id: UUID, application_id: UUID, status: str, c
         "and status not in ('submitted', 'declined')", [application_id, user_id],
     ).fetchone()["n"]
     problems = []
+    if facts:
+        r = conn.execute(_SELECT + " and a.id = %s", [user_id, application_id]).fetchone()
+        requirements = _requirements(conn, user_id, [r["id"]])[r["id"]]
+        lines, _ = readiness.evaluate(r, requirements, _documents(conn, user_id, [application_id])[application_id], facts, clock.today())
+        if failed := readiness.unmet(lines):
+            problems.append("Not met: " + ", ".join(failed) + ".")
     if not items:
         problems.append("The document checklist is empty.")
     elif open_:
@@ -628,7 +648,7 @@ FEE_FIELDS = ("fee_amount", "fee_currency", "fee_status", "fee_paid_on")
 
 
 def update_application(
-    conn: Conn, user_id: UUID, application_id: UUID, data: ApplicationIn, fx=None
+    conn: Conn, user_id: UUID, application_id: UUID, data: ApplicationIn, fx=None, facts: Facts | None = None
 ) -> UUID:
     current = _application(conn, user_id, application_id)
     changed = data.model_fields_set
@@ -643,7 +663,7 @@ def update_application(
     if fx is not None and any(f in values for f in FEE_FIELDS):
         fees.push(conn, user_id, application_id, fx)
     if data.status:
-        _check_ready(conn, user_id, application_id, data.status, data.confirm_submit)
+        _check_ready(conn, user_id, application_id, data.status, data.confirm_submit, facts)
         change_status(conn, user_id, application_id, data.status, data.status_note)
     return current["programme_id"]
 

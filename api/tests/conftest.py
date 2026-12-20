@@ -21,7 +21,7 @@ from app.worker.runner import Worker
 ADMIN_DATABASE_URL = os.environ.get(
     "TEST_ADMIN_DATABASE_URL", "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
 )
-PASSWORD = "synthetic-test-password"
+PASSWORD = "synthetic-test-passw0rd"
 
 
 @dataclass

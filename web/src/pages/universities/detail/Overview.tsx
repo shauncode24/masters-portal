@@ -1,5 +1,5 @@
 import { ArrowRight, Circle, Pencil } from 'lucide-react'
-import { type ReactNode } from 'react'
+import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { countryName, termLabel } from '../../../lib/countries'
 import { daysWords, formatDay, formatMoney, GPA_SCALES, parseDay, policyLabel, SETTLED } from '../../../lib/planner'
@@ -21,13 +21,23 @@ interface Todo {
 const GROUPS = { in_progress: 'In progress', ready: 'Ready to submit', not_started: 'Not started', waiting: 'Waiting for someone else' } as const
 const DATE_KIND: Record<string, string> = { opens_on: 'Milestone', decision_date: 'Decision' }
 
+/** Whether the programme says what it asks. Document checks come from the checklist, not from it. */
+export const requirementsEntered = (p: Detail) =>
+  p.requirements.length > 0 || p.admission_checks.some((c) => !c.key.startsWith('doc:'))
+
+/** The next steps listed for a programme; the header counts the same ones. */
+export function openItems(p: Detail): Todo[] {
+  const steps = p.next_actions.map((a, i) => ({ key: `step-${i}`, text: a.label, tab: a.tab as TabKey, sub: a.sub ?? undefined, edit: false, group: a.group }))
+  return steps.length ? [...steps, ...todos(p).filter((t) => ['recheck', 'cost', 'budget'].includes(t.key))] : todos(p)
+}
+
 /** What is still open, from the figures on the page. Nothing here is a guess. */
 function todos(p: Detail): Todo[] {
   const out: Todo[] = []
   const settled = SETTLED.includes(p.status)
   if (!p.deadline) out.push({ key: 'deadline', text: 'Add the application deadline.', edit: true })
   if (p.recheck) out.push({ key: 'recheck', text: 'You flagged the requirements for a recheck.', tab: 'admission', sub: 'yours' })
-  if (!p.requirements.length && !p.admission_checks.length) out.push({ key: 'req', text: 'Enter the admission requirements to see whether you qualify.', tab: 'admission', sub: 'yours' })
+  if (!requirementsEntered(p)) out.push({ key: 'req', text: 'Enter the admission requirements to see whether you qualify.', tab: 'admission', sub: 'yours' })
   if (p.eligibility.not_met) out.push({ key: 'notmet', text: `${p.eligibility.not_met} requirement${p.eligibility.not_met === 1 ? ' is' : 's are'} not met by your profile.`, tab: 'admission', sub: p.admission_checks.some((c) => c.verdict === 'not_met') ? 'rules' : 'yours' })
   if (p.checks.length) out.push({ key: 'checks', text: `${p.checks.length} document or test result${p.checks.length === 1 ? ' is' : 's are'} missing from your profile.`, tab: 'admission', sub: 'yours' })
   if (!settled) {
@@ -50,16 +60,39 @@ function Column({ label, big, sub, children }: { label: string; big: ReactNode; 
       <p className="mt-1 font-serif text-xl font-medium tracking-tight">{big}</p>
       <p className="min-h-5 text-compact text-text-muted">{sub}</p>
       <dl className="mt-4">{children}</dl>
+      <Empty>{children}</Empty>
     </div>
   )
 }
 
-function Fact({ k, v, edit, tone = '' }: { k: string; v: ReactNode; edit: string; tone?: string }) {
+type FactProps = { k: string; v: ReactNode; edit: string; tone?: string }
+
+/** The facts with no value, named together so that they do not bury the ones that have one. */
+function Empty({ children }: { children: ReactNode }) {
+  const empty = Children.toArray(children)
+    .flat()
+    .filter((c): c is ReactElement<FactProps> => isValidElement(c) && c.type === Fact && !(c.props as FactProps).v)
+  if (!empty.length) return null
+  return (
+    <p className="border-t border-border pt-2.5 text-compact text-text-muted">
+      Not added:{' '}
+      {empty.map((c, i) => (
+        <Fragment key={c.props.k}>
+          {i > 0 && ', '}
+          <Link to={c.props.edit} className="underline decoration-dashed underline-offset-4">{c.props.k}</Link>
+        </Fragment>
+      ))}
+    </p>
+  )
+}
+
+function Fact({ k, v, tone = '' }: FactProps) {
+  if (!v) return null
   return (
     <div className="flex items-baseline justify-between gap-4 border-t border-border py-2.5 text-compact">
       <dt className="shrink-0 text-text-muted">{k}</dt>
       <dd className={`min-w-0 text-right font-medium break-words ${tone}`}>
-        {v || <Link to={edit} className="font-normal text-text-muted underline decoration-dashed underline-offset-4">Not added</Link>}
+        {v}
       </dd>
     </div>
   )
@@ -87,7 +120,7 @@ function Facts({ p }: { p: Detail }) {
       <header className="flex flex-wrap items-baseline justify-between gap-3 border-b border-border px-6 py-4">
         <div className="flex flex-wrap items-baseline gap-3">
           <h2 className="font-serif text-lg font-medium">Programme facts</h2>
-          {missing.length > 0 && <span className="text-xs text-warning">{missing.length} not entered: {missing.join(', ')}</span>}
+          {missing.length > 0 && <span className="text-xs text-warning">{missing.length} key {missing.length === 1 ? 'fact' : 'facts'} not entered: {missing.join(', ')}</span>}
         </div>
         <Link to={edit} className="inline-flex items-center gap-1 text-compact text-accent"><Pencil aria-hidden className="size-3.5" /> Edit</Link>
       </header>
@@ -160,7 +193,8 @@ function Readiness({ p, go }: { p: Detail; go: Go }) {
   const have = p.fit.have.length
   const total = need.length + e.verify + have
   const share = (n: number) => `${total ? (n / total) * 100 : 0}%`
-  const done = !need.length && (have > 0 || e.total > 0)
+  const entered = requirementsEntered(p)
+  const done = entered && !need.length && (have > 0 || e.total > 0)
   const href = (l: (typeof need)[number]) => l.to ?? `/universities/${p.id}${l.tab ? `?tab=${l.tab}${l.sub ? `&sub=${l.sub}` : ''}` : ''}`
   return (
     <section id="readiness" className="scroll-mt-20 space-y-4">
@@ -187,6 +221,12 @@ function Readiness({ p, go }: { p: Detail; go: Go }) {
             ))}
           </dl>
           {done && <p className="text-compact font-medium text-success">Your profile currently satisfies all listed admission requirements.</p>}
+          {!entered && (
+            <p className="text-compact text-warning">
+              Admission requirements are not entered, so only your documents are checked.{' '}
+              <button type="button" onClick={() => go('admission', 'yours')} className="font-medium text-accent">Add the requirements</button>
+            </p>
+          )}
         </>
       ) : (
         <p className="text-compact text-text-muted">
@@ -222,9 +262,8 @@ function Readiness({ p, go }: { p: Detail; go: Go }) {
 }
 
 export function OverviewTab({ p, go }: { p: Detail; go: Go }) {
-  const steps = p.next_actions.map((a, i) => ({ key: `step-${i}`, text: a.label, tab: a.tab as TabKey, sub: a.sub ?? undefined, edit: false, group: a.group }))
-  const items: Todo[] = steps.length ? [...steps, ...todos(p).filter((t) => ['recheck', 'cost', 'budget'].includes(t.key))] : todos(p)
-  const groups = steps.length
+  const items = openItems(p)
+  const groups = p.next_actions.length
     ? (Object.keys(GROUPS) as (keyof typeof GROUPS)[])
         .map((key) => ({ key, title: GROUPS[key], rows: items.filter((t) => (t.group ?? 'not_started') === key) }))
         .filter((g) => g.rows.length)

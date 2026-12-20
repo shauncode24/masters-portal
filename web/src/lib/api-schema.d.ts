@@ -4443,6 +4443,8 @@ export interface components {
              */
             status: "interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "enrolled" | "archived";
             eligibility: components["schemas"]["Eligibility"];
+            /** Ready */
+            ready: boolean;
             /** Department */
             department?: string | null;
             /** Credits */
@@ -4626,8 +4628,6 @@ export interface components {
             offers: components["schemas"]["OfferOut"][];
             /** Tasks */
             tasks: components["schemas"]["TaskOut"][];
-            /** Ready */
-            ready: boolean;
         };
         /**
          * ProgrammeIn
@@ -4870,6 +4870,8 @@ export interface components {
              */
             status: "interested" | "shortlisted" | "researching" | "preparing" | "submitted" | "under_review" | "decision" | "enrolled" | "archived";
             eligibility: components["schemas"]["Eligibility"];
+            /** Ready */
+            ready: boolean;
             /** Department */
             department?: string | null;
             /** Credits */

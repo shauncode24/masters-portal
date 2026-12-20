@@ -200,16 +200,19 @@ def _discard(conn: Conn, user_id: UUID, row: dict, replacement: UUID | None = No
         {"id": row["id"], "user": user_id},
     ).fetchall()]
     kept = [*ids, replacement] if replacement else ids
+    entered = None
     if not _is_marksheet(slot):
         pass
     elif conn.execute(
         "select 1 from app.document where user_id = %s and slot = %s and superseded_by is null "
         "and not (id = any(%s))", [user_id, slot, kept],
     ).fetchone():
+        entered = _snapshot(conn, user_id, slot)
         _retract(conn, user_id, slot, ids)
     elif slot.startswith("semester:") and replacement and reading:
         _await_semester(conn, user_id, slot, replacement)
     else:
+        entered = _snapshot(conn, user_id, slot)
         _clear(conn, user_id, slot)
     for document_id in ids:
         if replacement:
@@ -219,7 +222,7 @@ def _discard(conn: Conn, user_id: UUID, row: dict, replacement: UUID | None = No
                     f"update app.{table} set document_id = %s where document_id = %s and user_id = %s",
                     [replacement, document_id, user_id],
                 )
-        bin_.keep_document(conn, user_id, document_id)
+        bin_.keep_document(conn, user_id, document_id, entered if document_id == row["id"] else None)
         conn.execute("delete from app.document where id = %s and user_id = %s", [document_id, user_id])
         log(conn, user_id, "document.deleted", {"document_id": str(document_id), "slot": slot, "name": row["filename"]})
 
@@ -258,6 +261,67 @@ def _clear(conn: Conn, user_id: UUID, slot: str) -> None:
     _forget(conn, user_id, [record_id, *rows])
     # The rows go with it.
     conn.execute(f"delete from app.{table} where id = %s and user_id = %s", [record_id, user_id])
+
+
+def _snapshot(conn: Conn, user_id: UUID, slot: str) -> dict | None:
+    """The record a marksheet filled, with everything hanging off it, as it is now."""
+    found = _filled_by(conn, user_id, slot)
+    if not found:
+        return None
+    (table, _, child, _, _), record_id, rows = found
+
+    def take(name: str, column: str, ids: list) -> list[dict]:
+        return [r["row"] for r in conn.execute(
+            sql.SQL("select to_jsonb(t) as row from app.{} t where user_id = %s and {} = any(%s)").format(
+                sql.Identifier(name), sql.Identifier(column)), [user_id, ids]).fetchall()]
+
+    data = {
+        "record": take(table, "id", [record_id])[0], "rows": take(child, "id", rows),
+        "provenance": take("field_provenance", "record_id", [record_id, *rows]),
+    }
+    if child == "academic_course":
+        data["course_fact"] = take("course_fact", "course_id", rows)
+        links = (("fit_item", "course_id"), ("syllabus_section", "course_id"),
+                 ("syllabus_section", "suggested_course_id"))
+        data["links"] = [
+            [name, column, row["id"], row[column]]
+            for name, column in links for row in take(name, column, rows)
+        ]
+    return data
+
+
+def restore_values(conn: Conn, user_id: UUID, document: dict, data: dict | None) -> None:
+    """After a marksheet comes back from the bin, put back what was entered from it.
+
+    Values entered since are never overwritten; the file is read again instead.
+    """
+    slot = document["slot"]
+    if not _is_marksheet(slot):
+        return
+    if not data or _filled_by(conn, user_id, slot):
+        if document["extraction"] == "done":
+            conn.execute("update app.document set extraction = 'queued' where id = %s and user_id = %s",
+                         [document["id"], user_id])
+            jobs.enqueue(conn, user_id, "extract", {"document_id": str(document["id"])})
+        return
+    semester = slot.startswith("semester:")
+    table, _, child, _, _ = _SEMESTER if semester else _SCHOOL
+    bin_.insert_row(conn, table, data["record"])
+    for row in data["rows"]:
+        bin_.insert_row(conn, child, row)
+    for row in data.get("course_fact", []):
+        bin_.insert_row(conn, "course_fact", row)
+    for row in data["provenance"]:
+        if row["document_id"] and not conn.execute(
+            "select 1 from app.document where id = %s and user_id = %s", [row["document_id"], user_id]
+        ).fetchone():
+            row = dict(row, document_id=None)
+        bin_.insert_row(conn, "field_provenance", row)
+    for name, column, row_id, course_id in data.get("links", []):
+        conn.execute(
+            sql.SQL("update app.{} set {} = %s where id = %s and user_id = %s and {} is null").format(
+                sql.Identifier(name), sql.Identifier(column), sql.Identifier(column)),
+            [course_id, row_id, user_id])
 
 
 def _await_semester(conn: Conn, user_id: UUID, slot: str, document_id: UUID) -> None:

@@ -274,7 +274,7 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
               const complete = !n.missing && n.done === n.of
               const active = current === def.id
               return (
-                <li key={def.id} className="relative min-w-44 flex-1">
+                <li key={def.id} className="relative min-w-28 flex-1">
                   {/* The line back to the step before. It stops short of both dots. */}
                   {i > 0 && <span aria-hidden className="absolute top-2.5 right-[calc(50%+0.875rem)] h-px w-[calc(100%-1.75rem)] bg-border-strong" />}
                   <button
@@ -295,9 +295,9 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
                     >
                       {complete && !active ? <Check className="size-3" /> : i + 1}
                     </span>
-                    <span className="whitespace-nowrap">
+                    <span>
                       <span className={active ? 'font-semibold text-text' : 'text-text-muted'}>{def.title}</span>
-                      <span className={`ml-1.5 tabular-nums ${n.missing ? 'text-warning' : n.done === n.of ? 'text-success' : 'text-text-muted'}`}>
+                      <span className={`block tabular-nums ${n.missing ? 'text-warning' : n.done === n.of ? 'text-success' : 'text-text-muted'}`}>
                         {n.missing ? 'Required' : `${n.done}/${n.of}`}
                       </span>
                     </span>

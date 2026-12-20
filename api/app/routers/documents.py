@@ -40,7 +40,8 @@ def upload_document(
 ) -> Profile:
     settings = request.app.state.settings
     data = file.file.read(settings.upload_limit_mb * 1024 * 1024 + 1)
-    documents.upload(
+    storage = request.app.state.storage
+    document_id = documents.upload(
         db,
         request.app.state.storage,
         settings,
@@ -51,6 +52,9 @@ def upload_document(
         data,
         replaces,
     )
+    row = documents.get_row(db, user.id, document_id)
+    paths = [p for p in (row["storage_path"], row["view_path"]) if p]
+    request.state.on_failure.append(lambda: storage.remove(paths))
     return current_profile(request, db, user)
 
 

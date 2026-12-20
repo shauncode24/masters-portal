@@ -268,10 +268,15 @@ def update_expense(
 
 def delete_expense(conn: Conn, user_id: UUID, expense_id: UUID) -> None:
     bin_.keep_expense(conn, user_id, expense_id)
-    if not conn.execute(
-        "delete from app.expense where id = %s and user_id = %s returning id", [expense_id, user_id]
-    ).fetchone():
+    gone = conn.execute(
+        "delete from app.expense where id = %s and user_id = %s returning *", [expense_id, user_id]
+    ).fetchone()
+    if not gone:
         raise _missing
+    if gone["category"] == "application_fee" and gone["status"] == "paid" and gone["application_id"]:
+        conn.execute(
+            "update app.application set fee_status = 'unpaid', fee_paid_on = null "
+            "where id = %s and user_id = %s and fee_status = 'paid'", [gone["application_id"], user_id])
     # The receipt files stay, under "other".
     profile_service._release_documents(conn, user_id, f"receipt:{expense_id}")
 
@@ -765,9 +770,12 @@ def programme_costs(
             if e["application_id"] == p["application_id"]
             or (e["application_id"] is None and e["university_id"] == p["university_id"])
         ]
+        # Already in the estimate, or (a blocked account) money to show rather than to spend.
+        covered = {"application_fee", "blocked_account"}
+        covered |= {key for key in ("tuition", "living") if by.get(key) is not None}
         converted = [
             _convert(e["amount"], e["currency"], to, table, None, None).amount
-            for e in linked_rows if e["amount"] is not None and e["category"] != "application_fee"
+            for e in linked_rows if e["amount"] is not None and e["category"] not in covered
         ]
         missing = [m for m in estimate.missing if m not in ("semester contribution",)]
         if "application fee" in missing:

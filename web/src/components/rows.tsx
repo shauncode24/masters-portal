@@ -65,7 +65,7 @@ export function Panel({
   return (
     <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface">
       <div
-        className={`flex items-center justify-between gap-3 px-4 py-3 ${
+        className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap ${
           tone === 'accent' ? 'bg-accent/10' : 'bg-surface-muted'
         } ${open ? 'border-b border-border' : ''}`}
       >
@@ -79,7 +79,12 @@ export function Panel({
           {heading}
         </button>
         {/* Using a control in the header shows what it changes. */}
-        {action && <div onClick={() => setOpen(true)}>{action}</div>}
+        {action && (
+          // On a phone it takes its own line, under the title and the fold button.
+          <div onClick={() => setOpen(true)} className="max-sm:order-last max-sm:flex max-sm:basis-full max-sm:justify-end">
+            {action}
+          </div>
+        )}
         {/* At the far end, after any action. The title button is the one keyboards and screen readers use. */}
         <button
           type="button"

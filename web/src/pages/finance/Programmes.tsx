@@ -12,7 +12,7 @@ const FIGURES: { label: string; value: 'tuition_total' | 'application_fee' | 'li
   { label: 'Tuition', value: 'tuition_total', missing: ['tuition', 'duration'] },
   { label: 'Fee', value: 'application_fee', missing: ['fee'] },
   { label: 'Living', value: 'living', missing: ['living'] },
-  { label: 'Logged', value: 'linked' },
+  { label: 'Other logged', value: 'linked' },
 ]
 
 export function Programmes() {

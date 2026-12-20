@@ -13,7 +13,13 @@ export function NewPasswordForm({ onSaved }: { onSaved?: () => void }) {
     setResult(undefined)
     const { error } = await supabase.auth.updateUser({ password })
     setBusy(false)
-    if (error) return setResult({ tone: 'danger', message: error.message })
+    if (error) {
+      const message =
+        error.code === 'reauthentication_needed'
+          ? 'For safety, sign out, sign in again and then change your password.'
+          : error.message
+      return setResult({ tone: 'danger', message })
+    }
     setPassword('')
     setResult({ tone: 'success', message: 'Password changed.' })
     onSaved?.()
@@ -27,7 +33,7 @@ export function NewPasswordForm({ onSaved }: { onSaved?: () => void }) {
         autoComplete="new-password"
         required
         minLength={10}
-        hint="At least 10 characters."
+        hint="At least 10 characters, with letters and numbers."
         value={password}
         onChange={(event) => setPassword(event.target.value)}
       />

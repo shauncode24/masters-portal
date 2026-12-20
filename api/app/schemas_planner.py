@@ -340,6 +340,8 @@ class ProgrammeRow(BaseModel):
     application_id: UUID
     status: Status
     eligibility: Eligibility
+    # Nothing missing or unmet, no task waiting on another, every document and letter in.
+    ready: bool
     department: str | None = None
     credits: Num | None = None
     credit_unit: CreditUnit = "ects"
@@ -593,9 +595,6 @@ class ProgrammeDetail(ProgrammeRow):
     history: list[HistoryOut]
     offers: list[OfferOut]
     tasks: list[TaskOut]
-    # No missing document and no unfinished task that blocks submission.
-    ready: bool
-
 
 class ProgrammeList(BaseModel):
     programmes: list[ProgrammeRow]

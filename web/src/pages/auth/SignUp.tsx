@@ -103,7 +103,7 @@ export function SignUp() {
           autoComplete="new-password"
           required
           minLength={10}
-          hint="At least 10 characters."
+          hint="At least 10 characters, with letters and numbers."
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />

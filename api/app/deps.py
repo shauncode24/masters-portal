@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Annotated
@@ -62,13 +63,23 @@ User = Annotated[CurrentUser, Depends(current_user)]
 
 
 def user_connection(request: Request, user: User) -> Iterator[Conn]:
-    with request.app.state.database.user(user.claims) as conn:
-        yield conn
-        # A change anywhere can settle something elsewhere (a file ticks a checklist item).
-        if request.method not in ("GET", "HEAD", "OPTIONS"):
-            from .services import context
+    # What to undo outside the database if the transaction does not commit.
+    request.state.on_failure = []
+    try:
+        with request.app.state.database.user(user.claims) as conn:
+            yield conn
+            # A change anywhere can settle something elsewhere (a file ticks a checklist item).
+            if request.method not in ("GET", "HEAD", "OPTIONS"):
+                from .services import context
 
-            context.sync_after_write(request, conn, user.id, user.email)
+                context.sync_after_write(request, conn, user.id, user.email)
+    except Exception:
+        for undo in request.state.on_failure:
+            try:
+                undo()
+            except Exception:
+                logging.getLogger(__name__).exception("could not undo after a failed request")
+        raise
 
 
 # "function" scope commits before the response is sent, so a failed commit is reported

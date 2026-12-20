@@ -294,3 +294,16 @@ The owner's UI/UX audit was checked against the code and turned into [ui-audit-p
 - **Settings:** Delete account on its own at the foot.
 - **Checked:** web type check, colour check, 39 web tests, build, Edge at 1366 and 390 px with a throwaway account (since deleted). Full API suite: 513 passed. Not checked: dark theme on these pages, Germany mode, a real phone.
 - **Follow-up (owner):** the estimated cost panel is back to its earlier layout; Finance > Programmes is now a compact table; collapse arrows sit at the far end of every card and row header, after any file button.
+
+## Final audit and fixes, 20 Dec 2026 (not committed)
+
+An audit of the whole app, then fixes for what it found.
+
+- Money: US proof of funds is a one-off blocked-account cost (migration `20261231030000_audit_fixes.sql` corrects rows already written); an accepted-offer plan cannot be applied twice; programme costs no longer count linked expenses twice; deleting a paid fee expense marks the fee unpaid.
+- Data safety: deleting and restoring a marksheet brings the typed values back; restoring a receipt re-links it; the worker purges the bin after 30 days; a failed upload removes its stored file; the export streams and includes binned files.
+- Correctness: "ready to submit" now also needs requirements met, nothing blocked and no missing or expired document; automatic ticks only touch the chosen country; TOEFL scores on different scales show "verify"; renaming a university leaves no empty one.
+- Screens: corrected delete, budget and finance wording; "Requirements not entered"; one open-item count; empty programme facts on one line; stepper fits a laptop; next deadline shown once; a "More" phone tab; phone fixes for CGPA, calendar filters and the cash-flow chart.
+- Sign-up: passwords need letters and numbers, and changing one needs a recent sign-in (local config; hosted project is on the owner list).
+- Tests: `api/tests/test_audit_december.py` covers the backend faults.
+
+Left as they are: every save still re-syncs all of the chosen country's applications, and some reads write (speed and tidiness, no wrong results seen); uploaded certificates stay "drafted" until you mark them final (your earlier choice that the app never ticks "final"), now worded "Check and mark final"; the backups are yours to replace.

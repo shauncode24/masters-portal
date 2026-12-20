@@ -27,7 +27,11 @@ PER_APPLICATION = ("sop", "lor")
 
 def sync_all(conn: Conn, user_id: UUID, facts: Facts, fx, today: date | None = None) -> None:
     today = today or clock.today()
-    for row in conn.execute("select id from app.application where user_id = %s", [user_id]).fetchall():
+    for row in conn.execute(
+        "select a.id from app.application a join app.programme p on p.id = a.programme_id "
+        "join app.university u on u.id = p.university_id where a.user_id = %s and u.country = %s",
+        [user_id, facts.country],
+    ).fetchall():
         sync_application(conn, user_id, row["id"], facts, fx, today)
     from . import visa
 

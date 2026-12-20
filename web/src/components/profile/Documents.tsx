@@ -170,8 +170,8 @@ function Entry({ doc }: { doc: Doc }) {
   const confirmRemove = (target: Doc) =>
     window.confirm(
       single
-        ? `Delete the file "${target.filename}"? The marks and details entered for this ${period} are cleared too.`
-        : `Delete the file "${target.filename}"? This cannot be undone.`,
+        ? `Delete the file "${target.filename}"? The marks and details entered for this ${period} are cleared too. It stays in the bin for 30 days, and restoring it brings them back.`
+        : `Delete the file "${target.filename}"? It stays in the bin for 30 days.`,
     ) &&
     remove.mutate(target.id)
 

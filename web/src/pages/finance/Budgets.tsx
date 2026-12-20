@@ -72,7 +72,7 @@ export function Budgets() {
   return (
     <div className="space-y-6">
       <p className="text-compact text-text-muted">
-        Budgets are entered in {currency}, the currency chosen above. Everything is compared with the estimate for the country you are looking at; costs without an amount are counted only once you enter them.
+        Budgets are entered in {currency}, the currency chosen above. Everything is compared with the estimate for the country you are looking at; costs without an amount are counted only once you enter them. The estimate here is everything entered, whatever period Overview is showing.
       </p>
       <section className="space-y-2">
         <h2 className="font-serif text-lg font-medium">Overall</h2>

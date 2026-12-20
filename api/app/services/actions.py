@@ -69,6 +69,17 @@ def accept_plan(conn: Conn, user_id: UUID, application_id: UUID) -> AcceptPlan:
 
     if a["status"] != "enrolled":
         lines.append(PlanLine(key="stage", label="Move the application to Enrolled", detail=where))
+    planned = [r["title"] for r in conn.execute(
+        "select title from app.expense where user_id = %s and application_id = %s", [user_id, application_id]).fetchall()]
+    asked = [r["title"] for r in conn.execute(
+        "select title from app.task where user_id = %s and application_id = %s", [user_id, application_id]).fetchall()]
+    done = {
+        "expense:tuition": any(t.startswith("First semester tuition:") for t in planned),
+        "expense:contribution": any(t.startswith("Semester contribution:") for t in planned),
+        "expense:funds": any(t.startswith(("Blocked account:", "Proof of funds:")) for t in planned),
+        "task:reply": any(t.startswith("Confirm your place at ") for t in asked),
+        "task:visa": "Start the visa and relocation checklist" in asked,
+    }
     start = _start(a)
     cur = a["tuition_currency"]
     first = _semester_tuition(a)
@@ -122,6 +133,9 @@ def accept_plan(conn: Conn, user_id: UUID, application_id: UUID) -> AcceptPlan:
             key="archive_others", label=f"Archive your {others} other open application{'s' if others != 1 else ''} in {countries.NAMES[a['country']]}",
             default=False,
         ))
+    for line in lines:
+        if done.get(line.key):
+            line.blocked, line.detail = "Already added.", None
     return AcceptPlan(application_id=application_id, programme_id=a["programme_id"], response="accepted", lines=lines)
 
 
@@ -129,7 +143,7 @@ def _planned_expense(conn: Conn, user_id: UUID, a: dict, *, title: str, category
     """Fill a starter cost that has no amount yet, or add a planned one."""
     starter = conn.execute(
         "select id from app.expense where user_id = %s and category = %s and amount is null and country = %s "
-        "and application_id is null and status = 'estimated' order by created_at limit 1",
+        "and application_id is null and status = 'estimated' and recurrence = 'none' order by created_at limit 1",
         [user_id, category, a["country"]],
     ).fetchone()
     values = {
@@ -166,9 +180,8 @@ def apply_plan(conn: Conn, user_id: UUID, application_id: UUID, keys: list[str],
                          stage="study", amount=a["semester_contribution"], due=start or today)
         done.append("semester contribution planned")
     if "expense:funds" in chosen:
-        category = "blocked_account" if a["country"] == "de" else "living"
         label = "Blocked account" if a["country"] == "de" else "Proof of funds"
-        _planned_expense(conn, user_id, a, title=f"{label}: {a['university']}", category=category,
+        _planned_expense(conn, user_id, a, title=f"{label}: {a['university']}", category="blocked_account",
                          stage="visa", amount=a["funds_proof_amount"], due=(start - timedelta(days=90)) if start else today)
         done.append("funds planned")
     offer = conn.execute(
