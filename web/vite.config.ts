@@ -27,10 +27,10 @@ export default defineConfig({
     themeColorMeta(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon-32.png'],
+      includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/favicon-96.png', 'icons/logo.png'],
       manifest: {
-        name: 'Departure',
-        short_name: 'Departure',
+        name: 'Ascendence',
+        short_name: 'Ascendence',
         description: "Track a Master's journey to the US or Germany.",
         start_url: '/',
         display: 'standalone',

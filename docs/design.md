@@ -6,7 +6,7 @@ A calm personal command center. The user checks it often, mostly to answer: what
 
 ## Navigation
 
-The layout follows the owner's screenshots in `designs/` (layout only; the colours are ours). The app is shown as **Departure**.
+The layout follows the owner's screenshots in `designs/` (layout only; the colours are ours). The app is shown as **Ascendence**, with the owner's logo (`web/public/icons/`).
 
 - **Phone:** bottom tabs Home, Profile, Unis, Calendar, Money. Visa, Copilot and Settings are in the account menu.
 - **Desktop sidebar** (from the owner's second design): brand block with the chosen intake; Dashboard, My Profile, Universities, Calendar, Finance; a divider; Review queue (count of records to confirm), Visa, AI Copilot, Settings; the account card at the foot (sign out). The sidebar collapses to icons, and its edge drags between 176 and 320 px (arrow keys work; double-click restores 208 px). The choice is kept per device. Smaller type; headings use a serif (Newsreader).

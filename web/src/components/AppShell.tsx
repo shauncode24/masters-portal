@@ -133,12 +133,7 @@ function Brand({ collapsed, toggle }: { collapsed: boolean; toggle: () => void }
   if (collapsed) return <div className="flex justify-center pt-1">{button}</div>
   return (
     <div className="flex items-center gap-3 pt-1 pl-3">
-      <span
-        aria-hidden
-        className="flex size-8 shrink-0 items-center justify-center rounded-md bg-text font-serif text-lg font-semibold text-surface"
-      >
-        {APP_NAME.charAt(0)}
-      </span>
+      <img src="/icons/logo.png" alt="" className="size-8 shrink-0 rounded-md bg-logo-tile p-0.5" />
       <div className="min-w-0 flex-1 leading-tight">
         <p className="truncate font-serif text-base font-semibold">{APP_NAME}</p>
         <p className="truncate text-xs text-text-muted">

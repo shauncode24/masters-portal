@@ -33,7 +33,9 @@ Never write passwords or keys in this file. Keep them in a password manager.
 - [x] Put your page designs in a `designs/` folder
 - [ ] Check the new look with `.\run` on your computer and report anything that differs from your designs
 - [ ] Reload the app and check the programme tabs and cards, the document and recommendation letter rows, Finance → Rates and the collapsible sidebar
-- [ ] Confirm the app name "Departure" (taken from your designs)
+- [x] App name and logo: Ascendence (your choice, 20 December)
+- [ ] If you ever ran `schedule-backup.ps1`, remove the old task: `Unregister-ScheduledTask -TaskName 'Departure backup'`
+- [ ] On your phone, remove the installed app and install it again to get the new name and icon
 - [ ] Decide whether to add the City and Teaching language fields shown in your designs
 - [ ] Commit and push, then check that the "tests" run in the repository's Actions tab passes (the repository is private, so Claude cannot see it)
 - [x] Put 10th, 12th and one semester marksheet in `samples/` (never committed)

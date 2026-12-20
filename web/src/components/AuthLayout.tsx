@@ -11,12 +11,7 @@ export const linkClass = 'font-medium text-accent hover:underline underline-offs
 export function Logo() {
   return (
     <Link to="/" className="inline-flex items-center gap-3" aria-label={APP_NAME}>
-      <span
-        aria-hidden
-        className="flex size-[27px] items-center justify-center rounded-md bg-text font-serif text-[15px] text-surface"
-      >
-        {APP_NAME.charAt(0)}
-      </span>
+      <img src="/icons/logo.png" alt="" className="size-[30px] rounded-md bg-logo-tile p-0.5" />
       <span className="font-serif text-[15px] font-medium">{APP_NAME}</span>
     </Link>
   )

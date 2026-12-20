@@ -321,3 +321,5 @@ Left as they are: every save still re-syncs all of the chosen country's applicat
 - A forgotten password is set by a database query ([deployment.md](deployment.md), step 2).
 - Deployment guide: `db push` needs `--remote`, as this CLI version targets the local database by default.
 - Light is now the default theme, whatever the device is set to (owner's request).
+- Renamed to Ascendence with the owner's logo: icons, browser title, install name, sign-in and sidebar logo, Copilot prompt, calendar export.
+- Icons regenerated from `assets/logo.png` (the source to use from now on). `api/pyrefly.toml` added for the editor's import errors; not yet confirmed in the editor.

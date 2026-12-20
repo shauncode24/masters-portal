@@ -8,5 +8,5 @@ export const API_URL: string = import.meta.env.VITE_API_URL ?? ''
 
 /** Empty turns the bot check off, for local development. */
 export const TURNSTILE_SITE_KEY: string = import.meta.env.VITE_TURNSTILE_SITE_KEY ?? ''
-export const APP_NAME = 'Departure'
+export const APP_NAME = 'Ascendence'
 export const APP_TAGLINE = 'From your first marksheet to your boarding pass.'

@@ -22,7 +22,7 @@ def _fold(line: str) -> str:
 
 def calendar(items: list[CalendarItem]) -> str:
     stamp = f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Departure//Masters portal//EN"]
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ascendence//Masters portal//EN"]
     for item in items:
         lines += ["BEGIN:VEVENT", f"UID:{item.key}@departure", f"DTSTAMP:{stamp}"]
         if item.time:

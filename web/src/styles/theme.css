@@ -27,6 +27,8 @@
   --chart-4: #aab5c8;
   --chart-5: #ccd3df;
   --shadow-card: none;
+  /* Behind the logo. Its navy tip needs a light tile in dark mode. */
+  --logo-tile: transparent;
   --sidebar: #ffffff;
   --sidebar-text: #5b6370;
   --sidebar-border: #e3e6eb;
@@ -58,6 +60,7 @@
   --chart-4: #626e85;
   --chart-5: #454e61;
   --shadow-card: none;
+  --logo-tile: #ffffff;
   --sidebar: #181b21;
   --sidebar-text: #9aa2af;
   --sidebar-border: #2a2f38;
@@ -89,6 +92,7 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-logo-tile: var(--logo-tile);
   --color-sidebar: var(--sidebar);
   --color-sidebar-text: var(--sidebar-text);
   --color-sidebar-border: var(--sidebar-border);
