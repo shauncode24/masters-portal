@@ -3843,8 +3843,6 @@ export interface components {
             budget_currency?: ("INR" | "USD" | "EUR") | null;
             /** Onboarding Step */
             onboarding_step?: string | null;
-            /** Email Reminders */
-            email_reminders?: boolean | null;
             /** Display Currency */
             display_currency?: ("INR" | "USD" | "EUR") | null;
             /** Timezone */
@@ -4273,11 +4271,6 @@ export interface components {
             budget_currency: "INR" | "USD" | "EUR";
             /** Onboarding Step */
             onboarding_step?: string | null;
-            /**
-             * Email Reminders
-             * @default false
-             */
-            email_reminders: boolean;
             /** Display Currency */
             display_currency?: ("INR" | "USD" | "EUR") | null;
             /** Timezone */

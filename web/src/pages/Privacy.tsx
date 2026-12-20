@@ -35,7 +35,7 @@ export function Privacy() {
       <main className="space-y-6 px-4 pt-6 pb-10 lg:px-5">
         <PageHead
           title="Privacy policy"
-          note={`Draft (${PRIVACY_POLICY_VERSION}). Not yet final, and sign-up is not open to the public.`}
+          note={`Draft (${PRIVACY_POLICY_VERSION}). Not yet final.`}
         >
           <Link to="/" className={headButton('outline')}>
             Back to the app
@@ -69,8 +69,7 @@ export function Privacy() {
         <Section title="Data retention and your control" id="retention">
           In Settings you can export your data and delete your account. Programmes, files and expenses
           you remove stay in a bin for 30 days. Deleting your account removes your data from the live
-          system at once; copies remain in backups until those are discarded. If you switch on email
-          reminders, the task title and date are sent to your address through an email provider.
+          system at once; copies remain in backups until those are discarded.
         </Section>
       </main>
     </div>

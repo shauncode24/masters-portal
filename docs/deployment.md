@@ -4,7 +4,7 @@ First-time setup of the live app, then backups. Passwords and keys go in your pa
 
 ## 1. Supabase
 
-1. Create the project in a region near you where the backend host also has one (from India: Singapore for both), as each request makes several database calls. The Free plan pauses after a week unused and has no backups of its own; move to Pro before relying on it (check the current terms).
+1. Create the project in a region near you where the backend host also has one (from India: Singapore for both), as each request makes several database calls. The Free plan pauses after a week unused and has no backups of its own; keep it awake (section 3) and take your own backups (section 5).
 2. Apply the schema from the repository folder:
 
    ```
@@ -24,25 +24,40 @@ First-time setup of the live app, then backups. Passwords and keys go in your pa
 
    | Setting | Value |
    | --- | --- |
-   | Allow new users to sign up | **Off** until the launch gate |
-   | Confirm email | On |
-   | Minimum password length | 10 |
-   | Multi-factor (TOTP) | Enrol and verify on |
-   | Site URL and redirect URLs | The app's address (add `<address>/**`) |
-   | SMTP | Your email provider |
+   | Allow new users to sign up | On |
+   | Confirm email | **Off** |
+   | Minimum password length | 10, with letters and numbers |
+   | Multi-factor (TOTP) | Off |
+   | Site URL | The app's address |
    | Bot protection | Turnstile, with its secret key |
-   | Magic Link email template | Contents of [magic_link.html](../supabase/templates/magic_link.html) |
+
+   The app sends no email, so no SMTP provider is needed.
 
 5. JWT signing keys: the backend accepts only asymmetric keys (ES256 or RS256). Check the project uses one.
 6. Data API: the exposed schemas must **not** include `app`.
 
 ## 2. Your account
 
-Sign-up is off, so add yourself in the dashboard: Authentication, Users, Add user, with auto-confirm. The app asks you to accept the privacy policy at first sign-in. To make yourself admin:
+Create it with "Create an account" in the app, once it is deployed. Administrators can only be made in the SQL editor:
 
 ```sql
 update app.role set role = 'admin'
 where user_id = (select id from auth.users where email = '...');
+```
+
+An administrator switches AI on or off for each account on the Admin screen, or here:
+
+```sql
+update app.role set ai_enabled = true
+where user_id = (select id from auth.users where email = '...');
+```
+
+There is no emailed password reset. To set a forgotten password:
+
+```sql
+update auth.users
+set encrypted_password = extensions.crypt('new password', extensions.gen_salt('bf'))
+where email = '...';
 ```
 
 ## 3. Backend
@@ -65,9 +80,8 @@ Both need these variables (described in [.env.example](../.env.example)):
 | `ALLOWED_ORIGINS` | The app's address |
 | `ENVIRONMENT` | `production` |
 | `RUN_WORKER` | `true` when there is no separate worker |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | For email reminders. With Gmail: `smtp.gmail.com`, `587`, the address, an app password. Empty host switches them off |
 
-A free host that sleeps when idle sends no reminders while asleep. A free uptime monitor calling `/api/health` keeps it awake; check the host's terms first.
+A free host that sleeps when idle runs no background jobs while asleep. A free uptime monitor calling `/api/health` keeps it awake; check the host's terms first.
 
 ## 4. Frontend (Cloudflare Workers)
 
@@ -79,7 +93,7 @@ Connect the repository with Workers Builds.
 | Build command | `npm run build` |
 | Deploy command | `npx wrangler deploy` |
 | Production branch | `main`, with builds for other branches off |
-| Build variables | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_API_URL` (the backend's address), `VITE_TURNSTILE_SITE_KEY`, `VITE_SIGNUP_ENABLED=false` |
+| Build variables | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_API_URL` (the backend's address), `VITE_TURNSTILE_SITE_KEY` |
 
 ## 5. Backups
 
@@ -114,4 +128,4 @@ Set `BACKUP_PASSWORD` in `.env` and each backup is one encrypted file (`backup-<
 
 4. Set the `portal_api` password and the Auth settings again, then point the hosts at the new project. Keep the same `FIELD_ENCRYPTION_KEY`.
 
-Users sign in again after a restore; passwords and two-factor keep working. The restore has been rehearsed on the local stack only. Rehearse it once against a second hosted project before real documents are uploaded.
+Users sign in again after a restore; passwords keep working. The restore has been rehearsed on the local stack only. Rehearse it once against a second hosted project before real documents are uploaded.

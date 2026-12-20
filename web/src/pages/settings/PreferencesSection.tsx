@@ -1,4 +1,4 @@
-import { Panel, SettingRow } from '../../components/layout'
+import { Panel } from '../../components/layout'
 import { Select } from '../../components/form'
 import { deviceZone, zones } from '../../components/TaskSheet'
 import { Notice } from '../../components/ui'
@@ -6,25 +6,14 @@ import type { MeUpdate } from '../../lib/api'
 import { CURRENCIES } from '../../lib/finance'
 import { useAccount, useUpdateMe } from '../../lib/me'
 
-/** Choices used wherever a currency or time zone has to be picked, and whether reminders are emailed. */
+/** Choices used wherever a currency or time zone has to be picked. */
 export function PreferencesSection() {
-  const { preferences, email } = useAccount()
+  const { preferences } = useAccount()
   const update = useUpdateMe()
   const save = (change: MeUpdate) => update.mutate(change)
 
   return (
-    <Panel title="Reminders and formats">
-      <SettingRow title="Email reminders" note={`Task reminders are also sent to ${email}, so they arrive with the app closed.`}>
-        <label className="inline-flex min-h-9 items-center gap-2 text-compact">
-          <input
-            type="checkbox"
-            className="size-4 accent-accent"
-            checked={preferences.email_reminders ?? false}
-            onChange={(event) => save({ email_reminders: event.target.checked })}
-          />
-          Send them
-        </label>
-      </SettingRow>
+    <Panel title="Formats">
       <div className="grid gap-3 sm:grid-cols-2">
         <Select
           label="Currency for totals"

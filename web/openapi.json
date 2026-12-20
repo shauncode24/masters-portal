@@ -13190,17 +13190,6 @@
             ],
             "title": "Onboarding Step"
           },
-          "email_reminders": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Email Reminders"
-          },
           "display_currency": {
             "anyOf": [
               {
@@ -14626,11 +14615,6 @@
               }
             ],
             "title": "Onboarding Step"
-          },
-          "email_reminders": {
-            "type": "boolean",
-            "title": "Email Reminders",
-            "default": false
           },
           "display_currency": {
             "anyOf": [

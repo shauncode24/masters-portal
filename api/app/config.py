@@ -37,13 +37,6 @@ class Settings(BaseSettings):
     # Free, no key. Only currency codes and dates are ever sent to it.
     frankfurter_url: str = "https://api.frankfurter.dev/v2"
     templates_dir: Path = Path(__file__).parents[1] / "templates"
-    # Email reminders. Leave the host empty to switch them off.
-    smtp_host: str = ""
-    smtp_port: int = 587
-    smtp_user: str = ""
-    smtp_password: SecretStr = SecretStr("")
-    smtp_from: str = "departure@localhost"
-    smtp_starttls: bool = True
     # AI Copilot, on Groq's free plan only. An empty key switches the AI off.
     groq_api_key: SecretStr = SecretStr("")
     groq_url: str = "https://api.groq.com/openai/v1"

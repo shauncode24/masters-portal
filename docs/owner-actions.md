@@ -18,11 +18,11 @@ Never write passwords or keys in this file. Keep them in a password manager.
 - [ ] Set `BACKUP_DIR` to a folder on another drive or a different cloud account, so one lost disk or account does not take both copies.
 - [ ] Never run `supabase db reset` or delete the Docker volumes: that erases your data.
 - [ ] After uploading each real document, compare what was filled in with the paper. Only a few layouts are read automatically (Somaiya grade card, CBSE class 12, Cambridge IGCSE, IELTS, GRE, DMAT); others are kept but typed by you.
-- [ ] Email reminders are off until the `SMTP_*` settings in `.env` are filled in. In-app reminders work without them.
 - [ ] Sign up with your real account and, if you want the Admin page, make it an admin (see [deployment.md](deployment.md)).
 
 ## Now
 
+- [ ] Stop `.\run` (Ctrl+C) and start it again so the API, worker and web app drop two-factor and email (the database migration is already applied locally), then try "Create an account"
 - [ ] Run `.\run` again so the API gets the marksheet and passport changes, then try replacing and deleting a 10th or 12th marksheet
 - [ ] Look over the new sign-up consent boxes and the restyled `/privacy` page
 - [ ] Before hosting: apply migration `20261231020000_signup_ai_consent.sql` to the hosted database along with the others
@@ -48,13 +48,12 @@ Never write passwords or keys in this file. Keep them in a password manager.
 
 ## From the audit follow-up (18 December 2026)
 
-- [ ] Stop the app and run `npx supabase@3.6.0 stop`, then `.\run` again: this applies the new migration, rebuilds the API and worker, opens the local mail port for reminder emails, and switches on two-factor sign-in (the running local Supabase still has it off, which is why one test fails)
-- [ ] To try email reminders locally, set `SMTP_HOST=host.docker.internal`, `SMTP_PORT=54325`, `SMTP_STARTTLS=false`, `SMTP_FROM=reminders@localhost` in `.env`, switch them on in Settings, and read them at http://127.0.0.1:54324
+- [ ] Stop the app and run `npx supabase@3.6.0 stop`, then `.\run` again: this applies new migrations and rebuilds the API and worker
 - [ ] Set `BACKUP_PASSWORD` in `.env`, save it in your password manager, then run `.\scripts\schedule-backup.ps1`
 - [ ] To see the Admin screen, make your account admin (the SQL is in [deployment.md](deployment.md), step 2)
 - [ ] Attach your SOP and letters to each programme's checklist (they are no longer attached by themselves; ones attached earlier stay until you remove them)
 - [ ] Check the decisions listed in [progress.md](progress.md) under "Audit follow-up"
-- [ ] Before hosting: turn on email confirmation and the captcha in Supabase, approve the updated privacy policy, and check the live site loads with the new Content-Security-Policy
+- [ ] Before hosting: turn on the captcha in Supabase, approve the updated privacy policy, and check the live site loads with the new Content-Security-Policy
 
 ## Later: to use it on your phone (steps in [deployment.md](deployment.md))
 
@@ -63,10 +62,9 @@ Free hosts have no separate worker, so set `RUN_WORKER=true` on the API.
 - [ ] Create a Supabase account and project on the Free plan (region: Singapore)
 - [ ] Create a Cloudflare account (free) and get Turnstile keys
 - [ ] Create a Render account and one free web service (no worker service)
-- [ ] Turn on 2-step verification for a Gmail account and make an app password, for sign-up emails
-- [ ] Deploy, keeping public sign-up switched off
-- [ ] Add your own account, make it admin and turn on two-factor login
-- [ ] Install the app on your phone and sign in (use the code in the email, not the link)
+- [ ] Deploy with sign-up on and "Confirm email" off (see [deployment.md](deployment.md))
+- [ ] Create your own account in the app and make it admin
+- [ ] Install the app on your phone and sign in with your email and password
 - [ ] Save `FIELD_ENCRYPTION_KEY` in your password manager
 
 ## Backups (once it is online)
@@ -134,7 +132,6 @@ The free database keeps no backups of its own, so these matter.
 
 - [x] AI for other users: off unless you enable them on the Admin screen (as built)
 
-- **Email verification is off (sign-up signs in at once).** Local: restart Supabase (`npx supabase@3.6.0 stop` then `npx supabase@3.6.0 start`, or just stop it and run `.\run`) to apply `enable_confirmations = false`. Hosted project: Authentication > Providers > Email > turn off "Confirm email". Turn it back on before opening sign-up to the public.
 
 - **Rebuild the API for the new experience fields.** Stop `.\run` (Ctrl+C) and run `.\run` again so the API image has `employment_type` and `readme`; the migration is already applied to the local database (`npx supabase@3.6.0 migration up` on any other database).
 
@@ -144,6 +141,6 @@ The free database keeps no backups of its own, so these matter.
 
 - [ ] The copies already in `backups/` are not encrypted and sit in OneDrive. Once `BACKUP_PASSWORD` is set and a new encrypted backup has been made, delete the old folders there (and from the OneDrive recycle bin).
 - [ ] After the audit fixes: stop `.\run`, run `npx --yes supabase@3.6.0 stop`, then `.\run` again. This applies the new password rules and migration `20261231030000` and restarts the API and worker.
-- [ ] Hosted project, Authentication settings: minimum password length 10, require letters and numbers, and turn on "Secure password change" (with email confirmation and captcha, already on your list).
+- [ ] Hosted project, Authentication settings: minimum password length 10, require letters and numbers, "Confirm email" off, multi-factor off
 - [ ] If you ever applied an accepted-offer plan twice, look in Finance > Expenses for duplicate lines and delete them.
 - [ ] Marks lost by deleting and then restoring a marksheet before this fix cannot be recovered; open any semester you did that to and re-enter them.

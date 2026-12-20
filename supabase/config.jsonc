@@ -284,14 +284,6 @@
       //   "sender_name": "Admin"
       // },
 
-      // The magic-link email also carries a code, for signing in inside the installed app.
-      "template": {
-        "magic_link": {
-          "subject": "Your sign-in link",
-          "content_path": "./supabase/templates/magic_link.html"
-        }
-      },
-
       // Uncomment to customize email template
       // "template": {
       //   "invite": {
@@ -365,8 +357,8 @@
 
       // Control MFA via App Authenticator (TOTP)
       "totp": {
-        "enroll_enabled": true,
-        "verify_enabled": true
+        "enroll_enabled": false,
+        "verify_enabled": false
       },
 
       // Configure MFA via Phone Messaging

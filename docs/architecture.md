@@ -40,7 +40,7 @@ Routers: profile, documents, universities, applications, calendar, finance, chec
 
 All app tables are in the `app` schema, which Supabase's Data API does not expose, so a signed-in user cannot reach them except through the backend. The backend logs in as `portal_api`, which has no rights of its own. Each transaction switches to `authenticated` with the caller's claims, or to `portal_worker`, which can see only the job queue.
 
-On each request the backend also checks that the account and session still exist, so sign-out, deletion and bans take effect before the token expires, and that a user with two-factor login has entered the code.
+On each request the backend also checks that the account and session still exist, so sign-out, deletion and bans take effect before the token expires.
 
 ## Files
 
@@ -84,7 +84,7 @@ Prerequisite areas (`pipeline/areas.py`) are keyword rules over subject names an
 - Row Level Security on every table and bucket, with automated tests for other-user and anonymous access.
 - Passport number and date of birth encrypted by the application (AES-GCM, key held only in backend secrets).
 - Frontend holds only the Supabase URL and publishable (anon) key. Service-role key, AI keys and other secrets are backend environment variables. The service-role key is used only for account administration, signed links and deletion.
-- Sign-up protected by email verification and CAPTCHA (Cloudflare Turnstile). Needs a real email provider, as Supabase's built-in sender is for testing.
+- Sign-up is open, protected by CAPTCHA (Cloudflare Turnstile). No email is sent: no verification, magic link, password reset or reminders, and no two-factor login.
 - Rate limits and quotas per user, stored in Postgres.
 - Audit of uploads, replacements, approved extracted values, agent actions and approvals.
 - Signed-in data is never cached by the service worker.

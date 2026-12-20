@@ -27,7 +27,7 @@ def current_user(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ) -> CurrentUser:
-    """Verify the token, then check the session, rate limit and second factor."""
+    """Verify the token, then check the session and rate limit."""
     unauthorised = api_error(401, "unauthorised", "Sign in again.", {"WWW-Authenticate": "Bearer"})
     if credentials is None:
         raise unauthorised
@@ -53,9 +53,6 @@ def current_user(
             "Too many requests. Wait a minute and try again.",
             {"Retry-After": str(RATE_WINDOW_SECONDS)},
         )
-    if state["mfa_pending"]:
-        raise api_error(403, "mfa_required", "Enter your two-factor code to continue.")
-
     return CurrentUser(id=UUID(claims["sub"]), email=claims.get("email", ""), claims=claims)
 
 

@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router'
 import { AuthField, AuthLayout, authPrimary, linkClass } from '../../components/AuthLayout'
 import { useCaptcha } from '../../components/Captcha'
 import { Notice } from '../../components/ui'
-import { AI_CONSENT_VERSION, PRIVACY_POLICY_VERSION, SIGNUP_ENABLED } from '../../lib/config'
+import { AI_CONSENT_VERSION, PRIVACY_POLICY_VERSION } from '../../lib/config'
 import { ALWAYS_SENT, NEVER_SENT } from '../../lib/copilot'
 import { useSession } from '../../lib/session'
 import { supabase } from '../../lib/supabase'
@@ -18,8 +18,6 @@ export function SignUp() {
   const [password, setPassword] = useState('')
   const [accepted, setAccepted] = useState(false)
   const [ai, setAi] = useState(false)
-  // Email verification is switched off for now (see supabase/config.jsonc).
-  // const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -34,25 +32,6 @@ export function SignUp() {
     </p>
   )
 
-  if (!SIGNUP_ENABLED) {
-    return (
-      <AuthLayout title="Sign-up is closed" subtitle="New accounts are not being accepted yet.">
-        {signIn}
-      </AuthLayout>
-    )
-  }
-
-//   if (sent) {
-//     return (
-//       <AuthLayout
-//         title="Check your email"
-//         subtitle={`Open the link we sent to ${email} to confirm your account.`}
-//       >
-//         {signIn}
-//       </AuthLayout>
-//     )
-//   }
-
   async function submit(event: FormEvent) {
     event.preventDefault()
     setBusy(true)
@@ -66,14 +45,12 @@ export function SignUp() {
           ...(ai && { ai_consent_version: AI_CONSENT_VERSION }),
           name: name.trim(),
         },
-        emailRedirectTo: window.location.origin,
         captchaToken: captcha.token,
       },
     })
     captcha.reset()
     setBusy(false)
     if (failed) setError(failed.message)
-    // else setSent(true)  // Without email verification the new session signs the user in.
   }
 
   return (
@@ -162,7 +139,6 @@ export function SignUp() {
         <button type="submit" disabled={busy || !captcha.ready} className={authPrimary}>
           Create account
         </button>
-        {/* <p className="text-center text-xs text-text-muted">           We’ll email a link to verify your address.         </p> */}
       </form>
       {signIn}
     </AuthLayout>

@@ -13,7 +13,8 @@ One place to store and track a whole Master's journey to the US or Germany, from
 ## 2. Users and accounts
 
 - Multi-user with open sign-up. The primary user is the owner; the app is designed around the owner's needs.
-- Sign-up with email verification and bot protection. Login by password or magic link, password reset, optional TOTP.
+- Open sign-up with bot protection. Login by email and password. No two-factor login and no email features (no verification, magic link, emailed password reset or email reminders): removed at the owner's request, 20 December 2026.
+- An administrator can only be made by querying the database. Only an administrator can allow or disallow AI for an account, in the Admin screen or the database.
 - Each user sees only their own data. Nothing is shared between users, including universities and programmes.
 - Roles: **user** and **admin**. The admin manages accounts and sees system health and job failures. The app gives the admin no way to browse user data or documents.
 - Per-user rate limits, storage limits and AI limits.

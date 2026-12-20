@@ -1,11 +1,9 @@
 """The fixes and additions from the audit of 18 December 2026."""
 
-import smtplib
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from app.services import reminders
 from tests.test_planner import add_programme, add_task, ok
 from tests.test_profile import pdf, upload
 
@@ -86,6 +84,8 @@ def test_one_person_cannot_touch_anothers_bin(client, alice, bob):
 
 def test_the_admin_screen_is_only_for_the_admin(client, admin_db, alice, bob):
     assert client.get("/api/admin", headers=alice.headers).status_code == 404
+    switch = client.patch(f"/api/admin/accounts/{alice.id}/ai", headers=alice.headers, json={"enabled": True})
+    assert switch.status_code == 404
     admin_db.execute("update app.role set role = 'admin' where user_id = %s", [alice.id])
     overview = get(client, alice, "admin")
     assert {alice.email, bob.email} <= {a["email"] for a in overview["accounts"]}
@@ -106,39 +106,3 @@ def test_calendar_and_expenses_download(client, alice):
                    json={"title": "=1+1", "expense_date": "2027-01-01", "amount": "5", "currency": "USD"}), 201)
     csv = client.get("/api/finance/expenses.csv", headers=alice.headers, params={"currency": "USD"})
     assert csv.status_code == 200 and "'=1+1" in csv.text
-
-
-def test_reminder_emails_go_once_and_are_retried_after_a_failure(client, database, settings, alice, monkeypatch):
-    ok(client.patch("/api/me", headers=alice.headers, json={"email_reminders": True}))
-    add_task(client, alice, title="Pay the fee", due_date=str(datetime.now(timezone.utc).date()), due_time="00:01",
-             timezone="UTC", remind_minutes=0)
-    sent, broken = [], [True]
-
-    class Mail:
-        def __init__(self, *args, **kwargs):
-            if broken[0]:
-                raise OSError("down")
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            return False
-
-        def starttls(self):
-            pass
-
-        def login(self, *args):
-            pass
-
-        def send_message(self, message):
-            sent.append(message["To"])
-
-    monkeypatch.setattr(smtplib, "SMTP", Mail)
-    mail = settings.model_copy(update={"smtp_host": "mail.test", "smtp_from": "app@example.test"})
-    reminders.send_due(database, mail)
-    assert alice.email not in sent
-    broken[0] = False
-    reminders.send_due(database, mail)
-    reminders.send_due(database, mail)
-    assert sent.count(alice.email) == 1

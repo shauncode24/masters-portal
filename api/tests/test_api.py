@@ -1,8 +1,4 @@
-import base64
-import hashlib
-import hmac
 import re
-import struct
 import time
 from pathlib import Path
 
@@ -124,35 +120,6 @@ def test_signed_out_token_stops_working(client, settings, auth, alice):
     assert client.get("/api/me", headers=alice.headers).status_code == 200
     httpx.post(f"{settings.auth_url}/logout", headers=auth.as_user(alice)).raise_for_status()
     assert client.get("/api/me", headers=alice.headers).status_code == 401
-
-
-def totp_code(secret: str) -> str:
-    key = base64.b32decode(secret + "=" * (-len(secret) % 8))
-    digest = hmac.new(key, struct.pack(">Q", int(time.time()) // 30), hashlib.sha1).digest()
-    offset = digest[-1] & 0x0F
-    number = struct.unpack(">I", digest[offset : offset + 4])[0] & 0x7FFFFFFF
-    return f"{number % 1_000_000:06d}"
-
-
-def test_second_factor_is_enforced_once_enabled(client, settings, auth, alice):
-    base, headers = settings.auth_url, auth.as_user(alice)
-    factor = httpx.post(f"{base}/factors", headers=headers, json={"factor_type": "totp"}).json()
-    challenge = httpx.post(f"{base}/factors/{factor['id']}/challenge", headers=headers).json()
-    verified = httpx.post(
-        f"{base}/factors/{factor['id']}/verify",
-        headers=headers,
-        json={"challenge_id": challenge["id"], "code": totp_code(factor["totp"]["secret"])},
-    )
-    verified.raise_for_status()
-    upgraded = {"Authorization": f"Bearer {verified.json()['access_token']}"}
-
-    # A fresh password-only sign-in is no longer enough.
-    password_only = auth.sign_in(alice.email)
-    refused = client.get("/api/me", headers=password_only.headers)
-    assert refused.status_code == 403
-    assert refused.json()["detail"]["code"] == "mfa_required"
-
-    assert client.get("/api/me", headers=upgraded).status_code == 200
 
 
 def test_account_deletion_removes_everything(client, admin_db, alice, bob):

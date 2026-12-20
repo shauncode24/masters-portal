@@ -8,11 +8,9 @@ import { SessionProvider } from './lib/session'
 
 const auth = vi.hoisted(() => ({
   session: null as null | { access_token: string; user: { id: string } },
-  level: { currentLevel: 'aal1', nextLevel: 'aal1' },
 }))
 
 vi.mock('./lib/supabase', () => ({
-  linkError: null,
   supabase: {
     auth: {
       onAuthStateChange: (callback: (event: string, session: unknown) => void) => {
@@ -21,7 +19,6 @@ vi.mock('./lib/supabase', () => ({
       },
       getSession: async () => ({ data: { session: auth.session } }),
       signOut: async () => ({ error: null }),
-      mfa: { getAuthenticatorAssuranceLevel: async () => ({ data: auth.level }) },
     },
   },
 }))
@@ -54,7 +51,6 @@ const requests: { method: string; path: string; body: unknown; authorization: st
 
 beforeEach(() => {
   auth.session = { access_token: 'token', user: { id: account.user_id } }
-  auth.level = { currentLevel: 'aal1', nextLevel: 'aal1' }
   me = structuredClone(account)
   requests.length = 0
   vi.stubGlobal('scrollTo', () => {})
@@ -96,13 +92,6 @@ describe('access', () => {
     open('/finance')
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeTruthy()
     expect(requests).toEqual([])
-  })
-
-  it('asks for the two-factor code before showing anything', async () => {
-    auth.level = { currentLevel: 'aal1', nextLevel: 'aal2' }
-    open('/')
-    expect(await screen.findByRole('heading', { name: 'Two-factor code' })).toBeTruthy()
-    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull()
   })
 
   it('asks for consent before showing anything', async () => {

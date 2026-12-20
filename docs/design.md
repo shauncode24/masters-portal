@@ -43,7 +43,7 @@ Places that cannot read CSS variables (the PWA manifest, the `theme-color` meta 
 
 | Screen | Contents |
 | --- | --- |
-| Sign-up / login | Email, password or magic link, consent, bot check |
+| Sign-up / login | Email and password, consent, bot check |
 | Onboarding | Stepper through profile sections without the sidebar, skip on every step, resume later |
 | Dashboard | Date line and headline (profile percentage), Coming up (dates from the profile; deadlines and tasks later), Needs attention, Budget, Pipeline (empty until universities exist) |
 | My Profile | Same header rules as the dashboard (serif title, divider, full width). Tabs along the top with status dots. All tabs use label-and-box rows with boxes always visible, grouped into separate titled cards (foldable where long). The upload that fills a tab comes first, in a tinted card. 10th/12th have a large computed percentage and a segmented percentage rule; B.Tech has a CGPA hero, grade-scale strip and an expandable semester table; Tests are grouped by test with a starred attempt, parts side by side in one row, and attempts added and edited in a dialog; Experience and Projects have one card per entry, with its editor inside. SOP and LOR are separate tabs (frontend only; the backend keeps one `letters` section). Upload overview page |

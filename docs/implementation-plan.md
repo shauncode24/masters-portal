@@ -8,7 +8,7 @@ Each phase ships to the live site and ends at a gate. Tick tasks as they are don
 - [ ] Supabase project (choose plan)
 - [ ] Cloudflare account
 - [ ] Backend host account
-- [ ] Email provider for sign-up mail; Turnstile keys
+- [ ] Turnstile keys
 - [x] Local tools: Node, Python, Docker, Tesseract, Supabase CLI (run through `npx`)
 
 **Gate:** accounts exist and keys are stored outside the repository.
@@ -17,7 +17,7 @@ Each phase ships to the live site and ends at a gate. Tick tasks as they are don
 
 - [x] `web/`, `api/`, `supabase/` skeletons, `.env.example`, tests in GitHub Actions
 - [x] First migration: user_profile, role, consent, usage_counter, job, activity_log, with RLS
-- [x] Auth: sign-up, verification, login, magic link, reset, TOTP, bot protection
+- [x] Auth: sign-up, password login, bot protection (verification, magic link, reset and TOTP removed, 20 December 2026)
 - [x] FastAPI: token check, per-request identity, health check, CORS, rate limit, typed client
 - [x] Job table and worker
 - [x] App shell: navigation, country toggle, light and dark, empty screens, using `web/src/styles/theme.css`
@@ -27,7 +27,7 @@ Each phase ships to the live site and ends at a gate. Tick tasks as they are don
 - [ ] Deploy frontend and backend from `main` (ready; needs the accounts, see [deployment.md](deployment.md))
 - [ ] Backups, scheduled export, restore rehearsal (scripts written and rehearsed locally; schedule and live rehearsal pending)
 
-**Gate:** installs on the phone; isolation tests pass; a restore has worked. Public sign-up stays switched off until the launch gate below.
+**Gate:** installs on the phone; isolation tests pass; a restore has worked.
 
 **Gate status:** isolation tests pass and a restore has worked on the local stack. Installing on the phone waits for deployment.
 

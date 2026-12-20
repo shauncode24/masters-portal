@@ -33,8 +33,6 @@
   /* The brand panel beside sign in and sign up. */
   --hero: #1f3f99;
   --on-hero: #ffffff;
-  /* Stays light in dark mode, or cameras cannot read the two-factor QR code. */
-  --qr-background: #ffffff;
 }
 
 /* The app sets data-theme from the user's choice, or from the device. */
@@ -96,6 +94,5 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-hero: var(--hero);
   --color-on-hero: var(--on-hero);
-  --color-qr-background: var(--qr-background);
   --shadow-card: var(--shadow-card);
 }

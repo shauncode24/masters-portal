@@ -244,6 +244,7 @@ def test_cannot_write_as_another_user(database, admin_db, rows_for_alice, bob):
     "statement",
     [
         "update app.role set role = 'admin'",
+        "update app.role set ai_enabled = true",
         "update app.usage_counter set used = 0",
         "delete from app.usage_counter",
         "update app.job set status = 'succeeded'",

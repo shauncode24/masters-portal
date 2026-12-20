@@ -307,3 +307,15 @@ An audit of the whole app, then fixes for what it found.
 - Tests: `api/tests/test_audit_december.py` covers the backend faults.
 
 Left as they are: every save still re-syncs all of the chosen country's applications, and some reads write (speed and tidiness, no wrong results seen); uploaded certificates stay "drafted" until you mark them final (your earlier choice that the app never ticks "final"), now worded "Check and mark final"; the backups are yours to replace.
+
+## Deployment check (20 December 2026)
+
+- Deployment guide corrected: Render's free web service blocks SMTP ports, so email reminders stay off when hosted there (in-app reminders work); removed the paid Supabase advice; sign-in is by password.
+- No code changed. Not yet deployed.
+
+## Two-factor and email removed, sign-up open (20 December 2026)
+
+- Owner's decision. Removed two-factor login, password reset, magic link and email reminders (screens, API, settings, SMTP). Migration `20261231040000_no_email_no_two_factor.sql` deletes enrolled factors and the reminder functions; applied locally.
+- Sign-up is always shown (`VITE_SIGNUP_ENABLED` is gone). Changing the sign-in email takes effect at once. In-app reminders and the captcha stay.
+- Admin is still set only by a database query; only an admin can switch AI for an account (no change needed; tests added).
+- A forgotten password is set by a database query ([deployment.md](deployment.md), step 2).

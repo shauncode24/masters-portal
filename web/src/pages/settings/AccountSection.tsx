@@ -7,15 +7,14 @@ import { Button, Field, Notice } from '../../components/ui'
 import { useAccount, useUpdateMe } from '../../lib/me'
 import { supabase } from '../../lib/supabase'
 
-/** The new address takes over once its owner has confirmed it. */
+/** No confirmation email: the new address takes over at once. */
 function ChangeEmail() {
   const [open, setOpen] = useState(false)
   const [email, setEmail] = useState('')
   const change = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.auth.updateUser({ email })
+      const { error } = await supabase.auth.updateUser({ email })
       if (error) throw new Error(error.message)
-      return data.user.new_email
     },
   })
   if (!open) {
@@ -36,10 +35,10 @@ function ChangeEmail() {
       <div className="min-w-52 flex-1">
         <Field label="New email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       </div>
-      <Button type="submit" busy={change.isPending} size="sm">Send</Button>
+      <Button type="submit" busy={change.isPending} size="sm">Save</Button>
       {change.isSuccess && (
         <Notice tone="success">
-          {change.data ? 'Check your inbox and confirm the new address.' : 'Email changed. It shows here after you sign in again.'}
+          Email changed. It shows here after you sign in again.
         </Notice>
       )}
       {change.error && <Notice tone="danger">{change.error.message}</Notice>}

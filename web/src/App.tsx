@@ -5,9 +5,7 @@ import { Gate } from './components/Gate'
 import { OfflineBanner } from './components/OfflineBanner'
 import { Loading } from './components/ui'
 import { UnsavedGuard } from './components/UnsavedGuard'
-import { ForgotPassword } from './pages/auth/ForgotPassword'
 import { Login } from './pages/auth/Login'
-import { ResetPassword } from './pages/auth/ResetPassword'
 import { SignUp } from './pages/auth/SignUp'
 import { Dashboard } from './pages/Dashboard'
 
@@ -40,10 +38,8 @@ export function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<SignUp />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route element={<Gate />}>
-          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/onboarding/:section" element={<Onboarding />} />
           <Route element={<AppShell />}>
             <Route path="/" element={<Dashboard />} />

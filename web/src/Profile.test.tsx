@@ -8,7 +8,6 @@ import { SessionProvider } from './lib/session'
 vi.mock('./lib/supabase', () => {
   const session = { access_token: 'token', user: { id: 'u' } }
   return {
-    linkError: null,
     supabase: {
       auth: {
         onAuthStateChange: (callback: (event: string, value: unknown) => void) => {
@@ -17,11 +16,6 @@ vi.mock('./lib/supabase', () => {
         },
         getSession: async () => ({ data: { session } }),
         signOut: async () => ({ error: null }),
-        mfa: {
-          getAuthenticatorAssuranceLevel: async () => ({
-            data: { currentLevel: 'aal1', nextLevel: 'aal1' },
-          }),
-        },
       },
     },
   }
