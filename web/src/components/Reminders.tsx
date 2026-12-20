@@ -29,7 +29,7 @@ export function Reminders() {
       {due.map((r) => {
         const key = `${r.task_id}:${r.remind_at}`
         return (
-          <li key={key} role="status" className="flex items-center gap-3 rounded-lg bg-warning/15 px-3 py-2 text-[13px] text-warning">
+          <li key={key} role="status" className="flex items-center gap-3 rounded-lg bg-warning/15 px-3 py-2 text-compact text-warning">
             <Bell aria-hidden className="size-4 shrink-0" />
             <span className="min-w-0 flex-1">
               <Link to="/calendar" className="font-medium underline">{r.title}</Link>
@@ -37,7 +37,7 @@ export function Reminders() {
               {formatDay(r.due_date)}
               {r.due_time ? `, ${r.due_time.slice(0, 5)} (${r.timezone})` : ''}
             </span>
-            <button type="button" aria-label={`Dismiss reminder: ${r.title}`} onClick={() => dismiss(key)} className="flex size-9 items-center justify-center">
+            <button type="button" aria-label={`Dismiss reminder: ${r.title}`} title={`Dismiss reminder: ${r.title}`} onClick={() => dismiss(key)} className="flex size-9 items-center justify-center">
               <X aria-hidden className="size-4" />
             </button>
           </li>

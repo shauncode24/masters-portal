@@ -44,7 +44,7 @@ export function BinSection() {
           ))}
         </div>
       ) : (
-        <p className="text-[13px] text-text-muted">{bin.isLoading ? 'Loading…' : 'The bin is empty.'}</p>
+        <p className="text-compact text-text-muted">{bin.isLoading ? 'Loading…' : 'The bin is empty.'}</p>
       )}
       {error && <Notice tone="danger">{error.message}</Notice>}
     </Panel>

@@ -17,14 +17,14 @@ import {
 
 /** A visible box, so an empty value still shows where to type. */
 export const rowControl =
-  'min-h-9 w-full rounded-md border border-border-strong bg-surface px-2.5 text-base text-text sm:text-sm ' +
+  'min-h-11 lg:min-h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-base text-text sm:text-sm ' +
   'placeholder:text-text-muted/70 hover:border-text-muted focus:border-accent'
 
 export function SubHead({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="space-y-1">
       <h2 className="font-serif text-xl font-medium">{title}</h2>
-      {children && <p className="text-[13px] text-text-muted">{children}</p>}
+      {children && <p className="text-compact text-text-muted">{children}</p>}
     </div>
   )
 }
@@ -58,12 +58,12 @@ export function Panel({
       {icon}
       <span className="min-w-0 space-y-0.5">
         <span className="block font-serif text-lg font-medium leading-snug">{title}</span>
-        {note && <span className="block text-[13px] text-text-muted">{note}</span>}
+        {note && <span className="block text-compact text-text-muted">{note}</span>}
       </span>
     </span>
   )
   return (
-    <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface">
+    <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface">
       <div
         className={`flex items-center justify-between gap-3 px-4 py-3 ${
           tone === 'accent' ? 'bg-accent/10' : 'bg-surface-muted'
@@ -132,7 +132,7 @@ export function RowShell({
   children: ReactNode
 }) {
   return (
-    <div className="grid gap-1.5 border-b border-border py-1.5 sm:grid-cols-[12rem_minmax(0,1fr)_8rem] sm:items-center sm:gap-6">
+    <div className="grid gap-2 border-b border-border py-2 sm:grid-cols-[12rem_minmax(0,1fr)_8rem] sm:items-center sm:gap-6">
       <label htmlFor={id} className="text-sm text-text-muted">
         {label}
       </label>
@@ -182,7 +182,7 @@ function Shown({
   multiline?: boolean
 }) {
   return (
-    <div className="flex min-h-9 items-center justify-start gap-2 py-1.5">
+    <div className="flex min-h-9 items-center justify-start gap-2 py-2">
       <span
         id={id}
         className={`min-w-0 text-sm text-text ${multiline ? 'whitespace-pre-line' : 'break-words'}`}
@@ -191,11 +191,11 @@ function Shown({
       </span>
       <button
         type="button"
-        aria-label={`Edit ${label}`}
+        aria-label={`Edit ${label}`} title={`Edit ${label}`}
         onClick={onEdit}
         className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-surface-muted hover:text-text"
       >
-        <Pencil aria-hidden className="size-3.5" />
+        <Pencil aria-hidden className="size-4" />
       </button>
     </div>
   )
@@ -381,7 +381,7 @@ export function RowGroup({
 }) {
   const id = useId()
   return (
-    <div className="grid gap-1.5 border-b border-border py-1.5 sm:grid-cols-[12rem_minmax(0,1fr)_8rem] sm:items-center sm:gap-6">
+    <div className="grid gap-2 border-b border-border py-2 sm:grid-cols-[12rem_minmax(0,1fr)_8rem] sm:items-center sm:gap-6">
       <span id={id} className="text-sm text-text-muted">
         {label}
       </span>
@@ -403,7 +403,7 @@ export function AddButton({ children, ...props }: ButtonHTMLAttributes<HTMLButto
     <button
       type="button"
       {...props}
-      className="inline-flex min-h-10 items-center gap-2 rounded-md px-1 text-[13px] font-medium text-text-muted hover:text-text disabled:opacity-50"
+      className="inline-flex min-h-10 items-center gap-2 rounded-md px-1 text-compact font-medium text-text-muted hover:text-text disabled:opacity-50"
     >
       <Plus aria-hidden className="size-4" />
       {children}
@@ -413,7 +413,7 @@ export function AddButton({ children, ...props }: ButtonHTMLAttributes<HTMLButto
 
 /** A value inside a table of editable rows. */
 const cellControl =
-  'min-h-9 w-full rounded-md border border-border-strong bg-surface px-2.5 text-base text-text sm:text-sm ' +
+  'min-h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-base text-text sm:text-sm ' +
   'hover:border-text-muted focus:border-accent'
 
 export function Cell({
@@ -501,7 +501,7 @@ export function QuietCell({
       type="button"
       aria-label={`Edit ${label}: ${value}`}
       onClick={() => setEditing(true)}
-      className={`min-h-9 w-full min-w-0 break-words rounded-md px-2.5 py-1.5 text-sm hover:bg-surface-muted ${
+      className={`min-h-9 w-full min-w-0 break-words rounded-md px-3 py-2 text-sm hover:bg-surface-muted ${
         align ? 'text-right tabular-nums' : 'text-left'
       } ${muted ? 'text-text-muted' : 'text-text'}`}
     >

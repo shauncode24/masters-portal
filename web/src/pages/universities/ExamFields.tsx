@@ -84,11 +84,11 @@ export function ExamFields({ country, exams, onChange }: { country: 'us' | 'de';
   return (
     <div className="space-y-3">
       <div>
-        <h3 className="text-[13px] font-semibold">Exams and scores they ask for</h3>
+        <h3 className="text-compact font-semibold">Exams and scores they ask for</h3>
         <p className="text-xs text-text-muted">Their minimums, not your scores. Type each figure as their page gives it; leave empty what they do not ask.</p>
       </div>
       {exams.map((exam) => (
-        <fieldset key={exam.key} className="space-y-3 rounded-xl border border-border-strong p-3">
+        <fieldset key={exam.key} className="space-y-3 rounded-lg border border-border-strong p-3">
           <legend className="sr-only">{exam.test_name || 'New exam'}</legend>
           <div className="flex items-end justify-between gap-3">
             {exam.id || (exam.test_name && !exam.own) ? (
@@ -100,7 +100,7 @@ export function ExamFields({ country, exams, onChange }: { country: 'us' | 'de';
             )}
             <button
               type="button"
-              aria-label={`Remove ${exam.test_name || 'this exam'}`}
+              aria-label={`Remove ${exam.test_name || 'this exam'}`} title={`Remove ${exam.test_name || 'this exam'}`}
               onClick={() => onChange(exams.filter((e) => e.key !== exam.key))}
               className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-text-muted hover:text-danger"
             >
@@ -128,7 +128,7 @@ export function ExamFields({ country, exams, onChange }: { country: 'us' | 'de';
             })}
           </div>
           {exam.own && (
-            <button type="button" onClick={() => patch(exam.key, { parts: [...exam.parts, { name: '', value: '' }] })} className="inline-flex min-h-9 items-center gap-2 text-[13px] font-medium text-accent">
+            <button type="button" onClick={() => patch(exam.key, { parts: [...exam.parts, { name: '', value: '' }] })} className="inline-flex min-h-9 items-center gap-2 text-compact font-medium text-accent">
               <Plus aria-hidden className="size-4" /> Add a part
             </button>
           )}
@@ -138,7 +138,7 @@ export function ExamFields({ country, exams, onChange }: { country: 'us' | 'de';
         aria-label="Add an exam"
         value=""
         onChange={(event) => add(event.target.value)}
-        className="min-h-10 w-full rounded-lg border border-dashed border-border-strong bg-surface px-3 text-[13px] font-medium text-accent sm:w-64"
+        className="min-h-10 w-full rounded-lg border border-dashed border-border-strong bg-surface px-3 text-compact font-medium text-accent sm:w-64"
       >
         <option value="">+ Add an exam</option>
         {choices(country).filter((n) => !used.has(n)).map((n) => <option key={n} value={n}>{n}</option>)}

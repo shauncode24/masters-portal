@@ -70,7 +70,7 @@ export function Admin() {
         {failures.length ? (
           <pre className="overflow-x-auto text-xs">{failures.map((f) => Object.values(f).join(' · ')).join('\n')}</pre>
         ) : (
-          <p className="text-[13px] text-text-muted">None.</p>
+          <p className="text-compact text-text-muted">None.</p>
         )}
       </Panel>
     </div>

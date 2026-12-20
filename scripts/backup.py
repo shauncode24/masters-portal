@@ -11,6 +11,7 @@ import json
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from backup_common import Storage, encrypt_folder, postgres_command, run, setting
 
@@ -51,10 +52,18 @@ def prune(directory: Path, keep: int) -> None:
             old.unlink()
 
 
+def source() -> tuple[str, str, str]:
+    """What to copy. With the app running on this computer, nothing needs to be set."""
+    app_url = setting("SUPABASE_URL", "")
+    if urlsplit(app_url).hostname in ("127.0.0.1", "localhost") and not setting("BACKUP_DATABASE_URL", ""):
+        return "postgresql://postgres:postgres@127.0.0.1:54322/postgres", app_url, setting("SUPABASE_SECRET_KEY")
+    return setting("BACKUP_DATABASE_URL"), setting("BACKUP_SUPABASE_URL"), setting("BACKUP_SUPABASE_SECRET_KEY")
+
+
 def main() -> None:
     directory = Path(setting("BACKUP_DIR", str(Path(__file__).parents[1] / "backups")))
-    database_url = setting("BACKUP_DATABASE_URL")
-    storage = Storage(setting("BACKUP_SUPABASE_URL"), setting("BACKUP_SUPABASE_SECRET_KEY"))
+    database_url, url, key = source()
+    storage = Storage(url, key)
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     final = directory / f"{PREFIX}{stamp}"

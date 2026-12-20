@@ -6,7 +6,7 @@ export function Printed({ block }: { block: Block }) {
   if (block.kind === 'table') {
     return (
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse bg-surface text-left text-[13px]">
+        <table className="w-full border-collapse bg-surface text-left text-compact">
           <tbody>
             {(block.rows ?? []).map((row, r) => (
               <tr key={r} className={r === 0 ? 'bg-accent/10 font-medium' : ''}>

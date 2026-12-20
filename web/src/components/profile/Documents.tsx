@@ -10,6 +10,7 @@ import {
   ScanText,
   Upload,
 } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react'
 import { api, call } from '../../lib/api'
 import {
@@ -25,8 +26,45 @@ import { Button, controlClass, Notice } from '../ui'
 import { useViewer } from './viewerContext'
 
 const ACCEPT = 'application/pdf,image/*,.heic,.heif'
-const action = 'inline-flex min-h-9 items-center gap-1 px-2 text-[13px] font-medium text-accent'
+const action = 'inline-flex min-h-9 items-center gap-1 px-2 text-compact font-medium text-accent'
 const path = (id: string) => ({ params: { path: { document_id: id } } })
+
+const OUTCOME = { applied: 'filled in', kept: 'your value was kept', invalid: 'not used' }
+
+/** What was read from the file, as printed there, so it can be compared after a correction. */
+function ValuesRead({ doc }: { doc: Doc }) {
+  const [open, setOpen] = useState(false)
+  const read = useQuery({
+    // A re-read takes this off the screen while it runs, so it is fetched again afterwards.
+    queryKey: ['extraction', doc.id],
+    queryFn: () => call(api.GET('/api/documents/{document_id}/extraction', path(doc.id))),
+    enabled: open,
+    staleTime: 0,
+  })
+  return (
+    <details className="text-sm" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="min-h-11 cursor-pointer py-2 text-text-muted lg:min-h-9">Values read from this file</summary>
+      {read.error ? (
+        <Notice tone="danger">{read.error.message}</Notice>
+      ) : !read.data ? (
+        <p className="text-compact text-text-muted">Loading…</p>
+      ) : !read.data.length ? (
+        <p className="text-compact text-text-muted">No values were read from it.</p>
+      ) : (
+        <dl className="divide-y divide-border">
+          {read.data.map((v, i) => (
+            <div key={i} className="flex flex-wrap justify-between gap-x-4 py-1 text-compact">
+              <dt className="text-text-muted">{v.label}</dt>
+              <dd className="min-w-0 break-words">
+                {v.value} <span className="text-xs text-text-muted">· {OUTCOME[v.status]}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </details>
+  )
+}
 
 /** The heading of every place that takes a file, on a tinted background set by the caller. */
 function UploadHeading({ title, note }: { title: string; note: string }) {
@@ -35,7 +73,7 @@ function UploadHeading({ title, note }: { title: string; note: string }) {
       <ScanText aria-hidden className="mt-1 size-5 shrink-0 text-accent" />
       <div className="min-w-0 space-y-0.5">
         <p className="font-serif text-lg font-medium leading-snug">{title}</p>
-        <p className="text-[13px] text-text-muted">{note}</p>
+        <p className="text-compact text-text-muted">{note}</p>
       </div>
     </div>
   )
@@ -107,7 +145,7 @@ function Pick({
 /** What is worth saying under a file: progress and problems, not success counts. */
 const ALL_WELL = /^(Filled (\d+) of \2 values\. Check them against the document\.$|\d+ sections found)/
 
-function Reading({ doc }: { doc: Doc }) {
+export function Reading({ doc }: { doc: Doc }) {
   if (doc.extraction === 'queued') {
     return (
       <p role="status" className="flex items-center gap-2 text-sm text-text-muted">
@@ -187,18 +225,18 @@ function Entry({ doc, older }: { doc: Doc; older: Doc[] }) {
               event.preventDefault()
               event.currentTarget.blur()
             }}
-            className={`${controlClass} min-h-9! min-w-0 flex-1 text-[13px]`}
+            className={`${controlClass} min-h-9! min-w-0 flex-1 text-compact`}
           />
         ) : (
           <span className="flex min-w-0 flex-1 items-center gap-1">
-            <span className="min-w-0 truncate text-[13px] font-medium">{doc.title}</span>
+            <span className="min-w-0 truncate text-compact font-medium">{doc.title}</span>
             <button
               type="button"
-              aria-label={`Rename ${doc.filename}`}
+              aria-label={`Rename ${doc.filename}`} title={`Rename ${doc.filename}`}
               onClick={() => setRenaming(true)}
               className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-text-muted hover:text-text"
             >
-              <Pencil aria-hidden className="size-3.5" />
+              <Pencil aria-hidden className="size-4" />
             </button>
           </span>
         )}
@@ -226,6 +264,7 @@ function Entry({ doc, older }: { doc: Doc; older: Doc[] }) {
         <RemoveButton label={`Delete ${doc.filename}`} onClick={() => confirmRemove(doc)} />
       </div>
       <Reading doc={doc} />
+      {doc.extraction === 'done' && doc.slot !== 'syllabus' && <ValuesRead doc={doc} />}
       {replace.isPending && (
         <p role="status" className="text-sm text-text-muted">
           Uploading…
@@ -304,7 +343,7 @@ export function Documents({
     >
       {current.length === 0 && (
       <div
-        className={`flex flex-col gap-2 rounded-lg border border-dashed px-3 py-1.5 @md:flex-row @md:items-center @md:justify-between ${
+        className={`flex flex-col gap-2 rounded-lg border border-dashed px-3 py-2 @md:flex-row @md:items-center @md:justify-between ${
           over ? 'border-accent bg-accent/10' : 'border-border-strong bg-surface-muted'
         }`}
       >
@@ -329,7 +368,7 @@ export function Documents({
       </div>
       )}
       {current.length > 0 && (
-        <ul className="space-y-1.5">
+        <ul className="space-y-2">
           {current.map((doc, index) => (
             <Entry key={doc.id} doc={doc} older={index === 0 ? older : []} />
           ))}
@@ -345,7 +384,7 @@ export function Documents({
   )
   if (bare) return files
   return (
-    <div className="w-full overflow-hidden rounded-xl border border-border bg-surface">
+    <div className="w-full overflow-hidden rounded-lg border border-border bg-surface">
       <div className="border-b border-border bg-accent/10 px-4 py-3">
         <UploadHeading title={title} note={note} />
       </div>

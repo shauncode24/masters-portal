@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from uuid import UUID
 
-from .. import countries
+from .. import clock, countries
 from ..db import Conn
 from ..errors import api_error
 from ..schemas import Preferences
@@ -494,13 +494,13 @@ def _save_exams(conn: Conn, user_id: UUID, programme_id: UUID, exams: list) -> N
             insert_row(conn, "programme_requirement", {
                 "user_id": user_id, "programme_id": programme_id, "position": position, "kind": "test",
                 "label": _exam_label(name, exam.min_value), "test_name": name, "min_value": exam.min_value,
-                "section_mins": mins, "verified_on": date.today(),
+                "section_mins": mins, "verified_on": clock.today(),
             })
             continue
         kept.add(row["id"])
         if (row["test_name"], row["min_value"], row["section_mins"] or {}) == (name, exam.min_value, mins):
             continue
-        values = {"test_name": name, "min_value": exam.min_value, "section_mins": mins, "verified_on": date.today()}
+        values = {"test_name": name, "min_value": exam.min_value, "section_mins": mins, "verified_on": clock.today()}
         # A label typed by the owner stays; one made here follows the figures.
         if row["label"] == _exam_label(row["test_name"], row["min_value"]):
             values["label"] = _exam_label(name, exam.min_value)
@@ -534,7 +534,7 @@ def add_requirement(conn: Conn, user_id: UUID, programme_id: UUID, data: Require
     if values["kind"] == "document":
         raise api_error(422, "use_checklist", "Add documents to the application's checklist instead.")
     # Checked today, unless the person says otherwise.
-    values.setdefault("verified_on", date.today())
+    values.setdefault("verified_on", clock.today())
     position = conn.execute(
         "select coalesce(max(position) + 1, 0) as n from app.programme_requirement where programme_id = %s", [programme_id]
     ).fetchone()["n"]
@@ -606,7 +606,7 @@ def change_status(conn: Conn, user_id: UUID, application_id: UUID, status: str, 
     update_row(conn, "application", application_id, user_id, {"status": status})
     insert_row(conn, "status_history", {"user_id": user_id, "application_id": application_id, "from_status": current["status"], "to_status": status, "note": note})
     if status == "submitted" and not current["submitted_on"]:
-        update_row(conn, "application", application_id, user_id, {"submitted_on": date.today()})
+        update_row(conn, "application", application_id, user_id, {"submitted_on": clock.today()})
     if status in SETTLED and status != "archived":
         # Sent: the checklist follows, and the deadline and fee tasks close themselves.
         moved = conn.execute(
@@ -800,7 +800,7 @@ def add_child(conn: Conn, user_id: UUID, kind: str, parent_id: UUID, data) -> UU
         ).fetchone()["n"]
         values["profile_slot"] = KIND_SLOT.get(values["kind"])
     if kind == "recommender" and values.get("status") == "submitted":
-        values.setdefault("submitted_on", date.today())
+        values.setdefault("submitted_on", clock.today())
     insert_row(conn, spec["table"], {"user_id": user_id, f"{spec['parent']}_id": parent_id, **values})
     return programme_id
 
@@ -850,7 +850,7 @@ def update_child(conn: Conn, user_id: UUID, kind: str, child_id: UUID, data) -> 
             values["status"] = "submitted"
     # A letter that has arrived has a date; a document marked sent keeps what was typed.
     if kind == "recommender" and values.get("status") == "submitted" and "submitted_on" not in values:
-        values["submitted_on"] = date.today()
+        values["submitted_on"] = clock.today()
     update_row(conn, spec["table"], child_id, user_id, values)
     return programme_id
 

@@ -65,7 +65,7 @@ function PortalAndFee({ p }: { p: Detail }) {
           <Field label="Confirmation number" {...field('reference')} />
         </Group>
         <details>
-          <summary className="flex min-h-9 cursor-pointer items-center text-[13px] font-medium text-accent">
+          <summary className="flex min-h-9 cursor-pointer items-center text-compact font-medium text-accent">
             {p.application_notes ? 'Notes' : 'Add notes'}
           </summary>
           <TextArea label="Notes" {...field('notes')} />
@@ -114,10 +114,10 @@ function Recommenders({ p }: { p: Detail }) {
           {p.recommenders.map((r) => {
             const late = r.status !== 'submitted' && ((r.follow_up_on && r.follow_up_on <= today) || (r.due_on && r.due_on < today))
             return (
-              <li key={r.id} className="space-y-2 rounded-xl border border-border p-3">
+              <li key={r.id} className="space-y-2 rounded-lg border border-border p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-2 text-[13px] font-medium">
+                    <p className="flex flex-wrap items-center gap-2 text-compact font-medium">
                       {r.name}
                       {(late || r.status === 'declined') && <Pill tone="warning">Needs attention</Pill>}
                     </p>
@@ -208,7 +208,7 @@ function DocumentRow({
   return (
     <div className="grid grid-cols-2 items-start gap-x-3 gap-y-2 lg:grid-cols-[minmax(0,1fr)_8.5rem_9.5rem_auto]">
       <div className="col-span-2 min-w-0 space-y-1 lg:col-span-1">
-        <p className="flex flex-wrap items-center gap-2 text-[13px] font-medium">
+        <p className="flex flex-wrap items-center gap-2 text-compact font-medium">
           {d.label}
           {!hideFile && <Pill tone={d.file === 'available' ? 'success' : 'neutral'}>{d.file === 'available' ? 'Available' : 'Missing'}</Pill>}
           {!hideFile && d.attention && <Pill tone="warning">{d.attention}</Pill>}
@@ -285,7 +285,7 @@ function Checklist({ p }: { p: Detail }) {
       <ul className="divide-y divide-border border-y border-border">
         {others.map((d) => <li key={d.id} className="py-3">{row(d)}</li>)}
         <li className="space-y-3 py-3">
-          {letters ? row(letters, p.recommenders.length > 0) : <p className="text-[13px] font-medium">Recommendation letters</p>}
+          {letters ? row(letters, p.recommenders.length > 0) : <p className="text-compact font-medium">Recommendation letters</p>}
           <div className="border-l-2 border-border pl-3 sm:pl-4">
             <Recommenders p={p} />
           </div>

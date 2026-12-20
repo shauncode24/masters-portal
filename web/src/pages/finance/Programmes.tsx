@@ -2,11 +2,11 @@ import { GraduationCap } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Pill } from '../../components/layout'
-import { EmptyState, ErrorState, Loading, controlClass } from '../../components/ui'
+import { buttonClass, EmptyState, ErrorState, Loading, controlClass } from '../../components/ui'
 import { formatMoney, useProgrammeCosts, type ProgrammeCost } from '../../lib/finance'
 import { useFinanceContext } from './context'
 
-const COLUMNS = 'grid-cols-2 items-center gap-x-6 gap-y-1.5 px-4 text-[13px] lg:grid-cols-[minmax(0,1fr)_repeat(4,6.5rem)_9rem]'
+const COLUMNS = 'grid-cols-2 items-center gap-x-6 gap-y-2 px-4 text-compact lg:grid-cols-[minmax(0,1fr)_repeat(4,6.5rem)_9rem]'
 
 const FIGURES: { label: string; value: 'tuition_total' | 'application_fee' | 'living' | 'linked'; missing?: ProgrammeCost['missing'] }[] = [
   { label: 'Tuition', value: 'tuition_total', missing: ['tuition', 'duration'] },
@@ -27,7 +27,9 @@ export function Programmes() {
 
   if (!programmes.length) {
     return (
-      <EmptyState icon={GraduationCap} title="No programmes to compare">
+      <EmptyState icon={GraduationCap} title="No programmes to compare" action={
+        <Link to="/universities/new" className={buttonClass()}>Add a programme</Link>
+      }>
         Add programmes in Universities and their tuition, then the cost of each shows here.
       </EmptyState>
     )
@@ -38,11 +40,11 @@ export function Programmes() {
         <label className="flex items-center gap-2 text-xs text-text-muted">
           Living cost per month ({currency})
           <input type="number" min="0" inputMode="decimal" placeholder="What if…" value={living}
-            onChange={(e) => setLiving(e.target.value)} className={`${controlClass} min-h-9 w-32! text-[13px]`} />
+            onChange={(e) => setLiving(e.target.value)} className={`${controlClass} min-h-9 w-32! text-compact`} />
         </label>
         <p className="text-xs text-text-muted">Empty uses each programme's own figure. Not saved.</p>
       </div>
-      <div className="overflow-hidden rounded-xl border border-border bg-surface">
+      <div className="overflow-hidden rounded-lg border border-border bg-surface">
         <div aria-hidden className={`${COLUMNS} hidden border-b border-border bg-surface-muted py-2 text-xs text-text-muted lg:grid`}>
           <span>Programme</span>
           {FIGURES.map((f) => <span key={f.label} className="text-right">{f.label}</span>)}
@@ -55,7 +57,7 @@ export function Programmes() {
             return (
               <li key={p.programme_id} className={`${COLUMNS} grid py-3`}>
                 <Link to={`/universities/${p.programme_id}`} className="col-span-2 min-w-0 lg:col-span-1">
-                  <span className="block truncate text-[13px] font-medium hover:underline">{p.name}</span>
+                  <span className="block truncate text-compact font-medium hover:underline">{p.name}</span>
                   <span className="block truncate text-xs text-text-muted">{p.university}</span>
                 </Link>
                 {FIGURES.map((f) => (

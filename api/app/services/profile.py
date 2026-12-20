@@ -6,6 +6,7 @@ from uuid import UUID
 from psycopg import sql
 from psycopg.types.json import Jsonb
 
+from .. import clock
 from ..db import Conn
 from ..schemas import Preferences
 from ..schemas_profile import (
@@ -354,7 +355,7 @@ def read_profile(
     bachelor = next((e for e in educations if e.level == "bachelor"), None)
     cgpa = _calc(marks.cgpa(calculated, scale, bachelor.printed_cgpa if bachelor else None))
 
-    today = date.today()
+    today = clock.today()
     tests = [
         TestOut(**row, expired=bool(row["expiry_date"] and row["expiry_date"] < today))
         for row in _rows(conn, "test_record", user_id, "name, test_date desc nulls last")

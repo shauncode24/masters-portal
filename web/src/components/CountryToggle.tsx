@@ -17,7 +17,7 @@ export function CountryToggle() {
           type="button"
           aria-pressed={selected === code}
           onClick={() => selected !== code && update.mutate({ country: code })}
-          className={`flex min-h-10 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors duration-150 lg:min-h-8 lg:px-3 ${
+          className={`flex min-h-10 items-center gap-2 rounded-md px-3 text-compact font-medium transition-colors duration-150 lg:min-h-8 lg:px-3 ${
             selected === code ? 'bg-surface text-text shadow-card' : 'text-text-muted'
           }`}
         >

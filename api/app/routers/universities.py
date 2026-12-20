@@ -6,6 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query, Request
 
+from .. import clock
 from ..db import Conn
 from ..deps import CurrentUser, User, UserDb
 from ..schemas import Preferences
@@ -37,14 +38,14 @@ def detail(request: Request, db: Conn, user: CurrentUser, programme_id: UUID) ->
     if found:
         # Anything the app sets up on its own is in place before the page is read.
         automation.sync_application(db, user.id, found["id"], facts, request.app.state.fx)
-    return universities.get_detail(db, user.id, programme_id, facts, date.today(), preferences)
+    return universities.get_detail(db, user.id, programme_id, facts, clock.today(), preferences)
 
 
 @router.get("/programmes")
 def list_programmes(request: Request, user: User, db: UserDb) -> ProgrammeList:
     # Only the country the toggle is on; the other one is not returned.
     facts = facts_for(request, db, user)
-    rows, pending = universities.list_programmes(db, user.id, facts, date.today(), facts.country)
+    rows, pending = universities.list_programmes(db, user.id, facts, clock.today(), facts.country)
     return ProgrammeList(programmes=rows, pending=pending)
 
 
@@ -60,7 +61,7 @@ def add_programme(data: ProgrammeIn, request: Request, user: User, db: UserDb) -
 def compare(
     request: Request, user: User, db: UserDb, ids: Annotated[list[UUID], Query(max_length=4)]
 ) -> list[ProgrammeDetail]:
-    (facts, preferences), today = context_for(request, db, user), date.today()
+    (facts, preferences), today = context_for(request, db, user), clock.today()
     return [universities.get_detail(db, user.id, i, facts, today, preferences) for i in ids]
 
 
@@ -144,7 +145,7 @@ def remove_offer(offer_id: UUID, request: Request, user: User, db: UserDb) -> Pr
 def timeline(
     application_id: UUID, data: TimelineIn, request: Request, user: User, db: UserDb
 ) -> TimelineOut:
-    created, skipped, _ = universities.make_timeline(db, user.id, application_id, date.today(), data.full)
+    created, skipped, _ = universities.make_timeline(db, user.id, application_id, clock.today(), data.full)
     return TimelineOut(
         created=created, skipped=skipped, tasks=tasks.list_tasks(db, user.id, application_id=application_id)
     )
@@ -240,7 +241,7 @@ def accept_plan(application_id: UUID, user: User, db: UserDb) -> AcceptPlan:
 def apply_accept_plan(
     application_id: UUID, data: AcceptChoice, request: Request, user: User, db: UserDb
 ) -> ProgrammeDetail:
-    programme_id = actions.apply_plan(db, user.id, application_id, data.keys, date.today())
+    programme_id = actions.apply_plan(db, user.id, application_id, data.keys, clock.today())
     return detail(request, db, user, programme_id)
 
 

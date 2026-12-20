@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 from uuid import UUID
 
-from .. import countries
+from .. import clock, countries
 from ..db import Conn
 from ..schemas_planner import Attention, CalendarItem, Gap, StageCount, STAGES, Summary
 from . import readiness, tasks, universities
@@ -116,7 +116,7 @@ def calendar_items(
                     items.append(CalendarItem(
                         key=f"test:{t['id']}:{field}", kind="test", title=f"{verb}: {t['name']}", subtitle=None,
                         date=t[field], time=None, timezone=None, category="test", priority="normal",
-                        done=field == "test_date" and t[field] < date.today(), blocked=False, task_id=None,
+                        done=field == "test_date" and t[field] < clock.today(), blocked=False, task_id=None,
                         programme_id=None, country=None, to="/profile/tests"))
 
     if not application_id and not university_id:
@@ -183,7 +183,7 @@ def _more_items(
         if start <= first <= end:
             out.append(CalendarItem(key=f"intake:{active}", kind="intake", title=f"Your {intake['term'].title()} {intake['year']} intake starts",
                                     subtitle=countries.NAMES[active], date=first, category="other", priority="normal",
-                                    done=first < date.today(), **dict(plain, country=active, to="/profile/preferences")))
+                                    done=first < clock.today(), **dict(plain, country=active, to="/profile/preferences")))
     passport = conn.execute(
         "select passport_expiry_date from app.personal_detail where user_id = %s", [user_id]
     ).fetchone()
@@ -194,7 +194,7 @@ def _more_items(
                                     date=expiry, category="other", priority="high", done=False,
                                     **dict(plain, to="/profile/personal")))
         warn = add_months(expiry, -countries.PASSPORT_WARNING_MONTHS)
-        if start <= warn <= end and warn >= date.today():
+        if start <= warn <= end and warn >= clock.today():
             out.append(CalendarItem(key="passport:renew", kind="passport", title="Renew your passport",
                                     subtitle=f"Less than {countries.PASSPORT_WARNING_MONTHS} months left from here",
                                     date=warn, category="other", priority="normal", done=False,

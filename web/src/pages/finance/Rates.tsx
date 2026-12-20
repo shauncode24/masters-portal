@@ -1,6 +1,6 @@
 import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
-import { Button, ErrorState, Loading, Notice, controlClass } from '../../components/ui'
+import { Button, ErrorState, Loading, Notice, controlClass, EmptyState } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import { CURRENCIES, refreshRates, symbol, useFinanceAction, useRates, type Currency } from '../../lib/finance'
 import { formatDay } from '../../lib/planner'
@@ -28,7 +28,7 @@ export function Rates() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="max-w-xl text-[13px] text-text-muted">
+        <div className="max-w-xl text-compact text-text-muted">
           <p className="font-medium text-text">Central bank reference rates, updated automatically.</p>
           <p>A paid expense keeps the rate of its payment day. Rates you type are never overwritten.</p>
         </div>
@@ -43,12 +43,12 @@ export function Rates() {
         </p>
       )}
       {rates.data.rates.length === 0 ? (
-        <p className="text-[13px] text-text-muted">No rates stored yet. Refresh, or type one below.</p>
+        <EmptyState compact>No rates stored yet. Refresh, or type one below.</EmptyState>
       ) : (
         <ul className="border-t border-border">
           {rates.data.rates.map((r) => (
-            <li key={`${r.base}${r.quote}`} className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border py-2.5">
-              <span className="text-[13px]">
+            <li key={`${r.base}${r.quote}`} className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border py-3">
+              <span className="text-compact">
                 1 {r.base} = <span className="text-sm font-medium tabular-nums">{symbol(r.quote)}{Number(r.rate).toFixed(4).replace(/0+$/, '').replace(/\.$/, '')}</span>
               </span>
               <span className="text-xs text-text-muted">
@@ -66,20 +66,20 @@ export function Rates() {
         }}
       >
         <label className="space-y-1 text-sm text-text-muted">1 unit of
-          <select value={base} onChange={(e) => setBase(e.target.value as Currency)} className={`${controlClass} block min-h-9 w-24 text-[13px]`}>
+          <select value={base} onChange={(e) => setBase(e.target.value as Currency)} className={`${controlClass} block min-h-9 w-24 text-compact`}>
             {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
           </select>
         </label>
         <label className="space-y-1 text-sm text-text-muted">equals
-          <input type="number" step="any" min="0" required value={rate} onChange={(e) => setRate(e.target.value)} className={`${controlClass} block min-h-9 w-32 text-[13px]`} />
+          <input type="number" step="any" min="0" required value={rate} onChange={(e) => setRate(e.target.value)} className={`${controlClass} block min-h-9 w-32 text-compact`} />
         </label>
         <label className="space-y-1 text-sm text-text-muted">in
-          <select value={quote} onChange={(e) => setQuote(e.target.value as Currency)} className={`${controlClass} block min-h-9 w-24 text-[13px]`}>
+          <select value={quote} onChange={(e) => setQuote(e.target.value as Currency)} className={`${controlClass} block min-h-9 w-24 text-compact`}>
             {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
           </select>
         </label>
         <label className="space-y-1 text-sm text-text-muted">Date (blank is today)
-          <input type="date" value={day} onChange={(e) => setDay(e.target.value)} className={`${controlClass} block min-h-9 w-40 text-[13px]`} />
+          <input type="date" value={day} onChange={(e) => setDay(e.target.value)} className={`${controlClass} block min-h-9 w-40 text-compact`} />
         </label>
         <Button type="submit" variant="secondary" disabled={!rate || base === quote || save.isPending}>Enter a rate</Button>
       </form>

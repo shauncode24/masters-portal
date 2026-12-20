@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { App } from './App'
+import { SavedToast } from './components/SavedToast'
 import './lib/install'
 import { SessionProvider } from './lib/session'
 import './styles/index.css'
@@ -37,6 +38,7 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queries}>
       <SessionProvider>
         <RouterProvider router={router} />
+        <SavedToast />
       </SessionProvider>
     </QueryClientProvider>
   </StrictMode>,

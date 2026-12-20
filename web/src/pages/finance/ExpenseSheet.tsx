@@ -124,7 +124,7 @@ export function ExpenseSheet({
   const slot = expense ? `receipt:${expense.id}` : null
   const title = expense ? 'Edit expense' : 'Add expense'
   return (
-    <Modal label={title} dirty={dirty} onClose={onClose} className={`text-[13px] ${COMPACT}`}>
+    <Modal label={title} dirty={dirty} onClose={onClose} className={`text-compact ${COMPACT}`}>
       {(close) => (
       <form onSubmit={submit} data-dirty={dirty} className="flex max-h-dvh flex-col sm:max-h-[90dvh]">
         <header className="flex items-start justify-between gap-3 border-b border-border bg-surface px-5 py-3">
@@ -132,7 +132,7 @@ export function ExpenseSheet({
             <h2 className="font-serif text-lg font-medium">{title}</h2>
             <p className="text-xs text-text-muted">Only the title and date are needed. An amount left empty is flagged, not counted.</p>
           </div>
-          <button type="button" aria-label="Close" onClick={close} className="-mr-2 flex size-9 items-center justify-center rounded-lg text-text-muted hover:text-text">
+          <button type="button" aria-label="Close" title="Close" onClick={close} className="-mr-2 flex size-9 items-center justify-center rounded-lg text-text-muted hover:text-text">
             <X aria-hidden className="size-5" />
           </button>
         </header>
@@ -175,7 +175,7 @@ export function ExpenseSheet({
                     role="radio"
                     aria-checked={draft.status === s.value}
                     onClick={() => set({ status: s.value as ExpenseStatus })}
-                    className={`min-h-8 rounded-md px-2 text-[13px] ${draft.status === s.value ? 'bg-surface font-medium shadow-card' : 'text-text-muted'}`}
+                    className={`min-h-8 rounded-md px-2 text-compact ${draft.status === s.value ? 'bg-surface font-medium shadow-card' : 'text-text-muted'}`}
                   >
                     {s.label}
                   </button>

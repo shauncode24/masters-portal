@@ -77,16 +77,16 @@ function Result({ match, name }: { match: Match; name: string }) {
       aside={match.areas.length > 0 && (
         <span className="inline-flex gap-3">
           <button type="button" className="inline-flex min-h-8 items-center gap-1 text-accent" onClick={() => csv(match, name)}>
-            <Download aria-hidden className="size-3.5" /> Spreadsheet
+            <Download aria-hidden className="size-4" /> Spreadsheet
           </button>
           <button type="button" className="inline-flex min-h-8 items-center gap-1 text-accent" onClick={() => window.print()}>
-            <Printer aria-hidden className="size-3.5" /> Print or PDF
+            <Printer aria-hidden className="size-4" /> Print or PDF
           </button>
         </span>
       )}
       intro="An estimate to prepare your application. The admissions committee makes its own assessment."
     >
-      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+      <div className="flex flex-wrap items-center gap-2 text-compact">
         <Pill tone={tone}>{label}</Pill>
         <span>{match.message}</span>
       </div>
@@ -96,7 +96,7 @@ function Result({ match, name }: { match: Match; name: string }) {
       </p>
       {match.notes.map((n) => <p key={n} className="text-xs text-warning">{n}</p>)}
       {match.unreviewed.length > 0 && (
-        <p className="rounded-lg bg-surface-muted p-3 text-[13px]">
+        <p className="rounded-lg bg-surface-muted p-3 text-compact">
           {match.unreviewed.length} {match.unreviewed.length === 1 ? 'course needs' : 'courses need'} topics or ECTS.{' '}
           <Link to="/profile/credits" className="font-medium text-accent underline">Check your courses</Link>
         </p>
@@ -108,8 +108,8 @@ function Result({ match, name }: { match: Match; name: string }) {
           const running = Number(a.in_progress)
           const part = (v: number) => `${min ? Math.min(100, (v / min) * 100) : 100}%`
           return (
-            <li key={i} className="space-y-1.5 py-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
+            <li key={i} className="space-y-2 py-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 text-compact">
                 <span className="font-medium">{a.name}</span>
                 <span className="tabular-nums">
                   {done}{running ? ` + ${running} running` : ''} of {min} ECTS
@@ -150,7 +150,7 @@ function Result({ match, name }: { match: Match; name: string }) {
         })}
       </ul>
       {match.points && (
-        <div className="space-y-1 rounded-lg bg-surface-muted p-3 text-[13px]">
+        <div className="space-y-1 rounded-lg bg-surface-muted p-3 text-compact">
           <p className="font-medium">
             Points: {VERDICTS[match.points.verdict]} · curriculum {Number(match.points.curriculum)}
             {match.points.grade !== null && `, grade ${Number(match.points.grade)}`}
@@ -256,7 +256,7 @@ function RulesForm({ p, match }: { p: Detail; match: Match }) {
             aria-label="Start from another programme's rules"
             value=""
             onChange={(e) => e.target.value && copy.mutate(e.target.value)}
-            className="min-h-9 min-w-0 max-w-full rounded-lg border border-border-strong bg-surface px-2 text-[13px] text-text"
+            className="min-h-9 min-w-0 max-w-full rounded-lg border border-border-strong bg-surface px-2 text-compact text-text"
           >
             <option value="">Choose…</option>
             {match.sources.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
@@ -281,7 +281,7 @@ function RulesForm({ p, match }: { p: Detail; match: Match }) {
         )}
         <ul className="space-y-2">
           {draft.areas.map((a, i) => (
-            <li key={i} className="space-y-1 rounded-xl border border-border p-2">
+            <li key={i} className="space-y-1 rounded-lg border border-border p-2">
               <div className="flex items-center gap-2">
                 <input
                   aria-label={`Name of area ${i + 1}`} required maxLength={120} placeholder="Subject, e.g. Mathematics"
@@ -334,7 +334,7 @@ function RulesForm({ p, match }: { p: Detail; match: Match }) {
                       </div>
                     )
                   })}
-                  <button type="button" className="inline-flex min-h-9 items-center gap-2 text-[13px] font-medium text-accent" onClick={() => setArea(i, { modules: [...a.modules, { name: '', ects: '', keywords: '' }] })}>
+                  <button type="button" className="inline-flex min-h-9 items-center gap-2 text-compact font-medium text-accent" onClick={() => setArea(i, { modules: [...a.modules, { name: '', ects: '', keywords: '' }] })}>
                     <Plus aria-hidden className="size-4" /> Add a required module
                   </button>
                 </div>
@@ -345,7 +345,7 @@ function RulesForm({ p, match }: { p: Detail; match: Match }) {
         <button
           type="button"
           className={draft.areas.length
-            ? 'inline-flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-border-strong px-3 text-[13px] font-medium text-accent'
+            ? 'inline-flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-border-strong px-3 text-compact font-medium text-accent'
             : headButton('primary')}
           onClick={addArea}
         >
@@ -353,8 +353,8 @@ function RulesForm({ p, match }: { p: Detail; match: Match }) {
         </button>
         {!draft.areas.length && <p className="text-xs text-text-muted">Save the rules to compare them with your courses.</p>}
 
-        <details className="rounded-xl border border-border p-3">
-          <summary className="cursor-pointer text-[13px] font-medium">
+        <details className="rounded-lg border border-border p-3">
+          <summary className="cursor-pointer text-compact font-medium">
             More settings <span className="font-normal text-text-muted">(all optional): grade, conditional admission, points, source</span>
           </summary>
           <div className="space-y-4 pt-3">

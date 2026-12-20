@@ -19,7 +19,7 @@ const BAR = { success: 'bg-success', warning: 'bg-warning', danger: 'bg-danger',
 export function CreditStatus({ programmeId, credit }: { programmeId: string; credit: Summary | null }) {
   if (!credit) {
     return (
-      <Link to={`/universities/${programmeId}?tab=credits`} className="relative z-10 text-[13px] text-accent underline">
+      <Link to={`/universities/${programmeId}?tab=credits`} className="relative z-10 text-compact text-accent underline">
         Add what it requires
       </Link>
     )
@@ -27,7 +27,7 @@ export function CreditStatus({ programmeId, credit }: { programmeId: string; cre
   const [label, tone] = OUTCOMES[credit.outcome]
   const short = Number(credit.total_missing)
   return (
-    <div className="min-w-0 space-y-1.5" title={credit.message}>
+    <div className="min-w-0 space-y-2" title={credit.message}>
       <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-border">
         <span className={`block h-full ${BAR[tone]}`} style={{ width: `${(credit.areas_met / credit.areas_total) * 100}%` }} />
       </div>

@@ -5,7 +5,7 @@ import { Documents } from '../../components/profile/Documents'
 import { normalizeUrl } from '../../lib/url'
 import { Form, useDraft } from '../../components/form'
 import { AddButton, Panel, RowField, RowSelect, RowText } from '../../components/rows'
-import { Button } from '../../components/ui'
+import { Button, EmptyState } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import { asInput, text, useProfileChange, type Experience, type Profile } from '../../lib/profile'
 
@@ -203,7 +203,7 @@ function Editor({
 function Links({ links }: { links: string[] }) {
   if (!links.length) return null
   return (
-    <ul className="flex flex-wrap gap-x-5 gap-y-1 pt-1 text-[13px]">
+    <ul className="flex flex-wrap gap-x-5 gap-y-1 pt-1 text-compact">
       {links.map((link) => {
         const github = link.includes('github.com')
         const Icon = github ? GitBranch : ExternalLink
@@ -219,9 +219,9 @@ function Links({ links }: { links: string[] }) {
               href={link}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 font-medium text-accent"
+              className="inline-flex items-center gap-2 font-medium text-accent"
             >
-              <Icon aria-hidden className="size-3.5" />
+              <Icon aria-hidden className="size-4" />
               {label}
             </a>
           </li>
@@ -245,28 +245,28 @@ export function ExperienceSection({ profile, kind }: { profile: Profile; kind: K
     >
       <div className="space-y-3 py-1">
         {!items.length && editing !== 'new' && (
-          <p className="border-t border-border pt-3 text-[13px] text-text-muted">
-            {project ? 'No projects added yet.' : 'No experience added yet.'}
-          </p>
+          <EmptyState compact>
+            {project ? 'No projects added yet. Add the ones you want on applications.' : 'No experience added yet. Add jobs and internships.'}
+          </EmptyState>
         )}
         <ul className={items.length ? 'border-t border-border' : ''}>
           {items.map((item) => (
             <li key={item.id} className="border-b border-border py-3">
               <div className="grid gap-1 sm:grid-cols-[12rem_minmax(0,1fr)_auto] sm:gap-6">
-                <p className="text-[13px] text-text-muted">{period(item)}</p>
+                <p className="text-compact text-text-muted">{period(item)}</p>
                 <div className="min-w-0 space-y-1">
                   <h2 className="text-base font-medium">
                     {item.title}{' '}
                     {(item.organisation || item.role || item.employment_type) && (
-                      <span className="text-[13px] font-normal text-text-muted">
+                      <span className="text-compact font-normal text-text-muted">
                         {[typeName(item.employment_type), item.organisation, item.role]
                           .filter(Boolean)
                           .join(' · ')}
                       </span>
                     )}
                   </h2>
-                  {item.description && <p className="text-[13px]">{item.description}</p>}
-                  {item.outcomes && <p className="text-[13px] text-text-muted">{item.outcomes}</p>}
+                  {item.description && <p className="text-compact">{item.description}</p>}
+                  {item.outcomes && <p className="text-compact text-text-muted">{item.outcomes}</p>}
                   <Links links={item.links} />
                 </div>
                 <button
@@ -274,7 +274,7 @@ export function ExperienceSection({ profile, kind }: { profile: Profile; kind: K
                   aria-expanded={editing === item.id}
                   aria-label={`Edit ${item.title}`}
                   onClick={() => setEditing(editing === item.id ? null : item.id)}
-                  className="inline-flex min-h-9 items-center self-start rounded-md px-2 text-[13px] font-medium text-text-muted hover:text-text"
+                  className="inline-flex min-h-9 items-center self-start rounded-md px-2 text-compact font-medium text-text-muted hover:text-text"
                 >
                   {editing === item.id ? 'Close' : 'Edit'}
                 </button>

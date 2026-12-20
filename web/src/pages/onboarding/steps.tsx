@@ -204,8 +204,8 @@ function SemesterPanel({
     )
   })
   return (
-    <div className="space-y-4 rounded-xl border border-border bg-surface p-4">
-      <p className="text-[13px] font-medium">Semester {n}</p>
+    <div className="space-y-4 rounded-lg border border-border bg-surface p-4">
+      <p className="text-compact font-medium">Semester {n}</p>
       <DropZone
         profile={profile}
         slot={`semester:${n}`}
@@ -238,7 +238,7 @@ function SemesterPanel({
           type="button"
           disabled={!form.dirty || save.isPending}
           onClick={() => save.mutateAsync().then(form.accept)}
-          className="inline-flex h-8 items-center rounded-md border border-border-strong bg-surface px-3 text-[13px] font-medium disabled:opacity-50"
+          className="inline-flex h-8 items-center rounded-md border border-border-strong bg-surface px-3 text-compact font-medium disabled:opacity-50"
         >
           {save.isPending ? 'Saving…' : 'Save'}
         </button>
@@ -295,14 +295,14 @@ export function BachelorStep({ profile, nav }: StepProps) {
               type="button"
               aria-pressed={chosen === n}
               onClick={() => setChosen(chosen === n ? null : n)}
-              className={`flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-3 text-center ${
+              className={`flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-lg border px-2 py-3 text-center ${
                 started ? 'border-border bg-surface' : 'border-dashed border-border-strong'
               } ${chosen === n ? 'ring-1 ring-accent' : ''}`}
             >
               <span className="text-xs font-medium">Semester {n}</span>
-              <span className="flex items-center justify-center gap-1.5 text-[11px] whitespace-nowrap text-text-muted">
+              <span className="flex items-center justify-center gap-2 text-xs whitespace-nowrap text-text-muted">
                 {reading ? (
-                  <span className="inline-flex items-center gap-1.5 text-accent">
+                  <span className="inline-flex items-center gap-2 text-accent">
                     <LoaderCircle aria-hidden className="size-3 animate-spin" />
                     Reading…
                   </span>
@@ -334,7 +334,7 @@ export function BachelorStep({ profile, nav }: StepProps) {
           ensureDegree={ensureDegree}
         />
       )}
-      <p className="text-[11px] leading-snug text-text-muted">
+      <p className="text-xs leading-snug text-text-muted">
         Each semester has its own upload. Values read from a document are marked as extracted, so
         you can check them later. Courses and the CGPA are on your profile.
       </p>
@@ -353,7 +353,7 @@ export function SyllabusStep({ profile, nav }: StepProps) {
     >
       <DropZone profile={profile} slot="syllabus" label="Upload syllabus" />
       {docs.length === 0 && (
-        <p className="text-[11px] text-text-muted">
+        <p className="text-xs text-text-muted">
           You can add it later from the Syllabus tab of your profile.
         </p>
       )}
@@ -510,7 +510,7 @@ function TestForm({
       )}
       {kind && kind.sections.length > 0 && (
         <div className="space-y-2">
-          <div className="grid grid-cols-2 gap-x-3.5 gap-y-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
             {draft.sections.map((part) => (
               <WField
                 key={part.name}
@@ -524,11 +524,11 @@ function TestForm({
               />
             ))}
           </div>
-          {kind.hint && <p className="text-[11px] text-text-muted">{kind.hint}</p>}
+          {kind.hint && <p className="text-xs text-text-muted">{kind.hint}</p>}
         </div>
       )}
       {kind && (
-        <div className="grid gap-x-3.5 sm:grid-cols-2">
+        <div className="grid gap-x-4 sm:grid-cols-2">
           <WField
             label={calculated ? 'Overall score (calculated)' : 'Overall score'}
             inputMode="decimal"
@@ -647,16 +647,16 @@ function AddAnother({ label, busy, onClick }: { label: string; busy?: boolean; o
       type="button"
       disabled={busy}
       onClick={onClick}
-      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 text-[13px] font-medium hover:bg-surface-muted disabled:opacity-60"
+      className="inline-flex h-8 items-center gap-2 rounded-md border border-border-strong bg-surface px-3 text-compact font-medium hover:bg-surface-muted disabled:opacity-60"
     >
-      {busy ? <LoaderCircle aria-hidden className="size-3.5 animate-spin" /> : <Plus aria-hidden className="size-3.5" />}
+      {busy ? <LoaderCircle aria-hidden className="size-4 animate-spin" /> : <Plus aria-hidden className="size-4" />}
       {label}
     </button>
   )
 }
 
 const areaClass =
-  'min-h-[72px] w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-base text-text sm:text-[13px] ' +
+  'min-h-[72px] w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-base text-text sm:text-compact ' +
   'placeholder:text-text-muted/70 hover:border-text-muted focus:border-accent'
 
 export function LettersStep({ profile, nav }: StepProps) {
@@ -716,7 +716,7 @@ export function LettersStep({ profile, nav }: StepProps) {
       <div
         role="group"
         aria-label="Kind of document"
-        className="inline-flex rounded-md border border-border-strong p-0.5 text-[12px]"
+        className="inline-flex rounded-md border border-border-strong p-0.5 text-xs"
       >
         {(
           [
@@ -901,7 +901,7 @@ function EntryForm({
               }}
             />
           </Fields>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <label htmlFor="project-description" className="block text-xs text-text-muted">
               Description
             </label>
@@ -913,12 +913,12 @@ function EntryForm({
               onChange={(event) => form.set({ description: event.target.value })}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <label htmlFor="project-readme" className="block text-xs text-text-muted">
                 README (optional)
               </label>
-              <label className="cursor-pointer text-[11px] font-medium text-accent">
+              <label className="cursor-pointer text-xs font-medium text-accent">
                 Add a README file
                 <input
                   type="file"
@@ -1076,7 +1076,7 @@ export function PreferencesStep({ nav }: { nav: Nav }) {
       .filter(Boolean)
       .sort()
     return (
-      <div className="min-w-0 space-y-1.5">
+      <div className="min-w-0 space-y-2">
         <span className="block text-xs text-text-muted">{label}</span>
         <div className="flex gap-2">
           <Dropdown

@@ -2,7 +2,7 @@ import { CircleAlert, CircleCheck, Info, RefreshCw, TriangleAlert } from 'lucide
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Panel, Pill, Tile } from '../../components/layout'
-import { ErrorState, Loading, Button } from '../../components/ui'
+import { ErrorState, Loading, Button, EmptyState } from '../../components/ui'
 import { api, call } from '../../lib/api'
 import { countryName } from '../../lib/countries'
 import {
@@ -62,7 +62,7 @@ function Stages({ s }: { s: Summary }) {
             <li key={row.stage}>
               <Link
                 to={`/finance/expenses?stage=${row.stage}`}
-                className="grid min-h-12 grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] items-center gap-x-4 gap-y-1 py-2.5 text-xs hover:bg-surface-muted sm:grid-cols-[10rem_minmax(0,1fr)_11rem]"
+                className="grid min-h-12 grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] items-center gap-x-4 gap-y-1 py-3 text-xs hover:bg-surface-muted sm:grid-cols-[10rem_minmax(0,1fr)_11rem]"
               >
                 <span className="font-medium">{stageName(row.stage)}</span>
                 <span
@@ -100,7 +100,7 @@ function CashFlow({ s }: { s: Summary }) {
   return (
     <Panel title="Month by month" note="What has been paid and is still to pay in each month. Costs with no amount are not included." aside={s.currency}>
       <div className="overflow-x-auto">
-        <div className="flex h-36 items-end gap-1.5 border-b border-border pb-px">
+        <div className="flex h-36 items-end gap-2 border-b border-border pb-px">
           {s.months.map((m) => {
             const total = Number(m.paid) + Number(m.upcoming)
             return (
@@ -121,14 +121,14 @@ function CashFlow({ s }: { s: Summary }) {
             )
           })}
         </div>
-        <div aria-hidden className="flex gap-1.5">
+        <div aria-hidden className="flex gap-2">
           {s.months.map((m) => <span key={m.month} className="min-w-12 flex-1 text-center text-xs text-text-muted">{monthLabel(m.month)}</span>)}
         </div>
       </div>
       <p aria-live="polite" className="text-xs tabular-nums">{chosen ? words(chosen) : 'Select a month for its exact figures.'}</p>
       <p className="flex gap-4 text-xs text-text-muted">
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-sm bg-accent" />Paid</span>
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-sm bg-accent/35" />Still to pay</span>
+        <span className="inline-flex items-center gap-2"><span aria-hidden className="size-2 rounded-sm bg-accent" />Paid</span>
+        <span className="inline-flex items-center gap-2"><span aria-hidden className="size-2 rounded-sm bg-accent/35" />Still to pay</span>
       </p>
       <table className="sr-only">
         <caption>Month by month, in {s.currency}</caption>
@@ -153,9 +153,9 @@ function Upcoming({ s }: { s: Summary }) {
       {s.upcoming.length ? (
         <ul className="divide-y divide-border">
           {s.upcoming.map((p) => (
-            <li key={p.id} className="flex items-center gap-3 py-2.5">
+            <li key={p.id} className="flex items-center gap-3 py-3">
               <button type="button" onClick={() => open(p.id)} className="min-w-0 flex-1 text-left">
-                <span className="block text-[13px] font-medium">{p.title}</span>
+                <span className="block text-compact font-medium">{p.title}</span>
                 <span className="block text-xs text-text-muted">
                   {formatDay(p.date)}
                   {p.amount !== null && ` · ${formatMoney(p.amount, p.currency)}`}
@@ -164,7 +164,7 @@ function Upcoming({ s }: { s: Summary }) {
               </button>
               {p.overdue ? <Pill tone="danger">Overdue</Pill> : p.status === 'due' && <Pill tone="warning">Due</Pill>}
               {p.converted && p.currency !== s.currency && (
-                <span className="hidden text-[13px] tabular-nums sm:block">{formatMoney(p.converted, s.currency)}</span>
+                <span className="hidden text-compact tabular-nums sm:block">{formatMoney(p.converted, s.currency)}</span>
               )}
               <Button variant="secondary" size="sm" busy={pay.isPending && pay.variables === p.id} onClick={() => pay.mutate(p.id)}>
                 Mark paid
@@ -173,7 +173,7 @@ function Upcoming({ s }: { s: Summary }) {
           ))}
         </ul>
       ) : (
-        <p className="rounded-lg bg-surface-muted p-3 text-xs text-text-muted">Nothing planned or due. Set an expense to Planned or Due to see it here and in the calendar.</p>
+        <EmptyState compact action={<Link to="/finance/expenses" className="inline-flex min-h-11 items-center text-sm font-medium text-accent">Open expenses</Link>}>Nothing planned or due. Planned and due expenses show here and in the calendar.</EmptyState>
       )}
     </Panel>
   )
@@ -193,7 +193,7 @@ function Categories({ s }: { s: Summary }) {
       <div aria-hidden className="flex h-2 overflow-hidden rounded-full bg-border">
         {top.map((c, i) => <span key={c.category} className={shades[i]} style={{ width: `${(Number(c.total) / total) * 100}%` }} />)}
       </div>
-      <ul className="space-y-1.5 text-[13px]">
+      <ul className="space-y-2 text-compact">
         {top.map((c, i) => (
           <li key={c.category} className="flex items-center gap-2">
             <span aria-hidden className={`size-2 rounded-full ${shades[i]}`} />
@@ -294,10 +294,10 @@ export function Overview({
           {s.unknown.length ? (
             <ul className="divide-y divide-border">
               {s.unknown.slice(0, 8).map((u) => (
-                <li key={u.key} className="flex items-start gap-3 py-2.5">
+                <li key={u.key} className="flex items-start gap-3 py-3">
                   <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-medium">{u.title}</p>
+                    <p className="text-compact font-medium">{u.title}</p>
                     <p className="text-xs text-text-muted">{u.detail}</p>
                   </div>
                   {u.programme_id ? (

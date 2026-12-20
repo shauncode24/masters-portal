@@ -2,7 +2,7 @@
 
 Written 19 December 2026 from the owner's "Departure — Comprehensive UI/UX Audit", checked against the code. The audit was made from screenshots, so some of what it asks for already exists, and reading the code turned up problems it did not see (marked **new**).
 
-**Status: phases 1 to 3 built (19 December 2026); see [progress.md](progress.md). Phase 5 (Universities) built 20 December 2026. Next: phase 3b.**
+**Status: phases 1 to 3 built (19 December 2026); see [progress.md](progress.md). Phase 5 (Universities) and phase 3b built 20 December 2026. Next: phase 4.**
 
 ## Ground rules
 

@@ -20,14 +20,14 @@ export function Help({ title, label, children }: { title: string; label?: string
         aria-label={`Help: ${title}`}
         title={title}
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-8 min-w-8 items-center justify-center gap-1.5 rounded-full text-[13px] font-medium text-accent"
+        className="inline-flex min-h-8 min-w-8 items-center justify-center gap-2 rounded-full text-compact font-medium text-accent"
       >
         <CircleHelp aria-hidden className="size-4" />
         {label}
       </button>
       {open && createPortal(
         <Sheet title={title} onClose={() => setOpen(false)}>
-          <div className="space-y-4 text-[13px] leading-relaxed">{children}</div>
+          <div className="space-y-4 text-compact leading-relaxed">{children}</div>
         </Sheet>,
         document.body,
       )}
@@ -48,7 +48,7 @@ function Terms({ rows }: { rows: [string, string][] }) {
   return (
     <dl className="divide-y divide-border border-y border-border">
       {rows.map(([term, meaning]) => (
-        <div key={term} className="py-1.5">
+        <div key={term} className="py-2">
           <dt className="font-medium">{term}</dt>
           <dd className="text-text-muted">{meaning}</dd>
         </div>

@@ -23,7 +23,7 @@ function inline(text: string, sources: Source[]): ReactNode[] {
               to={source.to}
               title={source.label}
               aria-label={`Source ${at + 1}: ${source.label}`}
-              className="ml-0.5 inline-flex min-w-4 justify-center rounded bg-accent/12 px-1 align-super text-[10px] leading-4 font-semibold text-accent"
+              className="ml-0.5 inline-flex min-w-4 justify-center rounded bg-accent/12 px-1 align-super text-xs leading-4 font-semibold text-accent"
             >
               {at + 1}
             </Link>

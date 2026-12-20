@@ -91,7 +91,7 @@ function SideLink({
       end={to === '/'}
       title={collapsed ? label : undefined}
       className={({ isActive }) =>
-        `relative flex min-h-11 shrink-0 items-center gap-2.5 rounded-md ${collapsed ? 'justify-center' : 'px-2.5'} text-[13px] lg:min-h-9 ${
+        `relative flex min-h-11 shrink-0 items-center gap-3 rounded-md ${collapsed ? 'justify-center' : 'px-3'} text-compact lg:min-h-9 ${
           isActive && !(exclude && pathname.startsWith(exclude))
             ? 'bg-surface-muted font-semibold text-text'
             : 'font-medium text-sidebar-text hover:bg-surface-muted'
@@ -103,7 +103,7 @@ function SideLink({
       {!!badge && (
         <span
           aria-label={`${badge} waiting`}
-          className={`rounded-md bg-warning/15 px-1.5 text-[11px] font-semibold tabular-nums text-warning ${collapsed ? 'absolute -top-1 right-0 px-1' : ''}`}
+          className={`rounded-md bg-warning/15 px-2 text-xs font-semibold tabular-nums text-warning ${collapsed ? 'absolute -top-1 right-0 px-1' : ''}`}
         >
           {badge}
         </span>
@@ -131,7 +131,7 @@ function Brand({ collapsed, toggle }: { collapsed: boolean; toggle: () => void }
   )
   if (collapsed) return <div className="flex justify-center pt-1">{button}</div>
   return (
-    <div className="flex items-center gap-2.5 pt-1 pl-2.5">
+    <div className="flex items-center gap-3 pt-1 pl-3">
       <span
         aria-hidden
         className="flex size-8 shrink-0 items-center justify-center rounded-md bg-text font-serif text-lg font-semibold text-surface"
@@ -140,7 +140,7 @@ function Brand({ collapsed, toggle }: { collapsed: boolean; toggle: () => void }
       </span>
       <div className="min-w-0 flex-1 leading-tight">
         <p className="truncate font-serif text-base font-semibold">{APP_NAME}</p>
-        <p className="truncate text-[11px] text-text-muted">
+        <p className="truncate text-xs text-text-muted">
           {intake ? `${termName(intake.term)} ${intake.year}` : 'Intake not set'}
         </p>
       </div>
@@ -183,7 +183,7 @@ function AccountMenu({ card = false, collapsed = false }: { card?: boolean; coll
         onClick={() => setOpen(!open)}
         className={
           card
-            ? `flex w-full items-center gap-2.5 rounded-md text-left hover:bg-surface-muted ${collapsed ? 'justify-center py-2' : 'p-2'}`
+            ? `flex w-full items-center gap-3 rounded-md text-left hover:bg-surface-muted ${collapsed ? 'justify-center py-2' : 'p-2'}`
             : 'relative flex size-11 items-center justify-center rounded-full bg-accent font-semibold text-on-accent'
         }
       >
@@ -196,8 +196,8 @@ function AccountMenu({ card = false, collapsed = false }: { card?: boolean; coll
               {initials}
             </span>
             <span className={collapsed ? 'sr-only' : 'min-w-0 leading-tight'}>
-              <span className="block truncate text-[13px] font-medium">{name}</span>
-              <span className="block truncate text-[11px] text-text-muted">{me.email}</span>
+              <span className="block truncate text-compact font-medium">{name}</span>
+              <span className="block truncate text-xs text-text-muted">{me.email}</span>
             </span>
           </>
         ) : (
@@ -211,7 +211,7 @@ function AccountMenu({ card = false, collapsed = false }: { card?: boolean; coll
       </button>
       {open && (
         <div
-          className={`absolute z-20 w-56 rounded-xl border border-border bg-surface p-2 shadow-card ${
+          className={`absolute z-20 w-56 rounded-lg border border-border bg-surface p-2 shadow-card ${
             card ? 'bottom-full left-0 mb-2' : 'top-full right-0 mt-2'
           }`}
         >
@@ -228,7 +228,7 @@ function AccountMenu({ card = false, collapsed = false }: { card?: boolean; coll
           <button
             type="button"
             onClick={() => supabase.auth.signOut({ scope: 'local' })}
-            className="flex min-h-11 w-full items-center rounded-md px-2.5 text-[13px] font-medium lg:min-h-9"
+            className="flex min-h-11 w-full items-center rounded-md px-3 text-compact font-medium lg:min-h-9"
           >
             Sign out
           </button>
@@ -271,11 +271,11 @@ function SearchBox() {
         type="search"
         aria-label="Search your records"
         placeholder={wide ? 'Search your records' : 'Search'}
-        className="min-h-11 w-full rounded-lg border border-border bg-surface-muted pr-10 pl-9 text-base placeholder:text-text-muted lg:min-h-9 lg:pr-16 lg:text-[13px]"
+        className="min-h-11 w-full rounded-lg border border-border bg-surface-muted pr-10 pl-9 text-base placeholder:text-text-muted lg:min-h-9 lg:pr-16 lg:text-compact"
       />
       <kbd
         aria-hidden
-        className="pointer-events-none absolute top-2.5 right-2.5 hidden rounded border border-border bg-surface px-1.5 text-[11px] text-text-muted lg:block"
+        className="pointer-events-none absolute top-2.5 right-2.5 hidden rounded border border-border bg-surface px-2 text-xs text-text-muted lg:block"
       >
         {SHORTCUT}
       </kbd>

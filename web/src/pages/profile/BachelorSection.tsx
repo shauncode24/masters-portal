@@ -127,11 +127,11 @@ function GradingScale({ profile, shown }: { profile: Profile; shown: boolean }) 
         label="Save scale"
       >
         <div className="space-y-2 rounded-lg border border-border bg-surface-muted px-4 py-3">
-          <p className="text-[13px] text-text-muted">
+          <p className="text-compact text-text-muted">
             The points your university gives each grade. Needed unless the marksheet prints points
             per course. Nothing is assumed.
           </p>
-          <ul className="space-y-1.5">
+          <ul className="space-y-2">
             {rows.map((row, index) => (
               <li key={index} className="grid max-w-md grid-cols-[1fr_1fr_auto] items-end gap-2">
                 <Cell
@@ -303,8 +303,8 @@ function SemesterEditor({
                 key={index}
                 className={
                   ['Credits', 'Points', 'Marks', 'Out of'].includes(name)
-                    ? 'text-right pr-2.5'
-                    : 'pl-2.5'
+                    ? 'text-right pr-3'
+                    : 'pl-3'
                 }
               >
                 {name}
@@ -316,7 +316,7 @@ function SemesterEditor({
               return (
                 <li
                   key={row.id ?? index}
-                  className={`grid grid-cols-3 gap-1 py-1.5 @3xl:gap-2 @3xl:px-1 @3xl:py-1 @3xl:[&_button]:min-h-8! @3xl:[&_input]:min-h-8! @3xl:[&>div:last-child>button]:size-8 ${grid} border-b border-border`}
+                  className={`grid grid-cols-3 gap-1 py-2 @3xl:gap-2 @3xl:px-1 @3xl:py-1 @3xl:[&_button]:min-h-8! @3xl:[&_input]:min-h-8! @3xl:[&>div:last-child>button]:size-8 ${grid} border-b border-border`}
                 >
                   <div className="col-span-3 min-w-0 @3xl:col-span-1">
                     {cell(index, 'name', 'Course', { required: true })}
@@ -365,7 +365,7 @@ function SemesterEditor({
             <button
               type="button"
               onClick={() => setMarks(!marks)}
-              className="min-h-9 rounded-md px-1 text-[13px] text-text-muted hover:text-text"
+              className="min-h-9 rounded-md px-1 text-compact text-text-muted hover:text-text"
             >
               {marks ? 'Remove marks columns' : 'Add marks columns'}
             </button>
@@ -490,7 +490,7 @@ export function BachelorSection({ profile }: { profile: Profile }) {
             type="button"
             aria-expanded={scaleShown}
             onClick={() => setScaleShown(!scaleShown)}
-            className="min-h-9 shrink-0 rounded-md px-2 text-[13px] font-medium text-accent"
+            className="min-h-9 shrink-0 rounded-md px-2 text-compact font-medium text-accent"
           >
             {scaleShown ? 'Close' : 'Edit scale'}
           </button>
@@ -528,7 +528,7 @@ export function BachelorSection({ profile }: { profile: Profile }) {
                     setSelected(n)
                     requestAnimationFrame(() => document.getElementById(`semester-${n}`)?.scrollIntoView?.({ block: 'start' }))
                   }}
-                  className={`min-h-11 min-w-11 rounded-md border text-[13px] font-medium lg:min-h-9 lg:min-w-9 ${selected === n ? 'border-accent text-accent' : 'border-border-strong'}`}
+                  className={`min-h-11 min-w-11 rounded-md border text-compact font-medium lg:min-h-9 lg:min-w-9 ${selected === n ? 'border-accent text-accent' : 'border-border-strong'}`}
                 >
                   {n}
                 </button>
@@ -546,7 +546,7 @@ export function BachelorSection({ profile }: { profile: Profile }) {
             ))}
           </div>
           {!numbers.length && (
-            <p className="text-[13px] text-text-muted">
+            <p className="text-compact text-text-muted">
               Enter the number of semesters below, or add one.
             </p>
           )}
@@ -558,7 +558,7 @@ export function BachelorSection({ profile }: { profile: Profile }) {
               return (
                 <li key={n} id={`semester-${n}`} className="scroll-mt-20 border-b border-border">
                   <div
-                    className={`grid grid-cols-2 items-center gap-2 px-1 py-1.5 ${selected === n ? 'bg-accent/5' : ''} ${columns}`}
+                    className={`grid grid-cols-2 items-center gap-2 px-1 py-2 ${selected === n ? 'bg-accent/5' : ''} ${columns}`}
                   >
                     <button
                       type="button"
@@ -589,7 +589,7 @@ export function BachelorSection({ profile }: { profile: Profile }) {
                     <button
                       type="button"
                       aria-expanded={selected === n}
-                      aria-label={`Open semester ${n}`}
+                      aria-label={`Open semester ${n}`} title={`Open semester ${n}`}
                       onClick={() => setSelected(selected === n ? null : n)}
                       className="inline-flex size-9 items-center justify-center justify-self-end rounded-lg text-text-muted hover:bg-surface-muted"
                     >

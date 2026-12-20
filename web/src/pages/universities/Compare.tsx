@@ -8,7 +8,7 @@ import {
   formatDay, formatMoney, GPA_SCALES, periodLabel, policyLabel, SETTLED, useCompare, useProgrammes, type ProgrammeDetail,
 } from '../../lib/planner'
 
-const missing = <span className="text-[13px] text-warning">Not added</span>
+const missing = <span className="text-compact text-warning">Not added</span>
 
 /** Requirements line up when they ask for the same thing. */
 const requirementKey = (r: ProgrammeDetail['requirements'][number]) =>
@@ -24,13 +24,13 @@ function Picker() {
   const list = programmes.data.programmes
   return (
     <div className="max-w-xl space-y-3">
-      <p className="text-[13px] text-text-muted">
+      <p className="text-compact text-text-muted">
         {list.length < 2 ? 'Add at least two programmes to compare them.' : 'Pick two to four programmes.'}
       </p>
       <ul className="divide-y divide-border border-y border-border">
         {list.map((p) => (
           <li key={p.id}>
-            <label className="flex min-h-11 items-center gap-3 py-2 text-[13px]">
+            <label className="flex min-h-11 items-center gap-3 py-2 text-compact">
               <input
                 type="checkbox"
                 className="size-4 accent-accent"
@@ -158,8 +158,8 @@ export function Compare() {
               <th scope="col" className="sticky left-0 w-40 bg-background py-3 pr-4 text-xs font-medium text-text-muted">Criteria</th>
               {list.map((p) => (
                 <th key={p.id} scope="col" className="min-w-48 px-3 py-3 font-normal">
-                  <Link to={`/universities/${p.id}`} className="block text-[15px] font-medium hover:underline">{p.name}</Link>
-                  <span className="block text-[13px] text-text-muted">{p.university.name}</span>
+                  <Link to={`/universities/${p.id}`} className="block text-base font-medium hover:underline">{p.name}</Link>
+                  <span className="block text-compact text-text-muted">{p.university.name}</span>
                 </th>
               ))}
             </tr>
@@ -167,7 +167,7 @@ export function Compare() {
           <tbody>
             {rows.map((row) => (
               <tr key={row.title} className="border-b border-border align-top">
-                <th scope="row" className="sticky left-0 bg-background py-3 pr-4 text-[13px] font-normal text-text-muted">{row.title}</th>
+                <th scope="row" className="sticky left-0 bg-background py-3 pr-4 text-compact font-normal text-text-muted">{row.title}</th>
                 {list.map((p) => <td key={p.id} className="px-3 py-3">{row.cell(p)}</td>)}
               </tr>
             ))}
@@ -178,7 +178,7 @@ export function Compare() {
             )}
             {[...requirements].map(([key, label]) => (
               <tr key={key} className="border-b border-border align-top">
-                <th scope="row" className="sticky left-0 bg-background py-3 pr-4 text-[13px] font-normal text-text-muted">{label}</th>
+                <th scope="row" className="sticky left-0 bg-background py-3 pr-4 text-compact font-normal text-text-muted">{label}</th>
                 {list.map((p) => {
                   const r = p.requirements.find((q) => requirementKey(q) === key)
                   return (

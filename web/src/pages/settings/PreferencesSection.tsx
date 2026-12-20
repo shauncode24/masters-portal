@@ -15,7 +15,7 @@ export function PreferencesSection() {
   return (
     <Panel title="Reminders and formats">
       <SettingRow title="Email reminders" note={`Task reminders are also sent to ${email}, so they arrive with the app closed.`}>
-        <label className="inline-flex min-h-9 items-center gap-2 text-[13px]">
+        <label className="inline-flex min-h-9 items-center gap-2 text-compact">
           <input
             type="checkbox"
             className="size-4 accent-accent"

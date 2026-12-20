@@ -30,8 +30,8 @@ const INSTANT: { kind: InstantKind; label: string }[] = [
 const SUGGESTIONS = ['What should I do first?', 'Do I meet the requirements?']
 
 const chip =
-  'inline-flex min-h-11 items-center rounded-full border border-border-strong bg-surface px-3 text-[13px] font-medium hover:bg-surface-muted disabled:opacity-50 lg:min-h-9'
-const ASKED = 'ml-auto w-fit max-w-[85%] rounded-xl border border-border bg-surface px-3 py-2.5 break-words whitespace-pre-wrap'
+  'inline-flex min-h-11 items-center rounded-full border border-border-strong bg-surface px-3 text-compact font-medium hover:bg-surface-muted disabled:opacity-50 lg:min-h-9'
+const ASKED = 'ml-auto w-fit max-w-[85%] rounded-lg border border-border bg-surface px-3 py-3 break-words whitespace-pre-wrap'
 const HEADING = 'flex items-baseline justify-between gap-2 border-b border-border pb-2 font-serif text-base font-medium'
 // A 4px bar. Chrome and Safari take the -webkit- rules; Firefox only has "thin".
 const THIN =
@@ -73,17 +73,17 @@ function ChatList({ active, open }: { active: string | null; open: (id: string |
               onClick={() => open(c.id)}
               className="min-h-11 min-w-0 flex-1 py-2 text-left"
             >
-              <span className={`block truncate text-[13px] ${c.id === active ? 'font-medium text-accent' : ''}`}>{c.title}</span>
+              <span className={`block truncate text-compact ${c.id === active ? 'font-medium text-accent' : ''}`}>{c.title}</span>
               <span className="block text-xs text-text-muted">{when(c.updated_at)}</span>
             </button>
             <button
               type="button"
-              aria-label={`Delete ${c.title}`}
+              aria-label={`Delete ${c.title}`} title={`Delete ${c.title}`}
               onClick={() => void remove(c.id, c.title)}
               // Always there on a touch screen; on a desktop it shows when the row is pointed at or focused.
               className="flex size-9 shrink-0 items-center justify-center rounded-md text-text-muted hover:text-danger lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100"
             >
-              <Trash2 aria-hidden className="size-3.5" />
+              <Trash2 aria-hidden className="size-4" />
             </button>
           </li>
         ))}
@@ -109,10 +109,10 @@ function SharingPanel({ status }: { status: CopilotStatus }) {
               role="switch"
               aria-checked={on}
               onClick={() => save.mutate({ [item.key]: !on })}
-              className="flex min-h-11 w-full items-center gap-3 border-b border-border py-1.5 text-left last:border-b-0"
+              className="flex min-h-11 w-full items-center gap-3 border-b border-border py-2 text-left last:border-b-0"
             >
               <span className="min-w-0 flex-1">
-                <span className="block text-[13px]">{item.label}</span>
+                <span className="block text-compact">{item.label}</span>
                 <span className="block text-xs text-text-muted">{item.note}</span>
               </span>
               <span aria-hidden className={`flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${on ? 'bg-accent' : 'bg-border-strong'}`}>
@@ -139,7 +139,7 @@ function Sent({ id, question, sources }: { id: string; question: string; sources
       .catch((error: Error) => setState({ error: error.message }))
   }, [id])
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-surface p-3">
+    <div className="space-y-3 rounded-lg border border-border bg-surface p-3">
       {state.error && <Notice tone="danger">{state.error}</Notice>}
       {!state.messages && !state.error && <Loading />}
       <section className="space-y-1">
@@ -184,7 +184,7 @@ function Sent({ id, question, sources }: { id: string; question: string; sources
 /** Who wrote an answer: the AI, or the app from the records. */
 function Writer({ ai }: { ai: boolean }) {
   return (
-    <p className="flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-medium">
+    <p className="flex w-fit items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium">
       {ai && <Sparkles aria-hidden className="size-3 text-warning" />}
       {ai ? 'Written by AI · check before relying on it' : 'From your records · no AI'}
     </p>
@@ -198,7 +198,7 @@ function Bubble({ message, question }: { message: Message; question: string }) {
   return (
     <li className="@container max-w-full space-y-3">
       <Writer ai={message.kind !== 'instant' && message.kind !== 'facts'} />
-      <div className="text-[13px] leading-relaxed">
+      <div className="text-compact leading-relaxed">
         <Answer text={message.content} sources={sources} />
       </div>
       {sources.length > 0 && (
@@ -224,7 +224,7 @@ function Bubble({ message, question }: { message: Message; question: string }) {
         <div className="space-y-2 border-t border-border pt-1">
           <button type="button" aria-expanded={seen} onClick={() => setSeen(!seen)} className="flex min-h-9 items-center gap-1 text-xs text-text-muted hover:text-text">
             What the AI saw
-            <ChevronDown aria-hidden className={`size-3.5 ${seen ? 'rotate-180' : ''}`} />
+            <ChevronDown aria-hidden className={`size-4 ${seen ? 'rotate-180' : ''}`} />
           </button>
           {seen && <Sent id={message.id} question={question} sources={sources} />}
         </div>
@@ -458,7 +458,7 @@ export function CopilotPage() {
   )
 
   return (
-    <div className={`flex min-h-0 flex-1 flex-col gap-4 text-[13px] ${COMPACT}`}>
+    <div className={`flex min-h-0 flex-1 flex-col gap-4 text-compact ${COMPACT}`}>
       <PageHead
         eyebrow={intake ? `Copilot · ${termName(intake.term)} ${intake.year} intake` : 'Copilot'}
         title="Ask about your applications"
@@ -473,7 +473,7 @@ export function CopilotPage() {
       <div className="grid min-h-56 flex-1 grid-rows-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_15rem]">
         <div className="flex min-h-0 min-w-0 flex-col gap-3">
           <section aria-label="Conversation" className={`relative min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto pr-2 ${THIN}`}>
-            {off && <p className="rounded-xl border border-border bg-surface p-3 text-text-muted">{off}</p>}
+            {off && <p className="rounded-lg border border-border bg-surface p-3 text-text-muted">{off}</p>}
             {!off && !ai.consented && <Consent status={ai} />}
             {chat.error && chatId && <ErrorState error={chat.error} onRetry={() => void chat.refetch()} />}
             {chatId && chat.isLoading && <Loading />}
@@ -488,7 +488,7 @@ export function CopilotPage() {
               {pending && (
                 <>
                   <li className={ASKED}>{pending.question}</li>
-                  <li className="text-[13px] leading-relaxed">
+                  <li className="text-compact leading-relaxed">
                     {pending.text ? <Typed text={pending.text} sources={pending.sources} onShow={onShow} /> : <Loading label="Answering" />}
                   </li>
                 </>
@@ -499,7 +499,7 @@ export function CopilotPage() {
             </p>
             {note && <p role="status" className="text-text-muted">{note}</p>}
             {problem instanceof SensitiveError ? (
-              <div role="alert" className="space-y-2 rounded-xl border border-border bg-surface-muted p-3">
+              <div role="alert" className="space-y-2 rounded-lg border border-border bg-surface-muted p-3">
                 <p>{problem.message} Found: {problem.found}.</p>
                 <p className="text-xs text-text-muted break-words">{problem.cleaned}</p>
                 <Button size="sm" onClick={() => ask(problem.cleaned)}>Send with it removed</Button>
@@ -527,7 +527,7 @@ export function CopilotPage() {
                 <button type="button" className="text-accent" onClick={() => setParams(chatId ? { chat: chatId } : {}, { replace: true })}>Clear</button>
               </p>
             )}
-            <form onSubmit={submit} className="flex items-center gap-2 rounded-xl border border-border-strong bg-surface p-2 focus-within:border-accent">
+            <form onSubmit={submit} className="flex items-center gap-2 rounded-lg border border-border-strong bg-surface p-2 focus-within:border-accent">
               <textarea
                 aria-label="Your question"
                 rows={1}
@@ -539,7 +539,7 @@ export function CopilotPage() {
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) submit(event)
                 }}
-                className="field-sizing-content max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base leading-6 outline-none lg:min-h-9 lg:py-2 lg:!leading-5 lg:text-[13px]"
+                className="field-sizing-content max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-3 text-base leading-6 outline-none lg:min-h-9 lg:py-2 lg:!leading-5 lg:text-compact"
               />
               {busy && pending ? (
                 <Button variant="secondary" onClick={() => abort.current?.abort()} aria-label="Stop">
@@ -552,7 +552,7 @@ export function CopilotPage() {
               )}
             </form>
             {ready && (
-              <p className="flex items-start justify-center gap-1.5 text-center text-[11px] leading-4 text-text-muted">
+              <p className="flex items-start justify-center gap-2 text-center text-xs leading-4 text-text-muted">
                 <Lock aria-hidden className="mt-0.5 size-3 shrink-0" />
                 <span>
                   Your programmes, deadlines and checklist are always shared with the AI (Groq); the switches add more. Do
@@ -569,7 +569,7 @@ export function CopilotPage() {
       {drawer && !wide && (
         <Modal label="Chats and sharing" dirty={false} onClose={() => setDrawer(false)} className="">
           {(close) => (
-            <div className="max-h-[85dvh] space-y-5 overflow-y-auto p-4 text-[13px]">
+            <div className="max-h-[85dvh] space-y-5 overflow-y-auto p-4 text-compact">
               <button type="button" onClick={close} className={headButton('outline')}>Close</button>
               {side}
             </div>

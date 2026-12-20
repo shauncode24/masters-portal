@@ -100,13 +100,13 @@ export function SignUp() {
           onChange={(event) => setPassword(event.target.value)}
         />
         <div className="border-t border-border pt-4">
-          <label className="flex items-start gap-2.5 text-xs">
+          <label className="flex items-start gap-3 text-xs">
             <input
               type="checkbox"
               required
               checked={accepted}
               onChange={(event) => setAccepted(event.target.checked)}
-              className="mt-0.5 size-3.5 shrink-0 accent-[var(--accent)]"
+              className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]"
             />
             <span>
               I agree to the{' '}
@@ -122,7 +122,7 @@ export function SignUp() {
         <button type="submit" disabled={busy || !captcha.ready} className={authPrimary}>
           Create account
         </button>
-        {/* <p className="text-center text-[11px] text-text-muted">           We’ll email a link to verify your address.         </p> */}
+        {/* <p className="text-center text-xs text-text-muted">           We’ll email a link to verify your address.         </p> */}
       </form>
       {signIn}
     </AuthLayout>

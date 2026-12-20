@@ -40,7 +40,7 @@ function Settings({ data }: { data: Overview }) {
       body: asInput({ ...draft, total_credits: orNull(draft.total_credits), total_courses: orNull(draft.total_courses), target_ects: orNull(draft.target_ects) }),
     })),
   )
-  const small = 'min-h-9 w-full rounded-lg border border-border-strong bg-surface px-2 text-[13px]'
+  const small = 'min-h-9 w-full rounded-lg border border-border-strong bg-surface px-2 text-compact'
   const cell = (label: string, width: string, control: ReactNode) => (
     <label className={`block min-w-0 space-y-1 text-xs text-text-muted ${width}`}>
       {label}
@@ -83,7 +83,7 @@ function Settings({ data }: { data: Overview }) {
         {save.isSuccess && <Notice tone="success">Saved.</Notice>}
         {save.error && <Notice tone="danger">{save.error.message}</Notice>}
       </form>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border-2 border-accent/40 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border-2 border-accent/40 px-4 py-3">
         <p className="text-sm">
           {data.formula ? (
             <Equation name={data.formula.label}>
@@ -114,7 +114,7 @@ function TopicEditor({ course, data, done }: { course: Course; data: Overview; d
   const total = rows.reduce((sum, r) => sum + (Number(r.percent) || 0), 0)
   const change = (i: number, patch: Partial<(typeof rows)[number]>) => setRows((all) => all.map((r, j) => (j === i ? { ...r, ...patch } : r)))
   return (
-    <div className="w-full space-y-3 rounded-xl border border-border-strong bg-background p-3">
+    <div className="w-full space-y-3 rounded-lg border border-border-strong bg-background p-3">
       {rows.map((row, i) => (
         <div key={i} className="flex items-end gap-2">
           <div className="min-w-0 flex-1">
@@ -129,7 +129,7 @@ function TopicEditor({ course, data, done }: { course: Course; data: Overview; d
           <RemoveButton label="Remove topic" onClick={() => setRows((all) => all.filter((_, j) => j !== i))} />
         </div>
       ))}
-      <button type="button" className="inline-flex min-h-10 items-center gap-2 text-[13px] font-medium text-accent" onClick={() => setRows((all) => [...all, { topic: '', percent: String(Math.max(0, Math.round(100 - total))) }])}>
+      <button type="button" className="inline-flex min-h-10 items-center gap-2 text-compact font-medium text-accent" onClick={() => setRows((all) => [...all, { topic: '', percent: String(Math.max(0, Math.round(100 - total))) }])}>
         <Plus aria-hidden className="size-4" /> Add a topic
       </button>
       {total > 100.01 && <Notice tone="danger">The shares add up to more than 100%.</Notice>}
@@ -153,7 +153,7 @@ function UnitEditor({ course, data, done }: { course: Course; data: Overview; do
   const change = (i: number, patch: Partial<(typeof rows)[number]>) => setRows((all) => all.map((r, j) => (j === i ? { ...r, ...patch } : r)))
   const label = (key: string) => data.topics.find((t) => t.key === key)?.label ?? key
   return (
-    <form className="w-full space-y-3 rounded-xl border border-border-strong bg-background p-3" onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(undefined, { onSuccess: done }) }}>
+    <form className="w-full space-y-3 rounded-lg border border-border-strong bg-background p-3" onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(undefined, { onSuccess: done }) }}>
       <p className="text-xs text-text-muted">Each topic gets its units' share of the hours.</p>
       {rows.map((row, i) => (
         <div key={i} className="space-y-1">
@@ -180,7 +180,7 @@ function UnitEditor({ course, data, done }: { course: Course; data: Overview; do
           </div>
         </div>
       ))}
-      <button type="button" className="inline-flex min-h-10 items-center gap-2 text-[13px] font-medium text-accent" onClick={() => setRows((all) => [...all, { title: '', hours: '', topics: [] }])}>
+      <button type="button" className="inline-flex min-h-10 items-center gap-2 text-compact font-medium text-accent" onClick={() => setRows((all) => [...all, { title: '', hours: '', topics: [] }])}>
         <Plus aria-hidden className="size-4" /> Add a unit
       </button>
       {save.error && <Notice tone="danger">{save.error.message}</Notice>}
@@ -200,7 +200,7 @@ const HOUR_COLUMNS = '@4xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_6.5rem_6.5re
 function Cell({ name, children }: { name: string; children: ReactNode }) {
   return (
     <label className="block min-w-0 space-y-0.5">
-      <span className="block text-[11px] text-text-muted @4xl:sr-only">{name}</span>
+      <span className="block text-xs text-text-muted @4xl:sr-only">{name}</span>
       {children}
     </label>
   )
@@ -232,7 +232,7 @@ function CourseRow({ course, data }: { course: Course; data: Overview }) {
   const shown = course.topics ?? course.suggested
   const name = [course.code, course.name].filter(Boolean).join(' · ') || 'Unnamed subject'
   const hours = data.settings.method === 'contact_hours'
-  const control = 'min-h-8 w-full min-w-0 rounded-lg border border-border-strong bg-surface px-1.5 text-xs'
+  const control = 'min-h-8 w-full min-w-0 rounded-lg border border-border-strong bg-surface px-2 text-xs'
   const number = (key: 'weekly_hours' | 'ects_override' | 'repeat_percent', title: string) => (
     <input
       key={`${key}-${course[key]}`}
@@ -254,11 +254,11 @@ function CourseRow({ course, data }: { course: Course; data: Overview }) {
   )
   const icon = 'inline-flex size-7 items-center justify-center rounded-md text-accent'
   return (
-    <li className="py-1.5">
+    <li className="py-2">
       <div className={`grid grid-cols-3 items-center gap-2 ${hours ? HOUR_COLUMNS : COLUMNS}`}>
         <div className="col-span-3 min-w-0 @4xl:col-span-1">
-          <p className="text-[13px] font-medium break-words">{name}</p>
-          <p className="text-[11px] text-text-muted">
+          <p className="text-compact font-medium break-words">{name}</p>
+          <p className="text-xs text-text-muted">
             {course.credits === null ? 'No credits' : `${Number(course.credits)} credits`}
             {course.has_syllabus ? '' : ' · no syllabus'}
             {course.repeats && <span className="text-warning"> · {Number(course.repeats.percent)}% repeats {course.repeats.of ?? 'another course'}</span>}
@@ -284,13 +284,13 @@ function CourseRow({ course, data }: { course: Course; data: Overview }) {
             </button>
           )}
           <button type="button" aria-label={`Edit topics of ${name}`} title="Edit topics" className={icon} onClick={() => setEditing(editing === 'topics' ? null : 'topics')}>
-            <Pencil aria-hidden className="size-3.5" />
+            <Pencil aria-hidden className="size-4" />
           </button>
           <button
             type="button" aria-label={`Units of ${name}`} title={course.units.length ? `Syllabus units (${course.units.length})` : 'Add syllabus units'}
             className={icon} onClick={() => setEditing(editing === 'units' ? null : 'units')}
           >
-            <Layers aria-hidden className="size-3.5" />
+            <Layers aria-hidden className="size-4" />
           </button>
         </div>
         <Cell name="Kind">{select('kind', 'Kind', KINDS)}</Cell>
@@ -299,8 +299,8 @@ function CourseRow({ course, data }: { course: Course; data: Overview }) {
         {hours && <Cell name="Hours a week">{number('weekly_hours', 'Hours a week')}</Cell>}
         <Cell name="Official ECTS (optional)">{number('ects_override', 'Official ECTS')}</Cell>
         <Cell name="Repeated % (optional)">{number('repeat_percent', 'Repeated %')}</Cell>
-        <span className="text-right text-[13px] font-semibold tabular-nums">
-          <span className="block text-[11px] font-normal text-text-muted @4xl:sr-only">ECTS</span>
+        <span className="text-right text-compact font-semibold tabular-nums">
+          <span className="block text-xs font-normal text-text-muted @4xl:sr-only">ECTS</span>
           {course.ects === null ? '—' : Number(course.ects)}
         </span>
       </div>
@@ -332,7 +332,7 @@ function Content() {
         note={`${Number(data.completed_ects)} ECTS completed, ${Number(data.in_progress_ects)} running. ${waiting} ${waiting === 1 ? 'course has' : 'courses have'} no confirmed topics.`}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[13px]">
+        <p className="text-compact">
           {waiting
             ? `Next: check the topic of ${waiting} ${waiting === 1 ? 'course' : 'courses'} below. Until you confirm it, a course counts towards nothing.`
             : 'All courses are checked. Open a programme and choose Credit match to see where you stand.'}

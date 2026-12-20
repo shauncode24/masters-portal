@@ -159,7 +159,7 @@ export function Viewer({
         <h2 className="min-w-0 flex-1 truncate text-base font-semibold">
           {doc.filename}, page {page}
         </h2>
-        <button type="button" aria-label="Close document" onClick={onClose} className="size-11">
+        <button type="button" aria-label="Close document" title="Close document" onClick={onClose} className="size-11">
           <X aria-hidden className="mx-auto size-5" />
         </button>
       </div>
@@ -171,7 +171,7 @@ export function Viewer({
           <span className="flex items-center">
             <button
               type="button"
-              aria-label="Previous page"
+              aria-label="Previous page" title="Previous page"
               disabled={page <= 1}
               onClick={() => onPage(page - 1)}
               className="size-11 disabled:opacity-40"

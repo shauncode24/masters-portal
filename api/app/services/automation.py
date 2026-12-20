@@ -14,6 +14,7 @@ from uuid import UUID
 
 from psycopg.types.json import Jsonb
 
+from .. import clock
 from ..db import Conn
 from . import eligibility, fees, tasks
 from .activity import log
@@ -25,7 +26,7 @@ PER_APPLICATION = ("sop", "lor")
 
 
 def sync_all(conn: Conn, user_id: UUID, facts: Facts, fx, today: date | None = None) -> None:
-    today = today or date.today()
+    today = today or clock.today()
     for row in conn.execute("select id from app.application where user_id = %s", [user_id]).fetchall():
         sync_application(conn, user_id, row["id"], facts, fx, today)
     from . import visa
@@ -46,7 +47,7 @@ def sync_application(
 ) -> None:
     from . import universities
 
-    today = today or date.today()
+    today = today or clock.today()
     a = conn.execute(
         "select a.*, p.deadline, p.accepted, p.aps_required, p.id as programme_id, p.name as programme, "
         "u.name as university, u.country from app.application a join app.programme p on p.id = a.programme_id "

@@ -109,7 +109,7 @@ function Requirements({ p }: { p: Detail }) {
       intro="Each one is compared with your profile. Documents are on the Application tab; the minimum grade is in the admission rules above. Add language test minimums here, with the section minimum and how long a result stays valid."
       aside={
         <button type="button" onClick={() => flag.mutate(!p.recheck)} className="inline-flex min-h-9 items-center gap-1 text-accent">
-          <Flag aria-hidden className="size-3.5" />
+          <Flag aria-hidden className="size-4" />
           {p.recheck ? 'Clear recheck flag' : 'Flag for recheck'}
         </button>
       }
@@ -120,7 +120,7 @@ function Requirements({ p }: { p: Detail }) {
           {p.requirements.map((r) => (
             <li key={r.id} className="space-y-1 py-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <span className="text-[13px] font-medium">{r.label}</span>
+                <span className="text-compact font-medium">{r.label}</span>
                 {r.kind === 'document' && r.verdict === 'met' ? (
                   <Pill tone="success">You have the file</Pill>
                 ) : (
@@ -181,7 +181,7 @@ function Requirements({ p }: { p: Detail }) {
             aria-label="Copy requirements from"
             value=""
             onChange={(event) => event.target.value && copy.mutate(event.target.value)}
-            className="min-h-9 rounded-lg border border-border-strong bg-surface px-2 text-[13px]"
+            className="min-h-9 rounded-lg border border-border-strong bg-surface px-2 text-compact"
           >
             <option value="">Choose one</option>
             {siblings.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
@@ -189,7 +189,7 @@ function Requirements({ p }: { p: Detail }) {
         </label>
       )}
       {adding ? (
-        <div className="rounded-xl border border-border-strong bg-background p-4"><RequirementForm p={p} onDone={() => setAdding(false)} /></div>
+        <div className="rounded-lg border border-border-strong bg-background p-4"><RequirementForm p={p} onDone={() => setAdding(false)} /></div>
       ) : (
         <button type="button" onClick={() => setAdding(true)} className={headButton('outline')}>
           <Plus aria-hidden className="size-4" /> Add requirement
@@ -213,7 +213,7 @@ function Policy({ p }: { p: Detail }) {
           {p.admission_checks.map((c) => (
             <li key={c.key} className="flex flex-wrap items-start justify-between gap-2 py-3">
               <div className="min-w-0 space-y-0.5">
-                <p className="text-[13px] font-medium">{c.label}</p>
+                <p className="text-compact font-medium">{c.label}</p>
                 <p className="text-xs text-text-muted">{c.message}</p>
               </div>
               <VerdictLabel verdict={c.verdict} />
@@ -224,7 +224,7 @@ function Policy({ p }: { p: Detail }) {
         empty('Add a minimum grade, a GRE or GMAT rule or the APS rule with Edit, and each is checked against your profile here.')
       )}
       {p.grade_converted && german && (
-        <p className="rounded-lg bg-surface-muted p-3 text-[13px]">
+        <p className="rounded-lg bg-surface-muted p-3 text-compact">
           Your CGPA is about <strong className="text-xl tabular-nums">{p.grade_converted}</strong> on the German scale (1.0 is best, 4.0 is the lowest pass).
           <span className="block text-xs text-text-muted">{p.grade_how}</span>
         </p>
@@ -247,7 +247,7 @@ function Policy({ p }: { p: Detail }) {
         ['Work experience', p.work_experience_note],
       ].map(([title, text]) =>
         text ? (
-          <div key={title} className="space-y-0.5 text-[13px]">
+          <div key={title} className="space-y-0.5 text-compact">
             <p className="text-text-muted">{title}</p>
             <p className="whitespace-pre-wrap">{text}</p>
           </div>
@@ -267,7 +267,7 @@ function Checks({ p }: { p: Detail }) {
         <>
           <ul className="divide-y divide-border border-y border-border">
             {p.checks.map((c, i) => (
-              <li key={i} className="flex items-center justify-between gap-3 py-2 text-[13px]">
+              <li key={i} className="flex items-center justify-between gap-3 py-2 text-compact">
                 <span>{c.message}</span>
                 <Pill tone={colour[c.code]}>{names[c.code]}</Pill>
               </li>

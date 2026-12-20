@@ -17,8 +17,8 @@ export function PageHead({
     <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
       <div className="min-w-0 space-y-2">
         {eyebrow && <p className="text-xs text-text-muted">{eyebrow}</p>}
-        <h1 className="font-serif text-2xl font-medium tracking-tight sm:text-[28px]">{title}</h1>
-        {note && <p className="text-[13px] text-text-muted">{note}</p>}
+        <h1 className="font-serif text-2xl font-medium tracking-tight">{title}</h1>
+        {note && <p className="text-compact text-text-muted">{note}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </header>
@@ -33,7 +33,7 @@ const HEAD_BUTTONS = {
 
 /** Buttons in that header. */
 export const headButton = (variant: keyof typeof HEAD_BUTTONS) =>
-  `inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-[13px] font-medium lg:min-h-9 ${HEAD_BUTTONS[variant]}`
+  `inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-compact font-medium lg:min-h-9 ${HEAD_BUTTONS[variant]}`
 
 /** A wide column with a narrow one beside it, stacked when there is no room. */
 export function Split({ children, aside }: { children: ReactNode; aside: ReactNode }) {
@@ -246,7 +246,7 @@ export function Tile({
   children?: ReactNode
 }) {
   return (
-    <div className="min-w-0 space-y-1 rounded-xl border border-border bg-surface-muted p-3">
+    <div className="min-w-0 space-y-1 rounded-lg border border-border bg-surface-muted p-3">
       <p className="text-xs text-text-muted">{label}</p>
       <p className={`font-serif text-2xl tabular-nums ${tone === 'danger' ? 'text-danger' : tone === 'success' ? 'text-success' : ''}`}>
         {value}
@@ -259,7 +259,7 @@ export function Tile({
 
 /** Smaller field text for dense forms, applied to everything inside. */
 export const COMPACT =
-  '[&_input]:min-h-9 [&_input]:text-[13px] [&_select]:min-h-9 [&_select]:text-[13px] [&_textarea]:text-[13px] [&_label]:text-xs'
+  '[&_input]:min-h-9 [&_input]:text-compact [&_select]:min-h-9 [&_select]:text-compact [&_textarea]:text-compact [&_label]:text-xs'
 
 /** One setting: what it is and what it does on the left, its control on the right. */
 export function SettingRow({
@@ -274,7 +274,7 @@ export function SettingRow({
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
       <div className="min-w-0">
-        <p className="text-[13px] font-medium">{title}</p>
+        <p className="text-compact font-medium">{title}</p>
         {note && <p className="text-xs text-text-muted">{note}</p>}
       </div>
       {children && <div className="flex shrink-0 flex-wrap items-center gap-2">{children}</div>}

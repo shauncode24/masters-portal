@@ -26,7 +26,7 @@ API = setting("VITE_API_URL", "http://127.0.0.1:8000").rstrip("/") + "/api"
 SUPABASE = setting("SUPABASE_URL").rstrip("/")
 PUBLISHABLE = setting("VITE_SUPABASE_PUBLISHABLE_KEY")
 SECRET = setting("SUPABASE_SECRET_KEY")
-POLICY_VERSION = "draft-2"
+POLICY_VERSION = "draft-3"
 
 # Subject, marks out of 100.
 TENTH = [("English", 88), ("Hindi", 84), ("Mathematics", 96), ("Science", 93), ("Social Science", 90)]

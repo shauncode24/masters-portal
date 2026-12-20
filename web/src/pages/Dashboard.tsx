@@ -77,12 +77,12 @@ function ComingUp({ summary }: { summary?: Summary }) {
                   <li key={item.key} className="flex items-center gap-4">
                     <span className="w-9 shrink-0 text-center leading-tight">
                       <span className="block font-serif text-lg">{item.date.getDate()}</span>
-                      <span className="block text-[11px] text-text-muted">
+                      <span className="block text-xs text-text-muted">
                         {new Intl.DateTimeFormat('en-GB', { weekday: 'short' }).format(item.date)}
                       </span>
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[13px] font-medium">{item.title}</span>
+                      <span className="block text-compact font-medium">{item.title}</span>
                       <span className="block text-xs text-text-muted">{item.meta}</span>
                     </span>
                     {item.date < today ? (
@@ -97,7 +97,7 @@ function ComingUp({ summary }: { summary?: Summary }) {
           ))}
         </div>
       ) : (
-        <p className="border-t border-border pt-3 text-[13px] text-text-muted">
+        <p className="border-t border-border pt-3 text-compact text-text-muted">
           Nothing dated yet. Deadlines, tasks, test and passport dates show here.
         </p>
       )}
@@ -188,8 +188,8 @@ function Attentions({
     <section className="space-y-3">
       <SectionTitle title="Needs attention" aside={all.length} />
       {first ? (
-        <div className="space-y-2 rounded-xl border border-border-strong bg-surface p-4">
-          <p className="flex items-center gap-1.5 text-xs text-text-muted">
+        <div className="space-y-2 rounded-lg border border-border-strong bg-surface p-4">
+          <p className="flex items-center gap-2 text-xs text-text-muted">
             <FirstIcon aria-hidden className="size-4 text-warning" />
             Next action · {need(first)}
           </p>
@@ -198,7 +198,7 @@ function Attentions({
           <Link to={first.to} className={`${buttonClass('primary', 'sm')} mt-1`}>{first.action}</Link>
         </div>
       ) : (
-        <p className="border-t border-border pt-3 text-[13px] text-text-muted">Nothing needs attention.</p>
+        <p className="border-t border-border pt-3 text-compact text-text-muted">Nothing needs attention.</p>
       )}
       {!!items.length && (
         <ul className="divide-y divide-border border-y border-border">
@@ -209,7 +209,7 @@ function Attentions({
                 <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-xs text-text-muted">{need(item)}</p>
-                  <p className="text-[13px] font-medium">{item.title}</p>
+                  <p className="text-compact font-medium">{item.title}</p>
                   <p className="text-xs text-text-muted">{item.detail}</p>
                   <Link to={item.to} className="inline-block pt-1 text-xs font-medium text-accent">
                     {item.action} →
@@ -237,7 +237,7 @@ function Gaps({ summary }: { summary?: Summary }) {
       <ul className="divide-y divide-border border-y border-border">
         {summary.gaps.slice(0, 5).map((g) => (
           <li key={g.key} className="space-y-0.5 py-3">
-            <p className="text-[13px] font-medium">{g.label}</p>
+            <p className="text-compact font-medium">{g.label}</p>
             <p className="text-xs text-text-muted">Needed by {g.count} programmes: {g.programmes.slice(0, 3).join(', ')}{g.programmes.length > 3 ? ' and more' : ''}.</p>
             {g.to && <Link to={g.to} className="inline-block pt-1 text-xs font-medium text-accent">{g.to.startsWith('/universities') ? 'Open →' : 'Add it once →'}</Link>}
           </li>
@@ -259,8 +259,8 @@ const TOGETHER: Record<string, string> = {
 
 function ChangeRow({ a }: { a: Entry }) {
   return (
-    <li className="flex items-start justify-between gap-3 py-2.5">
-      <span className="min-w-0 text-[13px] break-words">{a.message}</span>
+    <li className="flex items-start justify-between gap-3 py-3">
+      <span className="min-w-0 text-compact break-words">{a.message}</span>
       {a.programme_id && <Link to={`/universities/${a.programme_id}`} className="shrink-0 text-xs font-medium text-accent">Open</Link>}
     </li>
   )
@@ -291,7 +291,7 @@ function Changes() {
         )}
         {!!automatic.length && (
           <details>
-            <summary className="min-h-11 cursor-pointer py-2.5 text-[13px] font-medium">
+            <summary className="min-h-11 cursor-pointer py-3 text-compact font-medium">
               Automatic changes ({automatic.length})
             </summary>
             <ul className="divide-y divide-border pl-4">
@@ -301,7 +301,7 @@ function Changes() {
                 ) : (
                   <li key={key}>
                     <details>
-                      <summary className="min-h-11 cursor-pointer py-2.5 text-[13px]">
+                      <summary className="min-h-11 cursor-pointer py-3 text-compact">
                         {list.length} {TOGETHER[list[0]!.action]}
                       </summary>
                       <ul className="divide-y divide-border pl-4">
@@ -347,7 +347,7 @@ function Budget() {
         <>
           <p className="font-serif text-2xl tabular-nums">
             {formatMoney(committed, currency, true)}{' '}
-            <span className="text-[15px] text-text-muted">of {formatMoney(budget, currency, true)}</span>
+            <span className="text-base text-text-muted">of {formatMoney(budget, currency, true)}</span>
           </p>
           <Progress value={(committed / budget) * 100} />
           <p className={`text-xs ${committed > budget ? 'text-danger' : 'text-text-muted'}`}>
@@ -358,7 +358,7 @@ function Budget() {
           </p>
         </>
       ) : (
-        <p className="text-[13px] text-text-muted">
+        <p className="text-compact text-text-muted">
           No budget set.{' '}
           <Link to="/profile/preferences" className="font-medium text-accent">
             Set one

@@ -1,7 +1,7 @@
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, CalendarDays } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { controlClass, ErrorState, Loading } from '../../components/ui'
+import { controlClass, ErrorState, Loading, EmptyState, Button } from '../../components/ui'
 import { headButton, PageHead } from '../../components/layout'
 import { deviceZone, TaskSheet } from '../../components/TaskSheet'
 import { api } from '../../lib/api'
@@ -59,7 +59,7 @@ function Line({ item, tasks, open }: { item: CalendarItem; tasks: Task[]; open: 
   const task = item.task_id ? tasks.find((t) => t.id === item.task_id) : undefined
   const body = (
     <>
-      <span className={`block text-[13px] font-medium ${item.done ? 'text-text-muted line-through' : ''}`}>{item.title}</span>
+      <span className={`block text-compact font-medium ${item.done ? 'text-text-muted line-through' : ''}`}>{item.title}</span>
       <span className="block text-xs text-text-muted">
         {[timeText(item), item.subtitle, item.blocked && !item.done ? 'Waiting on another task' : null].filter(Boolean).join(' · ') || ' '}
       </span>
@@ -72,13 +72,18 @@ function Line({ item, tasks, open }: { item: CalendarItem; tasks: Task[]; open: 
   )
 }
 
-function Agenda({ items, tasks, open }: { items: CalendarItem[]; tasks: Task[]; open: (task: Task) => void }) {
+function Agenda({ items, tasks, open, add }: { items: CalendarItem[]; tasks: Task[]; open: (task: Task) => void; add: () => void }) {
   const days = useMemo(() => {
     const byDay = new Map<string, CalendarItem[]>()
     for (const item of items) byDay.set(item.date, [...(byDay.get(item.date) ?? []), item])
     return [...byDay]
   }, [items])
-  if (!days.length) return <p className="border-t border-border pt-3 text-[13px] text-text-muted">Nothing scheduled in this period.</p>
+  if (!days.length)
+    return (
+      <EmptyState compact icon={CalendarDays} action={<Button variant="secondary" size="sm" onClick={add}>Add task</Button>}>
+        Nothing scheduled in this period. Deadlines and tasks show here.
+      </EmptyState>
+    )
   let month = ''
   return (
     <div className="border-t border-border">
@@ -93,7 +98,7 @@ function Agenda({ items, tasks, open }: { items: CalendarItem[]; tasks: Task[]; 
             <div className="flex gap-4 border-b border-border py-3">
               <span className="w-9 shrink-0 text-center leading-tight">
                 <span className="block font-serif text-lg">{date.getDate()}</span>
-                <span className="block text-[11px] text-text-muted">{shortDay(date)}</span>
+                <span className="block text-xs text-text-muted">{shortDay(date)}</span>
               </span>
               <ul className="min-w-0 flex-1 space-y-1">
                 {list.map((item) => <li key={item.key}><Line item={item} tasks={tasks} open={open} /></li>)}
@@ -119,7 +124,7 @@ function Month({ anchor, items, tasks, open, add }: { anchor: Date; items: Calen
     <div className="space-y-4">
       <div className="grid grid-cols-7 border-t border-l border-border text-xs">
         {cells.slice(0, 7).map((c) => (
-          <div key={isoDay(c)} className="border-r border-b border-border bg-surface-muted px-2 py-1.5 text-text-muted">{shortDay(c)}</div>
+          <div key={isoDay(c)} className="border-r border-b border-border bg-surface-muted px-2 py-2 text-text-muted">{shortDay(c)}</div>
         ))}
         {cells.map((c) => {
           const iso = isoDay(c)
@@ -131,13 +136,13 @@ function Month({ anchor, items, tasks, open, add }: { anchor: Date; items: Calen
               className={`min-h-16 space-y-1 border-r border-b border-border p-1 sm:min-h-24 ${inMonth ? '' : 'bg-surface-muted/50 text-text-muted'} ${iso === selected ? 'outline-2 -outline-offset-2 outline-accent' : ''}`}
             >
               <button type="button" onClick={() => setPicked(iso)} aria-label={`${c.getDate()} ${monthName(c)}, ${list.length} items`} className="flex min-h-6 w-full items-center justify-between px-1 text-left">
-                <span className={`text-xs tabular-nums ${iso === today ? 'rounded-full bg-text px-1.5 font-semibold text-surface' : ''}`}>{c.getDate()}</span>
-                {list.length > 0 && <span className="text-[11px] text-text-muted sm:hidden">{list.length}</span>}
+                <span className={`text-xs tabular-nums ${iso === today ? 'rounded-full bg-text px-2 font-semibold text-surface' : ''}`}>{c.getDate()}</span>
+                {list.length > 0 && <span className="text-xs text-text-muted sm:hidden">{list.length}</span>}
               </button>
               <div className="hidden space-y-1 sm:block">
                 {list.slice(0, 3).map((item) => <Chip key={item.key} item={item} tasks={tasks} open={open} />)}
                 {list.length > 3 && (
-                  <button type="button" onClick={() => setPicked(iso)} className="px-1 text-[11px] text-text-muted">+{list.length - 3} more</button>
+                  <button type="button" onClick={() => setPicked(iso)} className="px-1 text-xs text-text-muted">+{list.length - 3} more</button>
                 )}
               </div>
             </div>
@@ -154,18 +159,18 @@ function Month({ anchor, items, tasks, open, add }: { anchor: Date; items: Calen
             {by(selected).map((item) => <li key={item.key}><Line item={item} tasks={tasks} open={open} /></li>)}
           </ul>
         ) : (
-          <p className="border-t border-border pt-3 text-[13px] text-text-muted">Nothing on this day.</p>
+          <EmptyState compact icon={CalendarDays}>Nothing on this day. Use Add task above to plan something.</EmptyState>
         )}
       </section>
     </div>
   )
 }
 
-function Week({ anchor, items, tasks, open }: { anchor: Date; items: CalendarItem[]; tasks: Task[]; open: (task: Task) => void }) {
+function Week({ anchor, items, tasks, open, add }: { anchor: Date; items: CalendarItem[]; tasks: Task[]; open: (task: Task) => void; add: () => void }) {
   const today = isoDay(new Date())
   return (
     <div className="space-y-4">
-    <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl border border-border bg-border">
+    <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-border bg-border">
       {Array.from({ length: 7 }, (_, i) => addDays(mondayOf(anchor), i)).map((d) => {
         const iso = isoDay(d)
         const list = items.filter((x) => x.date === iso)
@@ -183,7 +188,7 @@ function Week({ anchor, items, tasks, open }: { anchor: Date; items: CalendarIte
         )
       })}
     </div>
-    <Agenda items={items} tasks={tasks} open={open} />
+    <Agenda items={items} tasks={tasks} open={open} add={add} />
     </div>
   )
 }
@@ -245,7 +250,7 @@ export function Calendar() {
               role="radio"
               aria-checked={view === v.value}
               onClick={() => setView(v.value)}
-              className={`min-h-8 rounded-md px-3 text-[13px] font-medium ${view === v.value ? 'bg-accent text-on-accent' : 'text-text-muted hover:text-text'}`}
+              className={`min-h-8 rounded-md px-3 text-compact font-medium ${view === v.value ? 'bg-accent text-on-accent' : 'text-text-muted hover:text-text'}`}
             >
               {v.label}
             </button>
@@ -271,18 +276,18 @@ export function Calendar() {
       <div className="flex flex-wrap items-center gap-3">
         {view !== 'agenda' && (
           <div className="flex items-center gap-1">
-            <button type="button" aria-label="Previous" onClick={() => step(-1)} className="flex size-9 items-center justify-center rounded-lg border border-border-strong bg-surface"><ChevronLeft aria-hidden className="size-4" /></button>
-            <button type="button" onClick={() => setAnchor(new Date())} className="min-h-9 rounded-lg border border-border-strong bg-surface px-3 text-[13px] font-medium">Today</button>
-            <button type="button" aria-label="Next" onClick={() => step(1)} className="flex size-9 items-center justify-center rounded-lg border border-border-strong bg-surface"><ChevronRight aria-hidden className="size-4" /></button>
+            <button type="button" aria-label="Previous" title="Previous" onClick={() => step(-1)} className="flex size-9 items-center justify-center rounded-lg border border-border-strong bg-surface"><ChevronLeft aria-hidden className="size-4" /></button>
+            <button type="button" onClick={() => setAnchor(new Date())} className="min-h-9 rounded-lg border border-border-strong bg-surface px-3 text-compact font-medium">Today</button>
+            <button type="button" aria-label="Next" title="Next" onClick={() => step(1)} className="flex size-9 items-center justify-center rounded-lg border border-border-strong bg-surface"><ChevronRight aria-hidden className="size-4" /></button>
           </div>
         )}
         <h2 className="font-serif text-lg font-medium">{title}</h2>
         <div className="ml-auto flex flex-wrap gap-2">
-          <select aria-label="University" value={university} onChange={(e) => setUniversity(e.target.value)} className={`${controlClass} min-h-9 w-auto! text-[13px]`}>
+          <select aria-label="University" value={university} onChange={(e) => setUniversity(e.target.value)} className={`${controlClass} min-h-9 w-auto! text-compact`}>
             <option value="">All universities</option>
             {universities.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
-          <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value as Category | '')} className={`${controlClass} min-h-9 w-auto! text-[13px]`}>
+          <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value as Category | '')} className={`${controlClass} min-h-9 w-auto! text-compact`}>
             <option value="">All categories</option>
             {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
@@ -294,9 +299,9 @@ export function Calendar() {
       ) : !calendar.data ? (
         <Loading />
       ) : view === 'agenda' ? (
-        <Agenda items={items} tasks={taskList} open={(task) => setSheet({ task })} />
+        <Agenda items={items} tasks={taskList} open={(task) => setSheet({ task })} add={() => setSheet({})} />
       ) : view === 'week' ? (
-        <Week anchor={anchor} items={items} tasks={taskList} open={(task) => setSheet({ task })} />
+        <Week anchor={anchor} items={items} tasks={taskList} open={(task) => setSheet({ task })} add={() => setSheet({})} />
       ) : (
         <Month anchor={anchor} items={items} tasks={taskList} open={(task) => setSheet({ task })} add={(date) => setSheet({ date })} />
       )}

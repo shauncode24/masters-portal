@@ -1,7 +1,7 @@
 // Pieces the tabs of the programme page share.
 import { ChevronDown, Plus, Trash2 } from 'lucide-react'
 import { createContext, useContext, useState, type ReactNode } from 'react'
-import { Button, Notice } from '../../../components/ui'
+import { Button, Notice, EmptyState } from '../../../components/ui'
 import type { ProgrammeDetail } from '../../../lib/planner'
 
 export type Detail = ProgrammeDetail
@@ -17,7 +17,7 @@ export function Block({
   const [open, setOpen] = useState(defaultOpen)
   const shown = !folds || open
   return (
-    <section className="space-y-3 rounded-2xl border border-border bg-surface p-4 sm:px-6 sm:py-5 [&_input]:text-[13px] [&_select]:text-[13px] [&_textarea]:text-[13px] [&_input]:min-h-9 [&_select]:min-h-9 [&_label]:text-xs">
+    <section className="space-y-3 rounded-2xl border border-border bg-surface p-4 sm:px-6 sm:py-5 [&_input]:text-compact [&_select]:text-compact [&_textarea]:text-compact [&_input]:min-h-9 [&_select]:min-h-9 [&_label]:text-xs">
       <div className="space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <div className="flex min-w-0 items-center gap-1">
@@ -39,7 +39,7 @@ export function Block({
             )}
           </span>
         </div>
-        {intro && shown && <p className="text-[13px] text-text-muted">{intro}</p>}
+        {intro && shown && <p className="text-compact text-text-muted">{intro}</p>}
       </div>
       {/* Folded, not removed: what was typed inside stays. */}
       <div hidden={!shown} className="space-y-3">{children}</div>
@@ -47,14 +47,14 @@ export function Block({
   )
 }
 
-export const empty = (text: string) => <p className="rounded-lg bg-surface-muted p-3 text-[13px] text-text-muted">{text}</p>
+export const empty = (text: ReactNode) => <EmptyState compact>{text}</EmptyState>
 
 /** Label and value, one per line. */
 export function Facts({ rows }: { rows: [string, ReactNode][] }) {
   return (
     <dl className="grid gap-x-6 sm:grid-cols-2">
       {rows.map(([k, v]) => (
-        <div key={k} className="flex justify-between gap-3 border-b border-border py-2 text-[13px]">
+        <div key={k} className="flex justify-between gap-3 border-b border-border py-2 text-compact">
           <dt className="shrink-0 text-text-muted">{k}</dt>
           <dd className="min-w-0 text-right break-words">{v ?? '—'}</dd>
         </div>
@@ -68,12 +68,12 @@ export function Adder({
   label, children,
 }: { label: string; children: (close: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false)
-  if (open) return <div className="rounded-xl border border-border-strong bg-background p-4">{children(() => setOpen(false))}</div>
+  if (open) return <div className="rounded-lg border border-border-strong bg-background p-4">{children(() => setOpen(false))}</div>
   return (
     <button
       type="button"
       onClick={() => setOpen(true)}
-      className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-border-strong px-3 text-[13px] font-medium text-accent"
+      className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-border-strong px-3 text-compact font-medium text-accent"
     >
       <Plus aria-hidden className="size-4" /> {label}
     </button>
@@ -118,7 +118,7 @@ export function InlineSelect<T extends string>({
       value={value}
       disabled={disabled}
       onChange={(event) => onChange(event.target.value as T)}
-      className="min-h-9 rounded-lg border border-border-strong bg-surface px-2 text-[13px] disabled:opacity-60"
+      className="min-h-9 rounded-lg border border-border-strong bg-surface px-2 text-compact disabled:opacity-60"
     >
       {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>

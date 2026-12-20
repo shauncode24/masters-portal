@@ -45,12 +45,12 @@ function Items({ p }: { p: Detail }) {
                 <h3 className="text-xs font-medium text-text-muted">{kind.label}</h3>
                 <ul className="space-y-2">
                   {rows.map((i) => (
-                    <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border p-3">
+                    <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border p-3">
                       <div className="min-w-0 flex-1 basis-full sm:basis-0">
-                        <p className="text-[13px] font-medium">
+                        <p className="text-compact font-medium">
                           {i.name}
                           {i.url && (
-                            <a href={i.url} target="_blank" rel="noreferrer" aria-label={`Open ${i.name}`} className="ml-2 inline-block align-middle text-accent">
+                            <a href={i.url} target="_blank" rel="noreferrer" aria-label={`Open ${i.name}`} title={`Open ${i.name}`} className="ml-2 inline-block align-middle text-accent">
                               <ExternalLink aria-hidden className="size-3" />
                             </a>
                           )}
@@ -140,7 +140,7 @@ export function FitTab({ p }: { p: Detail }) {
           ['Why it fits', p.fit_note],
         ].map(([title, text]) =>
           text ? (
-            <div key={title} className="space-y-0.5 text-[13px]">
+            <div key={title} className="space-y-0.5 text-compact">
               <p className="text-text-muted">{title}</p>
               <p className="whitespace-pre-wrap">{text}</p>
             </div>

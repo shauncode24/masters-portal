@@ -5,6 +5,7 @@ from datetime import date, datetime, time, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from .. import clock
 from ..db import Conn
 from ..errors import api_error
 from ..schemas_planner import Reminder, TaskIn, TaskOut
@@ -69,7 +70,7 @@ def evidence(conn: Conn, user_id: UUID, application_id: UUID, key: str) -> str |
             return "No requirements are entered yet."
         if reqs[0]["recheck"]:
             return "The programme is flagged for a recheck."
-        old = [r for r in reqs if r["verified_on"] is None or (date.today() - r["verified_on"]).days > STALE_DAYS]
+        old = [r for r in reqs if r["verified_on"] is None or (clock.today() - r["verified_on"]).days > STALE_DAYS]
         return f"{len(old)} requirement{'s were' if len(old) != 1 else ' was'} not checked in the last six months." if old else None
     if key == "lor":
         letters = q(

@@ -1,7 +1,7 @@
 """The fixes and additions from the audit of 18 December 2026."""
 
 import smtplib
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -110,7 +110,7 @@ def test_calendar_and_expenses_download(client, alice):
 
 def test_reminder_emails_go_once_and_are_retried_after_a_failure(client, database, settings, alice, monkeypatch):
     ok(client.patch("/api/me", headers=alice.headers, json={"email_reminders": True}))
-    add_task(client, alice, title="Pay the fee", due_date=str(date.today()), due_time="00:01",
+    add_task(client, alice, title="Pay the fee", due_date=str(datetime.now(timezone.utc).date()), due_time="00:01",
              timezone="UTC", remind_minutes=0)
     sent, broken = [], [True]
 

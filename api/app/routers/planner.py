@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Request, Response
 
+from .. import clock
 from ..deps import User, UserDb
 from ..errors import api_error
 from ..schemas_planner import ActivityOut, CalendarItem, Category, Reminder, Summary, TaskIn, TaskOut
@@ -68,7 +69,7 @@ def calendar(
 @router.get("/calendar.ics", response_class=Response, responses={200: {"content": {"text/calendar": {}}}})
 def calendar_file(user: User, db: UserDb) -> Response:
     """The last month and the next two years, for another calendar app."""
-    today = date.today()
+    today = clock.today()
     items = planner.calendar_items(
         db, user.id, today - timedelta(days=30), today + timedelta(days=730),
         country=account.active_country(db, user.id),
@@ -86,7 +87,7 @@ def reminders(user: User, db: UserDb) -> list[Reminder]:
 
 @router.get("/planner/summary")
 def summary(request: Request, user: User, db: UserDb) -> Summary:
-    return planner.summary(db, user.id, facts_for(request, db, user), date.today())
+    return planner.summary(db, user.id, facts_for(request, db, user), clock.today())
 
 
 

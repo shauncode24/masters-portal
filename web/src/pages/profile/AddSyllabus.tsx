@@ -32,7 +32,7 @@ export function AddSyllabus({ course, spare }: { course: CourseRow; spare: Secti
   }
 
   return (
-    <div className="space-y-2 rounded-lg bg-surface-muted px-3 py-2.5">
+    <div className="space-y-2 rounded-lg bg-surface-muted px-3 py-3">
       {spare.length > 0 && (
         <select
           aria-label="Use a section from your file"
@@ -58,7 +58,7 @@ export function AddSyllabus({ course, spare }: { course: CourseRow; spare: Secti
         className={`${rowControl} py-2`}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <label className="cursor-pointer text-[13px] font-medium text-accent">
+        <label className="cursor-pointer text-compact font-medium text-accent">
           {read.isPending ? 'Reading…' : 'Read an image or PDF'}
           <input
             type="file"

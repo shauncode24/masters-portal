@@ -7,6 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query, Request, Response
 
+from .. import clock
 from ..deps import User, UserDb
 from ..schemas_finance import (
     BudgetIn, BudgetList, Currency, ExpenseIn, ExpenseList, ExpenseOut, Horizon, Imported,
@@ -31,7 +32,7 @@ def finance_summary(
 ) -> FinanceSummary:
     # The toggle decides; a value sent by an old screen is ignored.
     active = account.active_country(db, user.id)
-    return finance.summary(db, user.id, _prefs(user, db), currency, horizon, active, date.today())
+    return finance.summary(db, user.id, _prefs(user, db), currency, horizon, active, clock.today())
 
 
 @router.get("/expenses")
@@ -126,7 +127,7 @@ def refresh_rates(request: Request, user: User, db: UserDb) -> RateList:
 @router.put("/rates")
 def enter_rate(data: RateIn, user: User, db: UserDb) -> RateList:
     finance.save_manual_rate(
-        db, user.id, data.base, data.quote, data.rate, data.rate_date or date.today()
+        db, user.id, data.base, data.quote, data.rate, data.rate_date or clock.today()
     )
     return finance.list_rates(db, user.id)
 

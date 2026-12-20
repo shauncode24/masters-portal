@@ -9,7 +9,7 @@ import { SecuritySection } from './SecuritySection'
 
 export function Settings() {
   return (
-    <div className={`space-y-5 text-[13px] ${COMPACT}`}>
+    <div className={`space-y-5 text-compact ${COMPACT}`}>
       <PageHead
         eyebrow="Your account."
         title="Settings"

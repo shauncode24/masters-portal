@@ -80,10 +80,10 @@ export function StepFrame({
       className="mx-auto w-full max-w-[506px] px-5 pt-5 pb-6 sm:pt-6"
     >
       <p className="mb-2 text-xs text-text-muted">{eyebrow}</p>
-      <h1 className="font-serif text-[28px] leading-tight font-medium tracking-tight">
+      <h1 className="font-serif text-2xl leading-tight font-medium tracking-tight">
         {title}
       </h1>
-      <p className="mt-1.5 text-[13px] leading-snug text-text-muted">{note}</p>
+      <p className="mt-2 text-compact leading-snug text-text-muted">{note}</p>
       <div className="mt-4 space-y-4">{children}</div>
       {shown && (
         <div className="mt-5">
@@ -97,7 +97,7 @@ export function StepFrame({
           <button
             type="button"
             onClick={nav.back}
-            className="inline-flex h-11 items-center rounded-md px-3 text-[13px] text-text-muted hover:text-text lg:h-8"
+            className="inline-flex h-11 items-center rounded-md px-3 text-compact text-text-muted hover:text-text lg:h-8"
           >
             Back
           </button>
@@ -107,7 +107,7 @@ export function StepFrame({
             <button
               type="button"
               onClick={nav.skip}
-              className="inline-flex h-11 items-center rounded-md px-3 text-[13px] text-text-muted hover:text-text lg:h-8"
+              className="inline-flex h-11 items-center rounded-md px-3 text-compact text-text-muted hover:text-text lg:h-8"
             >
               Skip
             </button>
@@ -115,14 +115,14 @@ export function StepFrame({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex h-11 min-w-[83px] items-center justify-center gap-2 rounded-md border border-accent bg-accent px-4 text-[13px] font-semibold text-on-accent hover:opacity-90 disabled:opacity-60 lg:h-8"
+            className="inline-flex h-11 min-w-[83px] items-center justify-center gap-2 rounded-md border border-accent bg-accent px-4 text-compact font-semibold text-on-accent hover:opacity-90 disabled:opacity-60 lg:h-8"
           >
-            {saving && <LoaderCircle aria-hidden className="size-3.5 animate-spin" />}
+            {saving && <LoaderCircle aria-hidden className="size-4 animate-spin" />}
             {nav.last ? finishLabel : 'Continue'}
           </button>
         </div>
       </div>
-      {!nav.last && nav.skipNote && <p className="mt-2 text-right text-[11px] text-text-muted">{nav.skipNote}</p>}
+      {!nav.last && nav.skipNote && <p className="mt-2 text-right text-xs text-text-muted">{nav.skipNote}</p>}
     </form>
   )
 }
@@ -218,7 +218,7 @@ export function DropZone({
         }}
         onDragLeave={() => setOver(false)}
         onDrop={drop}
-        className={`cursor-pointer rounded-xl border border-dashed px-4 py-3 ${
+        className={`cursor-pointer rounded-lg border border-dashed px-4 py-3 ${
           over ? 'border-accent bg-accent/20' : 'border-accent/30 bg-accent/10'
         }`}
       >
@@ -232,7 +232,7 @@ export function DropZone({
             <p className="font-serif text-lg font-medium leading-snug">
               {add.isPending ? 'Uploading…' : label}
             </p>
-            <p className="text-[13px] text-text-muted">PDF, JPG, PNG or HEIC · up to 20 MB</p>
+            <p className="text-compact text-text-muted">PDF, JPG, PNG or HEIC · up to 20 MB</p>
             <button
               type="button"
               onClick={(event) => {
@@ -241,7 +241,7 @@ export function DropZone({
               }}
               className="inline-flex min-h-7 items-center gap-1 text-xs font-medium text-accent"
             >
-              <Camera aria-hidden className="size-3.5" />
+              <Camera aria-hidden className="size-4" />
               Use phone camera
             </button>
           </div>
@@ -254,7 +254,7 @@ export function DropZone({
       )}
       {picked && (
         <p className="mt-2 flex min-w-0 items-center gap-2 text-xs text-text-muted">
-          <FileText aria-hidden className="size-3.5 shrink-0" />
+          <FileText aria-hidden className="size-4 shrink-0" />
           <span className="truncate text-text">{picked.name}</span>
           <span className="shrink-0 text-accent">· ready to add</span>
         </p>
@@ -268,7 +268,7 @@ export function DropZone({
               role={doc.extraction === 'queued' ? 'status' : undefined}
               className="mt-2 flex min-w-0 items-center gap-2 text-xs text-text-muted"
             >
-              <FileText aria-hidden className="size-3.5 shrink-0" />
+              <FileText aria-hidden className="size-4 shrink-0" />
               <span className="truncate text-text">{doc.filename}</span>
               <span className="shrink-0">
                 {doc.extraction === 'queued' ? (
@@ -298,7 +298,7 @@ export function DropZone({
 /** The "or type it in" line. */
 export function OrType({ children = 'or type it in' }: { children?: ReactNode }) {
   return (
-    <div className="flex items-center gap-3 text-[11px] text-text-muted" role="separator">
+    <div className="flex items-center gap-3 text-xs text-text-muted" role="separator">
       <span aria-hidden className="h-px flex-1 bg-border" />
       {children}
       <span aria-hidden className="h-px flex-1 bg-border" />
@@ -307,7 +307,7 @@ export function OrType({ children = 'or type it in' }: { children?: ReactNode })
 }
 
 export const wizardControl =
-  'h-8 w-full rounded-md border border-border-strong bg-surface px-3 text-base text-text sm:text-[13px] ' +
+  'h-8 w-full rounded-md border border-border-strong bg-surface px-3 text-base text-text sm:text-compact ' +
   'placeholder:text-text-muted/70 hover:border-text-muted focus:border-accent'
 
 /** What a document supplied for one field, as a small line under it. */
@@ -333,7 +333,7 @@ export function Extracted({
     : undefined
   if (!found) return null
   return (
-    <span className="text-[10px] text-accent">
+    <span className="text-xs text-accent">
       {found.confirmed ? 'Confirmed' : 'Extracted'}
       {found.page ? ` · p.${found.page}` : ''}
     </span>
@@ -348,7 +348,7 @@ export function WField({
 }: InputHTMLAttributes<HTMLInputElement> & { label: string; note?: ReactNode }) {
   const id = useId()
   return (
-    <div className={`min-w-0 space-y-1.5 ${className}`}>
+    <div className={`min-w-0 space-y-2 ${className}`}>
       <label htmlFor={id} className="block text-xs text-text-muted">
         {label}
       </label>
@@ -361,7 +361,7 @@ export function WField({
 /** Fields in two columns from small screens up. */
 export function Fields({ children, three }: { children: ReactNode; three?: boolean }) {
   return (
-    <div className={`grid gap-x-3.5 gap-y-3 ${three ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+    <div className={`grid gap-x-4 gap-y-3 ${three ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
       {children}
     </div>
   )
@@ -421,7 +421,7 @@ export function Dropdown({
   }
 
   return (
-    <div ref={box} className={`relative min-w-0 space-y-1.5 ${className}`}>
+    <div ref={box} className={`relative min-w-0 space-y-2 ${className}`}>
       <span id={`${id}-label`} className={hideLabel ? 'sr-only' : 'block text-xs text-text-muted'}>
         {label}
       </span>
@@ -441,7 +441,7 @@ export function Dropdown({
         <span className={`truncate ${chosen ? '' : 'text-text-muted/70'}`}>
           {chosen?.label ?? placeholder}
         </span>
-        <ChevronDown aria-hidden className={`size-3.5 shrink-0 text-text-muted ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown aria-hidden className={`size-4 shrink-0 text-text-muted ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <ul
@@ -459,12 +459,12 @@ export function Dropdown({
                 onChange(option.value)
                 setOpen(false)
               }}
-              className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-[13px] ${
+              className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-compact ${
                 i === active ? 'bg-surface-muted' : ''
               }`}
             >
               <span className="truncate">{option.label}</span>
-              {option.value === value && <Check aria-hidden className="size-3.5 shrink-0 text-accent" />}
+              {option.value === value && <Check aria-hidden className="size-4 shrink-0 text-accent" />}
             </li>
           ))}
         </ul>
@@ -493,10 +493,10 @@ export function EntryRow({
         active ? 'border-accent' : 'border-border'
       }`}
     >
-      <Check aria-hidden className="size-3.5 shrink-0 text-success" />
+      <Check aria-hidden className="size-4 shrink-0 text-success" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-medium">{title}</p>
-        {detail && <p className="truncate text-[11px] text-text-muted">{detail}</p>}
+        <p className="truncate text-compact font-medium">{title}</p>
+        {detail && <p className="truncate text-xs text-text-muted">{detail}</p>}
       </div>
       {onEdit && (
         <button type="button" onClick={onEdit} className="text-xs font-medium text-accent">
@@ -505,11 +505,11 @@ export function EntryRow({
       )}
       <button
         type="button"
-        aria-label={`Remove ${title}`}
+        aria-label={`Remove ${title}`} title={`Remove ${title}`}
         onClick={onRemove}
         className="inline-flex size-7 items-center justify-center rounded-md text-text-muted hover:text-danger"
       >
-        <X aria-hidden className="size-3.5" />
+        <X aria-hidden className="size-4" />
       </button>
     </li>
   )

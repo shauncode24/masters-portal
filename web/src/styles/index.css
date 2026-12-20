@@ -5,6 +5,8 @@
 
 @theme {
   --font-serif: "Newsreader Variable", Georgia, "Times New Roman", serif;
+  /* The one extra step in the type scale: dense rows and notes. */
+  --text-compact: 0.8125rem;
   --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -67,6 +69,23 @@
   select {
     cursor: pointer;
   }
+}
+
+/* One look for a control that is off or wrong, wherever it is drawn. Unlayered, so it wins. */
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+label.required::after {
+  content: " *";
+  color: var(--danger);
 }
 
 @media (prefers-reduced-motion: reduce) {

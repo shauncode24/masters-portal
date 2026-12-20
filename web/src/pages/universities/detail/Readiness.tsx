@@ -23,11 +23,11 @@ function Needs({ id, lines }: { id: string; lines: Fit['need'] }) {
   return (
     <>
       {groups.map((g) => (
-        <div key={g.title} className="space-y-1.5">
+        <div key={g.title} className="space-y-2">
           <h3 className="text-xs font-medium text-text-muted">{g.title} to add · {g.rows.length}</h3>
           <ul className="grid gap-2 lg:grid-cols-2">
             {g.rows.map((l) => (
-              <li key={l.key} className="flex items-center gap-3 rounded-lg border border-border border-l-4 border-l-warning px-3 py-2 text-[13px]">
+              <li key={l.key} className="flex items-center gap-3 rounded-lg border border-border border-l-4 border-l-warning px-3 py-2 text-compact">
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{l.label}</span>
                   <span className="block text-xs text-text-muted">{l.message}</span>
@@ -47,7 +47,7 @@ export function Warnings({ p, go }: { p: Pick<ProgrammeRow, 'warnings'> & { id: 
   return (
     <ul className="space-y-2">
       {p.warnings.map((w) => (
-        <li key={w.key} className="flex items-start gap-2 rounded-lg bg-warning/12 p-3 text-[13px]">
+        <li key={w.key} className="flex items-start gap-2 rounded-lg bg-warning/12 p-3 text-compact">
           <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
           <span className="flex-1">{w.message}</span>
           {w.tab && go && <button type="button" onClick={() => go(w.tab as TabKey)} className="shrink-0 text-accent">Open</button>}
@@ -75,7 +75,7 @@ export function ReadinessBlock({ p, go }: { p: Detail; go: (tab: TabKey) => void
     >
       <Warnings p={p} go={go} />
       {done ? (
-        <div className="space-y-2 rounded-lg bg-success/12 p-3 text-[13px]">
+        <div className="space-y-2 rounded-lg bg-success/12 p-3 text-compact">
           <p className="flex items-center gap-2 font-medium">
             <CircleCheck aria-hidden className="size-4 shrink-0 text-success" />
             Your profile currently satisfies all listed admission requirements
@@ -83,23 +83,26 @@ export function ReadinessBlock({ p, go }: { p: Detail; go: (tab: TabKey) => void
           <ul className="list-disc pl-6 text-text-muted">{facts.map((f) => <li key={f}>{f}</li>)}</ul>
         </div>
       ) : total > 0 ? (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <p className="text-sm font-medium">{p.fit.have.length} of {total} in place</p>
           <div aria-hidden className="h-2 overflow-hidden rounded-full bg-border">
             <span className="block h-full bg-success" style={{ width: `${(p.fit.have.length / total) * 100}%` }} />
           </div>
         </div>
       ) : (
-        <p className="text-[13px] text-text-muted">Nothing is listed to check yet. Add the requirements on the Admission tab.</p>
+        <p className="text-compact text-text-muted">
+          Nothing is listed to check yet.{' '}
+          <button type="button" onClick={() => go('admission')} className="font-medium text-accent">Add the requirements</button>
+        </p>
       )}
       <Needs id={p.id} lines={p.fit.need} />
       {p.fit.have.length > 0 && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <h3 className="text-xs font-medium text-text-muted">You have · {p.fit.have.length}</h3>
           <ul className="flex flex-wrap gap-2">
             {p.fit.have.map((l) => (
-              <li key={l.key} title={l.message} className="inline-flex items-center gap-1.5 rounded-full bg-success/12 px-3 py-1 text-xs font-medium">
-                <CircleCheck aria-hidden className="size-3.5 shrink-0 text-success" />
+              <li key={l.key} title={l.message} className="inline-flex items-center gap-2 rounded-full bg-success/12 px-3 py-1 text-xs font-medium">
+                <CircleCheck aria-hidden className="size-4 shrink-0 text-success" />
                 {l.label}
               </li>
             ))}
@@ -130,7 +133,7 @@ export function MoveSheet({ p, onClose }: { p: Detail; onClose: () => void }) {
   return (
     <Sheet title={`Move to ${plan.data ? countryName(plan.data.to_country) : 'the other country'}`} onClose={onClose}>
       {plan.data && (
-        <div className="space-y-3 text-[13px]">
+        <div className="space-y-3 text-compact">
           <List title="Stays" items={plan.data.keeps} />
           <List title="Changes" items={plan.data.changes} />
           <List title="Cleared" items={plan.data.clears} />
@@ -162,7 +165,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       <div className="max-h-[90dvh] w-full max-w-lg space-y-3 overflow-y-auto rounded-t-2xl bg-surface p-5 sm:rounded-2xl">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-serif text-lg font-medium">{title}</h2>
-          <button type="button" onClick={onClose} className="text-[13px] text-text-muted">Close</button>
+          <button type="button" onClick={onClose} className="text-compact text-text-muted">Close</button>
         </div>
         {children}
       </div>
@@ -186,12 +189,12 @@ export function AcceptSheet({ p, onClose }: { p: Detail; onClose: () => void }) 
   const chosen = lines.filter((l) => !l.blocked && isOn(l))
   return (
     <Sheet title={plan.data?.response === 'declined' ? 'You declined this offer' : 'You accepted this offer'} onClose={onClose}>
-      <p className="text-[13px] text-text-muted">Here is what usually follows. Nothing is changed until you apply; untick what you do not want.</p>
+      <p className="text-compact text-text-muted">Here is what usually follows. Nothing is changed until you apply; untick what you do not want.</p>
       <ul className="divide-y divide-border border-y border-border">
         {lines.map((l) => {
           const on = isOn(l)
           return (
-            <li key={l.key} className="flex items-start gap-3 py-2 text-[13px]">
+            <li key={l.key} className="flex items-start gap-3 py-2 text-compact">
               <input
                 type="checkbox" className="mt-1 size-4 accent-accent" checked={on && !l.blocked} disabled={!!l.blocked}
                 aria-label={l.label}

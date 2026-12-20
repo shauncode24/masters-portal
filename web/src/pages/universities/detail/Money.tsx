@@ -31,7 +31,7 @@ function Cost({ p }: { p: Detail }) {
     >
       <ul className="divide-y divide-border border-y border-border">
         {c.lines.map((l) => (
-          <li key={l.key} className="flex items-baseline justify-between gap-3 py-2 text-[13px]">
+          <li key={l.key} className="flex items-baseline justify-between gap-3 py-2 text-compact">
             <span>
               {l.label}
               {l.note && <span className="block text-xs text-text-muted">{l.note}</span>}
@@ -44,20 +44,20 @@ function Cost({ p }: { p: Detail }) {
           <span className="tabular-nums">{money(c.total)}</span>
         </li>
         {Number(c.funding) > 0 && (
-          <li className="flex items-baseline justify-between gap-3 py-2 text-[13px]">
+          <li className="flex items-baseline justify-between gap-3 py-2 text-compact">
             <span>Awarded funding<span className="block text-xs text-text-muted">Only what is marked Awarded below</span></span>
             <span className="tabular-nums text-success">− {money(c.funding)}</span>
           </li>
         )}
         {Number(c.funding) > 0 && (
-          <li className="-mx-2 flex items-baseline justify-between gap-3 rounded-lg bg-surface-muted px-2 py-2.5 text-base font-semibold">
+          <li className="-mx-2 flex items-baseline justify-between gap-3 rounded-lg bg-surface-muted px-2 py-3 text-base font-semibold">
             <span>After funding</span>
             <span className="tabular-nums">{money(c.net)}</span>
           </li>
         )}
       </ul>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl bg-surface-muted p-3 text-[13px]">
+        <div className="rounded-lg bg-surface-muted p-3 text-compact">
           <p className="text-xs text-text-muted">Your budget, against the estimated cost</p>
           <p className="text-base font-medium tabular-nums">{c.budget === null ? 'Not set' : money(c.budget)}</p>
           <p className={c.within_budget === false ? 'text-danger' : c.within_budget ? 'text-success' : 'text-text-muted'}>
@@ -67,7 +67,7 @@ function Cost({ p }: { p: Detail }) {
           </p>
           {c.budget === null && <Link to="/finance/budgets" className="text-xs text-accent">Set a budget →</Link>}
         </div>
-        <div className="rounded-xl bg-surface-muted p-3 text-[13px]">
+        <div className="rounded-lg bg-surface-muted p-3 text-compact">
           <p className="text-xs text-text-muted">{p.university.country === 'de' ? 'Visa blocked-account requirement' : 'Visa proof of funds'}</p>
           <p className="text-base font-medium tabular-nums">{c.funds_proof === null ? 'Not added' : money(c.funds_proof)}</p>
           <p className="text-xs text-text-muted">Money to show for the visa, not an extra tuition or living cost. It is not part of the total above.</p>
@@ -108,7 +108,7 @@ function FundingList({ p }: { p: Detail }) {
             <li key={f.id} className="space-y-1 py-3">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-medium">{f.name}</p>
+                  <p className="text-compact font-medium">{f.name}</p>
                   <p className="text-xs text-text-muted">
                     {FUNDING_KINDS.find((k) => k.value === f.kind)!.label}
                     {f.amount && ` · ${formatMoney(f.amount, f.currency)} ${FUNDING_PERIOD[f.period]}`}
@@ -186,7 +186,7 @@ function Charges({ p }: { p: Detail }) {
   const fee = p.fee_status === 'waived' ? 'Waived' : p.fee_amount ? `${formatMoney(p.fee_amount, p.fee_currency)} · ${p.fee_status === 'paid' ? 'paid' : 'not paid'}` : null
   return (
     <details className="rounded-2xl border border-border bg-surface p-4 sm:px-6">
-      <summary className="flex min-h-9 cursor-pointer flex-wrap items-center justify-between gap-2 text-[13px]">
+      <summary className="flex min-h-9 cursor-pointer flex-wrap items-center justify-between gap-2 text-compact">
         <span className="font-medium">Rates and application fee</span>
         <span className="text-text-muted">Application fee: {fee ?? 'not added'}</span>
       </summary>

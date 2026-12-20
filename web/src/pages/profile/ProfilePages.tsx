@@ -90,7 +90,7 @@ function Key() {
     <div ref={container} className="relative shrink-0">
       <button
         type="button"
-        aria-label="What the dots mean"
+        aria-label="What the dots mean" title="What the dots mean"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="inline-flex size-9 items-center justify-center rounded-lg text-text-muted hover:bg-surface-muted"
@@ -98,7 +98,7 @@ function Key() {
         <Info aria-hidden className="size-4" />
       </button>
       {open && (
-        <ul className="absolute top-full right-0 z-20 mt-1 w-64 space-y-2 rounded-xl border border-border bg-surface p-3 text-xs shadow-card">
+        <ul className="absolute top-full right-0 z-20 mt-1 w-64 space-y-2 rounded-lg border border-border bg-surface p-3 text-xs shadow-card">
           {(Object.keys(STATUS) as (keyof typeof STATUS)[]).map((status) => (
             <li key={status} className="flex items-center gap-2">
               <Dot status={status} />
@@ -137,7 +137,7 @@ function Tabs({ profile }: { profile: Profile }) {
                   to={`/profile/${section.key}`}
                   title={MEANING[status]}
                   className={({ isActive }) =>
-                    `inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-b-2 px-2 text-[13px] transition-colors duration-150 lg:min-h-9 ${
+                    `inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-b-2 px-2 text-compact transition-colors duration-150 lg:min-h-9 ${
                       isActive
                         ? 'border-border border-b-accent bg-surface font-semibold shadow-card'
                         : 'border-transparent text-text-muted hover:bg-surface-muted'

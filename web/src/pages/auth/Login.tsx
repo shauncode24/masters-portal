@@ -149,7 +149,7 @@ export function Login() {
         onClick={sendLink}
         className={authOutline}
       >
-        <Mail aria-hidden className="size-3.5" />
+        <Mail aria-hidden className="size-4" />
         Email me a sign-in link
       </button>
       */}

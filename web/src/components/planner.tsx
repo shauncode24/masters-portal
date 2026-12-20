@@ -39,12 +39,12 @@ export function UniLogo({ name, url, size = 'md' }: { name: string; url?: string
       loading="lazy"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className={`${box} shrink-0 rounded-xl border border-border bg-surface object-contain p-1`}
+      className={`${box} shrink-0 rounded-lg border border-border bg-surface object-contain p-1`}
     />
   ) : (
     <span
       aria-hidden
-      className={`${box} inline-flex shrink-0 items-center justify-center rounded-xl bg-surface-muted font-serif font-medium text-text-muted`}
+      className={`${box} inline-flex shrink-0 items-center justify-center rounded-lg bg-surface-muted font-serif font-medium text-text-muted`}
     >
       {initials}
     </span>
@@ -78,7 +78,7 @@ const VERDICTS: Record<Verdict, { label: string; icon: typeof CircleCheck; style
 export function VerdictLabel({ verdict }: { verdict: Verdict }) {
   const { label, icon: Icon, style } = VERDICTS[verdict]
   return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${style}`}>
+    <span className={`inline-flex items-center gap-2 text-xs font-medium ${style}`}>
       <Icon aria-hidden className="size-4 shrink-0" />
       {label}
     </span>
@@ -88,14 +88,14 @@ export function VerdictLabel({ verdict }: { verdict: Verdict }) {
 /** Met, to verify and not met as parts of one bar, with the counts in words beneath. */
 export function EligibilityBar({ eligibility }: { eligibility: ProgrammeRow['eligibility'] }) {
   const { met, verify, not_met, unspecified, total } = eligibility
-  if (!total) return <span className="text-[13px] text-text-muted">No requirements yet</span>
+  if (!total) return <span className="text-compact text-text-muted">No requirements yet</span>
   const share = (n: number) => `${(n / total) * 100}%`
   const parts = [`${met}/${total} met`]
   if (verify) parts.push(`${verify} to verify`)
   if (not_met) parts.push(`${not_met} not met`)
   if (unspecified) parts.push(`${unspecified} not specified`)
   return (
-    <div className="min-w-0 space-y-1.5">
+    <div className="min-w-0 space-y-2">
       <div aria-hidden className="flex h-1.5 overflow-hidden rounded-full bg-border">
         <span className="bg-success" style={{ width: share(met) }} />
         <span className="bg-warning" style={{ width: share(verify) }} />

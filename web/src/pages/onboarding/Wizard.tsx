@@ -5,7 +5,7 @@ import { useEffect, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { hasUnsavedChanges } from '../../components/form'
 import { Pill, Row, Rows } from '../../components/layout'
-import { buttonClass } from '../../components/ui'
+import { buttonClass, Card } from '../../components/ui'
 import { APP_NAME } from '../../lib/config'
 import { SETUP_DONE, useAccount, useUpdateMe } from '../../lib/me'
 import { useSession } from '../../lib/session'
@@ -125,7 +125,7 @@ function Header({
   const filled = STEPS.filter((s) => status(s.key) === 'complete').length
   return (
     <header className="sticky top-0 z-10 border-b border-border bg-surface">
-      <div className="mx-auto w-full max-w-[1040px] px-5 pt-2.5 pb-2.5">
+      <div className="mx-auto w-full max-w-[1040px] px-5 pt-3 pb-3">
         <div className="mb-2 flex items-center justify-between gap-3 text-xs text-text-muted">
           <p className="flex items-center gap-3">
             <span>
@@ -159,7 +159,7 @@ function Header({
                     }`}
                   />
                   <span
-                    className={`mt-1.5 hidden items-center gap-1 text-[11px] whitespace-nowrap md:flex ${
+                    className={`mt-2 hidden items-center gap-1 text-xs whitespace-nowrap md:flex ${
                       current ? 'font-semibold text-text' : done ? 'text-accent' : 'text-text-muted'
                     }`}
                   >
@@ -234,10 +234,11 @@ function Summary({ profile }: { profile: Profile }) {
   const filled = steps.filter((s) => status(s.key) === 'complete').length
   return (
     <main className="mx-auto w-full max-w-[506px] px-5 py-8">
-      <h1 className="font-serif text-[28px] leading-tight font-medium tracking-tight">Setup finished</h1>
-      <p className="mt-1.5 text-[13px] text-text-muted">
+      <h1 className="font-serif text-2xl leading-tight font-medium tracking-tight">Setup finished</h1>
+      <p className="mt-2 text-compact text-text-muted">
         {filled} of {steps.length} sections are filled in. Add the rest from My Profile whenever you like.
       </p>
+      <Card className="mt-4 py-2! [&_ul]:border-b-0">
       <Rows>
         {steps.map((step) => (
           <Row
@@ -254,6 +255,7 @@ function Summary({ profile }: { profile: Profile }) {
           </Row>
         ))}
       </Rows>
+      </Card>
       <Link to="/" className={`${buttonClass()} mt-5 w-full`}>
         Go to dashboard
       </Link>

@@ -26,7 +26,7 @@ export function Equation({ name, children }: { name: ReactNode; children: ReactN
 /** The formula that matters, set apart from the text around it. */
 export function FormulaBox({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
   return (
-    <figure className="overflow-hidden rounded-xl border-2 border-accent/40">
+    <figure className="overflow-hidden rounded-lg border-2 border-accent/40">
       <figcaption className="bg-accent/12 px-4 py-2 text-xs font-semibold tracking-wide text-accent uppercase">{title}</figcaption>
       <div className="flex justify-center overflow-x-auto px-4 py-5 text-base">{children}</div>
       {note && <div className="border-t border-border px-4 py-2 text-center text-xs text-text-muted">{note}</div>}

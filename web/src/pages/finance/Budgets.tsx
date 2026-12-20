@@ -26,7 +26,7 @@ function BudgetRow({
   const dirty = value !== (current ? String(Math.round(Number(current))) : '')
   return (
     <li className="grid items-center gap-x-4 gap-y-2 border-b border-border py-3 sm:grid-cols-[10rem_minmax(0,1fr)_12rem]">
-      <span className="text-[13px]">{label}</span>
+      <span className="text-compact">{label}</span>
       <span className="space-y-1">
         <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-border">
           <span className={`block h-full rounded-full ${over ? 'bg-danger' : 'bg-success'}`} style={{ width: `${pct}%` }} />
@@ -45,7 +45,7 @@ function BudgetRow({
         <input
           type="number" min="0" inputMode="decimal" aria-label={`${label} budget in ${currency}`}
           placeholder="No budget" value={value} onChange={(e) => setValue(e.target.value)}
-          className={`${controlClass} min-h-9 text-[13px]`}
+          className={`${controlClass} min-h-9 text-compact`}
         />
         <Button type="submit" variant="secondary" disabled={!dirty || save.isPending}>Save</Button>
       </form>
@@ -71,7 +71,7 @@ export function Budgets() {
 
   return (
     <div className="space-y-6">
-      <p className="text-[13px] text-text-muted">
+      <p className="text-compact text-text-muted">
         Budgets are entered in {currency}, the currency chosen above. Everything is compared with the estimate for the country you are looking at; costs without an amount are counted only once you enter them.
       </p>
       <section className="space-y-2">

@@ -36,7 +36,7 @@ function Tasks({ p }: { p: Detail }) {
         className="mt-1 size-4 accent-accent"
       />
       <button type="button" onClick={() => setSheet({ task: t })} className="min-w-0 flex-1 text-left">
-        <span className={`block text-[13px] font-medium ${t.done ? 'text-text-muted line-through' : ''}`}>{t.title}</span>
+        <span className={`block text-compact font-medium ${t.done ? 'text-text-muted line-through' : ''}`}>{t.title}</span>
         <span className="block text-xs text-text-muted">
           {t.done && t.done_at ? `Done ${formatDay(t.done_at.slice(0, 10))}` : formatDay(t.due_date)} · {categoryName(t.category)}
           {t.blocked_by.length > 0 && !t.done && ` · waits for ${t.blocked_by.join('; ')}`}
@@ -58,7 +58,7 @@ function Tasks({ p }: { p: Detail }) {
           )}
           {finished.length > 0 && (
             <details>
-              <summary className="flex min-h-9 cursor-pointer items-center text-[13px] font-medium text-text-muted">Completed ({finished.length})</summary>
+              <summary className="flex min-h-9 cursor-pointer items-center text-compact font-medium text-text-muted">Completed ({finished.length})</summary>
               <ul className="divide-y divide-border border-y border-border">{finished.map(row)}</ul>
             </details>
           )}
@@ -108,7 +108,7 @@ function Offers({ p }: { p: Detail }) {
       {p.offers.length ? (
         <ul className="divide-y divide-border border-y border-border">
           {p.offers.map((o) => (
-            <li key={o.id} className="space-y-2 py-3 text-[13px]">
+            <li key={o.id} className="space-y-2 py-3 text-compact">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-medium">{OUTCOMES[o.decision]}{o.received_on && ` · ${formatDay(o.received_on)}`}</span>
                 <Pill tone={o.response === 'accepted' ? 'success' : o.response === 'declined' ? 'neutral' : 'warning'}>
@@ -134,7 +134,7 @@ function Offers({ p }: { p: Detail }) {
       )}
       {adding ? (
         <form
-          className="grid gap-3 rounded-xl border border-border-strong bg-background p-4 sm:grid-cols-2"
+          className="grid gap-3 rounded-lg border border-border-strong bg-background p-4 sm:grid-cols-2"
           onSubmit={(event) => {
             event.preventDefault()
             add.mutate(asInput(draft) as OfferIn, { onSuccess: () => setAdding(false) })
@@ -167,7 +167,7 @@ function Offers({ p }: { p: Detail }) {
 function History({ p }: { p: Detail }) {
   return (
     <Block title="History">
-      <ul className="divide-y divide-border border-y border-border text-[13px]">
+      <ul className="divide-y divide-border border-y border-border text-compact">
         {p.history.map((h) => (
           <li key={h.id} className="flex flex-wrap justify-between gap-2 py-2">
             <span>
@@ -203,7 +203,7 @@ function Changes({ p }: { p: Detail }) {
   }
   return (
     <Block title="What changed" intro="What the app and your files changed. Automatic ones are marked.">
-      <ul className="divide-y divide-border border-y border-border text-[13px]">
+      <ul className="divide-y divide-border border-y border-border text-compact">
         {[...groups.values()].slice(0, 10).map((rows) => {
           const [first] = rows
           const day = <span className="text-text-muted">{formatDay(first.created_at.slice(0, 10))}</span>

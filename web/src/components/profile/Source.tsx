@@ -53,11 +53,11 @@ export function Source({
     <span data-review={!confirmed || invalid || undefined} className={`flex flex-wrap items-center ${compact ? 'gap-1' : 'gap-2'}`}>
       <span className={chip}>
         {invalid ? (
-          <TriangleAlert aria-hidden className="size-3.5 text-warning" />
+          <TriangleAlert aria-hidden className="size-4 text-warning" />
         ) : (
           <CircleCheck
             aria-hidden
-            className={`size-3.5 ${confirmed ? 'text-success' : 'text-text-muted'}`}
+            className={`size-4 ${confirmed ? 'text-success' : 'text-text-muted'}`}
           />
         )}
         {confirmed ? 'Confirmed' : 'Extracted'}
@@ -71,7 +71,7 @@ export function Source({
           title={compact ? 'View source' : undefined}
           onClick={() => open({ documentId: from.document_id!, page: from.page ?? 1 })}
         >
-          <FileText aria-hidden className={compact ? 'size-4' : 'size-3.5'} />
+          <FileText aria-hidden className={compact ? 'size-4' : 'size-4'} />
           {!compact && 'View source'}
         </button>
       )}

@@ -3,6 +3,7 @@
 import re
 from datetime import date
 
+from .. import clock
 from ..errors import api_error
 from ..schemas_profile import EducationIn, PersonalIn, TestIn
 
@@ -23,7 +24,7 @@ def _bad(message: str):
 
 
 def personal(data: PersonalIn) -> None:
-    today = date.today()
+    today = clock.today()
     if data.date_of_birth and not date(1900, 1, 1) <= data.date_of_birth < today:
         raise _bad("Date of birth must be a date in the past.")
     if data.contact_email and not _EMAIL.match(data.contact_email):
@@ -49,7 +50,7 @@ def test(data: TestIn) -> None:
     score = (data.score or "").strip()
     if not score:
         return
-    if data.test_date and data.test_date > date.today():
+    if data.test_date and data.test_date > clock.today():
         raise _bad("A test in the future cannot have a score yet.")
     words = data.name.lower().split()
     bounds = SCORE_RANGES.get(words[0]) if words else None

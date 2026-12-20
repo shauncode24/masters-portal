@@ -6,6 +6,17 @@ Never write passwords or keys in this file. Keep them in a password manager.
 
 **Free services only.** Nothing below should ever need a payment.
 
+## Before you start using it (20 December 2026)
+
+- [ ] Run `.\run` once, so the database and containers match the code.
+- [ ] Copy `FIELD_ENCRYPTION_KEY` from `.env` into your password manager. Backups do not contain it, and without it your passport number and date of birth cannot be read back.
+- [ ] Set `BACKUP_PASSWORD` in `.env` (save it in your password manager too), then run `.\scripts\schedule-backup.ps1`. Backups now work locally with no other settings. Without the password they are plain, readable copies inside your OneDrive folder.
+- [ ] Set `BACKUP_DIR` to a folder on another drive or a different cloud account, so one lost disk or account does not take both copies.
+- [ ] Never run `supabase db reset` or delete the Docker volumes: that erases your data.
+- [ ] After uploading each real document, compare what was filled in with the paper. Only a few layouts are read automatically (Somaiya grade card, CBSE class 12, Cambridge IGCSE, IELTS, GRE, DMAT); others are kept but typed by you.
+- [ ] Email reminders are off until the `SMTP_*` settings in `.env` are filled in. In-app reminders work without them.
+- [ ] Sign up with your real account and, if you want the Admin page, make it an admin (see [deployment.md](deployment.md)).
+
 ## Now
 
 - [ ] Run `.\run` again so the API gets privacy policy `draft-3`, then accept it when asked, and read the new AI paragraph at `/privacy`

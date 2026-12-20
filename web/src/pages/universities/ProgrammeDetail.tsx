@@ -35,7 +35,7 @@ function StageSelect({ p }: { p: Programme }) {
   )
   return (
     <div className="flex flex-col items-end gap-1">
-      <label className="inline-flex items-center gap-2 text-[13px] font-medium text-text-muted">
+      <label className="inline-flex items-center gap-2 text-compact font-medium text-text-muted">
         Stage
         <select
           aria-label="Stage"
@@ -72,7 +72,7 @@ function Tile({ title, value, note, noteTone = 'text-text-muted', bar, open }: {
       )}
     </>
   )
-  const box = 'flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-surface p-3 text-left'
+  const box = 'flex min-w-0 flex-col gap-1 rounded-lg border border-border bg-surface p-3 text-left'
   return open ? (
     <button type="button" onClick={open} className={`${box} cursor-pointer hover:border-accent`}>{body}</button>
   ) : (
@@ -132,7 +132,7 @@ function Summary({ p, go }: { p: Programme; go: (tab: TabKey) => void }) {
 function Saved({ p, show }: { p: Programme; show: () => void }) {
   const open = p.next_actions.length ? p.next_actions : p.fit.need
   return (
-    <div role="status" className="space-y-1 rounded-lg border border-border bg-surface-muted p-3 text-[13px]">
+    <div role="status" className="space-y-1 rounded-lg border border-border bg-surface-muted p-3 text-compact">
       {p.ready ? (
         <p className="font-medium">Saved. This application is ready to submit.</p>
       ) : open.length ? (
@@ -217,13 +217,13 @@ function Content({ p }: { p: Programme }) {
           <summary className={`${headButton('ghost')} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
             <Ellipsis aria-hidden className="size-4" /> More
           </summary>
-          <div className="absolute right-0 z-20 mt-2 w-60 rounded-xl border border-border bg-surface p-2 shadow-card">
-            <button type="button" className="flex min-h-11 w-full items-center gap-2 rounded-md px-2.5 text-left text-[13px] hover:bg-surface-muted" onClick={() => setSheet('move')}>
+          <div className="absolute right-0 z-20 mt-2 w-60 rounded-lg border border-border bg-surface p-2 shadow-card">
+            <button type="button" className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-compact hover:bg-surface-muted" onClick={() => setSheet('move')}>
               Move to {p.university.country === 'de' ? 'the US' : 'Germany'}
             </button>
             <button
               type="button"
-              className="flex min-h-11 w-full items-center gap-2 rounded-md px-2.5 text-left text-[13px] text-danger hover:bg-surface-muted"
+              className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-compact text-danger hover:bg-surface-muted"
               onClick={() =>
                 window.confirm(`Remove ${p.name} and everything tracked for it? It stays in the bin under Settings for 30 days.`) &&
                 remove.mutate(undefined, { onSuccess: () => void navigate('/universities') })
@@ -237,7 +237,7 @@ function Content({ p }: { p: Programme }) {
       {remove.error && <Notice tone="danger">{remove.error.message}</Notice>}
       {justSaved && <Saved p={p} show={showReadiness} />}
       {answered && (
-        <p className="rounded-lg bg-surface-muted p-3 text-[13px]">
+        <p className="rounded-lg bg-surface-muted p-3 text-compact">
           You answered an offer.{' '}
           <button type="button" onClick={() => setSheet('accept')} className="font-medium text-accent underline">See what usually follows</button>
         </p>
@@ -261,7 +261,7 @@ function Content({ p }: { p: Programme }) {
               tab === t.key ? 'border-text font-semibold text-text' : 'border-transparent text-text-muted hover:text-text'
             }`}
           >
-            <span className="inline-flex items-baseline gap-1.5">
+            <span className="inline-flex items-baseline gap-2">
               {t.label}
               {badge[t.key] && <span className="text-xs tabular-nums text-text-muted">{badge[t.key]}</span>}
             </span>
@@ -291,7 +291,7 @@ function OtherCountry({ country }: { country?: 'us' | 'de' }) {
   return (
     <div className="mx-auto max-w-md space-y-3 py-16 text-center">
       <h1 className="font-serif text-xl font-medium">This programme is in {name}</h1>
-      <p className="text-[13px] text-text-muted">You are looking at the other country, so it is hidden. Nothing was lost.</p>
+      <p className="text-compact text-text-muted">You are looking at the other country, so it is hidden. Nothing was lost.</p>
       <div className="flex justify-center gap-2">
         {country && <button type="button" className={headButton('primary')} onClick={() => update.mutate({ country })}>Switch to {name}</button>}
         <Link to="/universities" className={headButton('outline')}>Back to the list</Link>

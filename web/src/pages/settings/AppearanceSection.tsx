@@ -19,7 +19,7 @@ export function AppearanceSection() {
               type="button"
               aria-pressed={current === value}
               onClick={() => setTheme(value)}
-              className={`min-h-8 rounded-md px-3 text-[13px] font-medium ${current === value ? 'bg-surface-muted text-text shadow-sm' : 'text-text-muted hover:text-text'}`}
+              className={`min-h-8 rounded-md px-3 text-compact font-medium ${current === value ? 'bg-surface-muted text-text shadow-sm' : 'text-text-muted hover:text-text'}`}
             >
               {label}
             </button>

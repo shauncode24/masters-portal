@@ -9,6 +9,7 @@ from uuid import UUID
 
 from psycopg.types.json import Jsonb
 
+from .. import clock
 from ..db import Conn
 from .activity import log
 from .profile import insert_row, update_row
@@ -49,7 +50,7 @@ def push(conn: Conn, user_id: UUID, application_id: UUID, fx) -> None:
         row = insert_row(conn, "expense", {
             "user_id": user_id, "title": f"Application fee: {a['university']}", "category": "application_fee",
             "stage": "application", "status": "paid" if paid else "planned",
-            "expense_date": (a["fee_paid_on"] if paid and a["fee_paid_on"] else None) or a["deadline"] or date.today(),
+            "expense_date": (a["fee_paid_on"] if paid and a["fee_paid_on"] else None) or a["deadline"] or clock.today(),
             "country": a["country"], "university_id": a["university_id"], "application_id": application_id,
             **wanted,
         })
@@ -64,7 +65,7 @@ def push(conn: Conn, user_id: UUID, application_id: UUID, fx) -> None:
     values = {k: v for k, v in wanted.items() if expense[k] != v}
     if paid and expense["status"] != "paid":
         values["status"] = "paid"
-        values["expense_date"] = a["fee_paid_on"] or date.today()
+        values["expense_date"] = a["fee_paid_on"] or clock.today()
     elif not paid and expense["status"] == "paid":
         values["status"] = "planned"
     elif paid and a["fee_paid_on"] and expense["expense_date"] != a["fee_paid_on"]:

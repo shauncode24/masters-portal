@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
+from . import clock
 from .agents.groq import Groq
 from .auth import TokenVerifier
 from .config import Settings
@@ -86,11 +87,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return JSONResponse({"detail": detail}, status_code=413)
         return await call_next(request)
 
+    @app.middleware("http")
+    async def callers_zone(request: Request, call_next):
+        clock.zone.set(request.headers.get("x-timezone"))
+        return await call_next(request)
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.origins,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "X-Timezone"],
         expose_headers=["Content-Disposition"],
     )
     routers = (health, profile, sections, documents, jobs, universities, planner, finance, syllabus, visa, credits, settings_router, bin, admin, copilot)

@@ -40,7 +40,7 @@ export function InstallHint() {
       <button
         type="button"
         onClick={dismiss}
-        aria-label="Dismiss"
+        aria-label="Dismiss" title="Dismiss"
         className="flex size-11 shrink-0 items-center justify-center rounded-lg text-text-muted"
       >
         <X aria-hidden className="size-5" />

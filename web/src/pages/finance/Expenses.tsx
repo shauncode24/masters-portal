@@ -22,7 +22,7 @@ function Converted({ e, currency }: { e: ExpenseOut; currency: string }) {
   const c = e.converted
   if (e.amount === null) return <span className="text-text-muted">—</span>
   if (e.currency === currency) return <span className="block text-right tabular-nums">{formatMoney(e.amount, e.currency)}</span>
-  if (c.amount === null) return <span className="text-[13px] text-warning">No rate stored</span>
+  if (c.amount === null) return <span className="text-compact text-warning">No rate stored</span>
   return (
     <span className="block text-right">
       <span className="block tabular-nums">{formatMoney(c.amount, currency as never)}</span>
@@ -85,22 +85,22 @@ export function Expenses() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <input type="search" aria-label="Search expenses" placeholder="Search" value={q} onChange={(e) => set('q', e.target.value)} className={`${controlClass} min-h-9 w-44! text-[13px]`} />
-        <select aria-label="Stage" value={stage} onChange={(e) => set('stage', e.target.value)} className={`${controlClass} min-h-9 w-auto! text-[13px]`}>
+        <input type="search" aria-label="Search expenses" placeholder="Search" value={q} onChange={(e) => set('q', e.target.value)} className={`${controlClass} min-h-9 w-44! text-compact`} />
+        <select aria-label="Stage" value={stage} onChange={(e) => set('stage', e.target.value)} className={`${controlClass} min-h-9 w-auto! text-compact`}>
           <option value="">All stages</option>
           {STAGES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
-        <select aria-label="Status" value={status} onChange={(e) => set('status', e.target.value)} className={`${controlClass} min-h-9 w-auto! text-[13px]`}>
+        <select aria-label="Status" value={status} onChange={(e) => set('status', e.target.value)} className={`${controlClass} min-h-9 w-auto! text-compact`}>
           <option value="">Any status</option>
           {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
-        <label className="inline-flex min-h-9 items-center gap-2 text-[13px]">
+        <label className="inline-flex min-h-9 items-center gap-2 text-compact">
           <input type="checkbox" className="size-4 accent-accent" checked={missing} onChange={(e) => set('missing', e.target.checked ? '1' : '')} />
           No amount yet
         </label>
         <button
           type="button"
-          className="ml-auto inline-flex min-h-9 items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 text-[13px] font-medium"
+          className="ml-auto inline-flex min-h-9 items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 text-compact font-medium"
           onClick={() =>
             void saveFile(
               api.GET('/api/finance/expenses.csv', { params: { query: { currency } }, parseAs: 'blob' }),
@@ -112,7 +112,7 @@ export function Expenses() {
         </button>
       </div>
       {query.data.unconverted > 0 && (
-        <p role="status" className="text-[13px] text-warning">
+        <p role="status" className="text-compact text-warning">
           {query.data.unconverted} {query.data.unconverted === 1 ? 'amount has' : 'amounts have'} no stored exchange rate, so it is not converted. Open Rates to fetch or type one.
         </p>
       )}
@@ -127,8 +127,8 @@ export function Expenses() {
             {rows.map((e) => (
               <li key={e.id} className={`border-b border-border py-3 max-lg:grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:gap-x-3 max-lg:gap-y-1 ${GRID}`}>
                 <button type="button" onClick={() => open(e.id)} className="min-w-0 text-left max-lg:col-start-1 max-lg:row-start-1">
-                  <span className="block text-[15px] font-medium hover:underline">{e.title}</span>
-                  <span className="block text-[13px] text-text-muted">
+                  <span className="block text-base font-medium hover:underline">{e.title}</span>
+                  <span className="block text-compact text-text-muted">
                     {[e.university ?? (e.country ? (e.country === 'us' ? 'All US' : 'All Germany') : categoryName(e.category)),
                       e.recurrence !== 'none' ? `repeats ${e.recurrence}` : null].filter(Boolean).join(' · ')}
                   </span>
@@ -138,7 +138,7 @@ export function Expenses() {
                   <span className="lg:hidden">{stageName(e.stage)} · </span>{formatDay(e.expense_date)}
                 </span>
                 <span className="max-lg:col-start-1 max-lg:row-start-3"><Pill tone={TONE[e.status]}>{STATUSES.find((s) => s.value === e.status)!.label}</Pill></span>
-                <span className="text-right text-sm tabular-nums max-lg:col-start-2 max-lg:row-start-1">{e.amount === null ? <span className="text-[13px] text-warning">Not entered</span> : formatMoney(e.amount, e.currency)}</span>
+                <span className="text-right text-sm tabular-nums max-lg:col-start-2 max-lg:row-start-1">{e.amount === null ? <span className="text-compact text-warning">Not entered</span> : formatMoney(e.amount, e.currency)}</span>
                 <span className="text-sm max-lg:col-start-2 max-lg:row-start-2 max-lg:row-span-2"><Converted e={e} currency={currency} /></span>
                 <span className="justify-self-end max-lg:col-start-2 max-lg:row-start-3 max-lg:self-end">
                   {receipts.has(e.id) ? (
@@ -154,10 +154,10 @@ export function Expenses() {
             ))}
           </ul>
         ) : (
-          <p className="border-b border-border py-6 text-[13px] text-text-muted">Nothing matches these filters.</p>
+          <p className="border-b border-border py-6 text-compact text-text-muted">Nothing matches these filters.</p>
         )}
       </div>
-      <p className="flex flex-wrap justify-between gap-2 text-[13px] text-text-muted">
+      <p className="flex flex-wrap justify-between gap-2 text-compact text-text-muted">
         <span>{rows.length} of {all.length} expenses · repeats counted once here</span>
         <span className="tabular-nums">Listed total {formatMoney(total, currency)}</span>
       </p>

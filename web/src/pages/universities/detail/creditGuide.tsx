@@ -9,7 +9,7 @@ import type { Match } from '../../../lib/credits'
 
 function Table({ head, rows }: { head: [string, string]; rows: [ReactNode, ReactNode][] }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border">
+    <div className="overflow-hidden rounded-lg border border-border">
       <table className="w-full text-left">
         <thead className="bg-surface-muted text-xs text-text-muted">
           <tr>{head.map((h) => <th key={h} scope="col" className="px-3 py-2 font-medium">{h}</th>)}</tr>
@@ -31,21 +31,21 @@ const Sub = ({ children }: { children: ReactNode }) => <h4 className="pt-1 text-
 
 /** A boxed remark: something worth not missing. */
 const Note = ({ title, children }: { title: string; children: ReactNode }) => (
-  <div className="rounded-xl border-l-4 border-accent bg-surface-muted px-4 py-3">
+  <div className="rounded-lg border-l-4 border-accent bg-surface-muted px-4 py-3">
     <p className="font-medium">{title}</p>
     <div className="text-text-muted">{children}</div>
   </div>
 )
 
 const Optional = ({ name }: { name: string }) => (
-  <span className="flex flex-wrap items-center gap-1.5">{name} <Pill>optional</Pill></span>
+  <span className="flex flex-wrap items-center gap-2">{name} <Pill>optional</Pill></span>
 )
 
 function Steps({ items }: { items: { title: string; where: string; text: string }[] }) {
   return (
     <ol className="grid gap-3 md:grid-cols-3">
       {items.map((s, i) => (
-        <li key={s.title} className="space-y-1.5 rounded-xl border border-border p-4">
+        <li key={s.title} className="space-y-2 rounded-lg border border-border p-4">
           <span aria-hidden className="flex size-7 items-center justify-center rounded-full bg-accent/12 text-sm font-semibold text-accent">{i + 1}</span>
           <p className="font-semibold">{s.title}</p>
           <p className="text-xs text-accent">{s.where}</p>
@@ -142,20 +142,20 @@ const SECTIONS: { id: string; title: string; icon: typeof Target; lead: string; 
     body: (
       <>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5 rounded-xl border border-border p-3">
+          <div className="space-y-2 rounded-lg border border-border p-3">
             <Pill>Databases</Pill>
             <p className="font-medium">A suggestion</p>
             <p className="text-text-muted">Guessed from the course name or syllabus. It counts for nothing until you press Confirm.</p>
           </div>
-          <div className="space-y-1.5 rounded-xl border border-border p-3">
+          <div className="space-y-2 rounded-lg border border-border p-3">
             <Pill tone="accent">Databases</Pill>
             <p className="font-medium">Confirmed</p>
             <p className="text-text-muted">You agreed. It now counts for every programme that accepts this topic.</p>
           </div>
         </div>
         <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-text-muted">
-          <span className="inline-flex items-center gap-1.5"><Pencil aria-hidden className="size-3.5 text-accent" /> change the topics, or split a course between several</span>
-          <span className="inline-flex items-center gap-1.5"><Layers aria-hidden className="size-3.5 text-accent" /> enter syllabus units and their hours</span>
+          <span className="inline-flex items-center gap-2"><Pencil aria-hidden className="size-4 text-accent" /> change the topics, or split a course between several</span>
+          <span className="inline-flex items-center gap-2"><Layers aria-hidden className="size-4 text-accent" /> enter syllabus units and their hours</span>
         </p>
         <Sub>The columns</Sub>
         <Table head={['Column', 'Meaning']} rows={[
@@ -198,9 +198,9 @@ const SECTIONS: { id: string; title: string; icon: typeof Target; lead: string; 
     id: 'result', title: 'Reading your result', icon: ShieldQuestion, lead: 'On the Credit match tab, the university card and the programme summary.',
     body: (
       <>
-        <div className="divide-y divide-border rounded-xl border border-border">
+        <div className="divide-y divide-border rounded-lg border border-border">
           {MEANINGS.map(([key, meaning, next]) => (
-            <div key={key} className="grid gap-1 px-3 py-2.5 sm:grid-cols-[14rem_minmax(0,1fr)]">
+            <div key={key} className="grid gap-1 px-3 py-3 sm:grid-cols-[14rem_minmax(0,1fr)]">
               <div><Pill tone={OUTCOMES[key][1]}>{OUTCOMES[key][0]}</Pill></div>
               <div>
                 <p>{meaning}</p>
@@ -283,9 +283,9 @@ function Guide({ onClose }: { onClose: () => void }) {
         <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div>
             <h2 className="font-serif text-xl font-medium">How credit matching works</h2>
-            <p className="text-[13px] text-text-muted">Check whether your Bachelor’s covers what a German Master’s asks for.</p>
+            <p className="text-compact text-text-muted">Check whether your Bachelor’s covers what a German Master’s asks for.</p>
           </div>
-          <button type="button" aria-label="Close" onClick={onClose} className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-text-muted hover:text-text">
+          <button type="button" aria-label="Close" title="Close" onClick={onClose} className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-text-muted hover:text-text">
             <X aria-hidden className="size-5" />
           </button>
         </header>
@@ -297,7 +297,7 @@ function Guide({ onClose }: { onClose: () => void }) {
                 type="button"
                 aria-current={active === id}
                 onClick={() => part(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                className={`flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-left text-[13px] whitespace-nowrap md:whitespace-normal ${
+                className={`flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-left text-compact whitespace-nowrap md:whitespace-normal ${
                   active === id ? 'bg-surface font-semibold text-text shadow-card' : 'text-text-muted hover:text-text'
                 }`}
               >
@@ -306,7 +306,7 @@ function Guide({ onClose }: { onClose: () => void }) {
               </button>
             ))}
           </nav>
-          <div ref={body} tabIndex={-1} onScroll={follow} className="min-w-0 flex-1 overflow-y-auto px-5 text-[13px] leading-relaxed outline-none sm:px-7">
+          <div ref={body} tabIndex={-1} onScroll={follow} className="min-w-0 flex-1 overflow-y-auto px-5 text-compact leading-relaxed outline-none sm:px-7">
             {SECTIONS.map(({ id, title, lead, body: content }) => (
               <section key={id} data-part={id} className="space-y-3 border-b border-border py-6 last:border-b-0">
                 <div>
@@ -329,7 +329,7 @@ export function CreditGuide() {
   const [close] = useState(() => () => setOpen(false))
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-8 items-center gap-1.5 text-[13px] font-medium text-accent">
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-8 items-center gap-2 text-compact font-medium text-accent">
         <CircleHelp aria-hidden className="size-4" /> How this works
       </button>
       {open && createPortal(<Guide onClose={close} />, document.body)}

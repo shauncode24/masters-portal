@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Request
 
-from .. import countries
+from .. import clock, countries
 from ..db import Conn
 from ..deps import CurrentUser, User, UserDb
 from ..schemas_credits import CourseFactIn, CreditMatch, CreditOverview, CreditRules, CreditSettings, CreditSummary
@@ -53,12 +53,12 @@ def confirm_suggestions(user: User, db: UserDb) -> CreditOverview:
 def read_summaries(request: Request, user: User, db: UserDb) -> list[CreditSummary]:
     _german(db, user)
     facts, _ = context.build(request, db, user.id, user.email)
-    return credits.summaries(db, user.id, facts, date.today())
+    return credits.summaries(db, user.id, facts, clock.today())
 
 
 def _match(request: Request, db: Conn, user: CurrentUser, programme_id: UUID) -> CreditMatch:
     facts, _ = context.build(request, db, user.id, user.email)
-    return credits.match(db, user.id, programme_id, facts, date.today())
+    return credits.match(db, user.id, programme_id, facts, clock.today())
 
 
 @router.get("/programmes/{programme_id}/credit-match")

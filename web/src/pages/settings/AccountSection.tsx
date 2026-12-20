@@ -20,7 +20,7 @@ function ChangeEmail() {
   })
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="min-h-9 text-[13px] font-medium text-accent">
+      <button type="button" onClick={() => setOpen(true)} className="min-h-9 text-compact font-medium text-accent">
         Change email
       </button>
     )
@@ -84,7 +84,7 @@ export function AccountSection() {
           </Button>
         </SettingRow>
         <SettingRow title="Privacy policy" note="What is stored and why.">
-          <Link to="/privacy" className={`text-[13px] ${linkClass}`}>
+          <Link to="/privacy" className={`text-compact ${linkClass}`}>
             Read it
           </Link>
         </SettingRow>

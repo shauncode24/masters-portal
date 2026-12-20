@@ -147,7 +147,7 @@ function Section({
                 {def.required ? 'Required' : 'Optional'}
               </span>
             </span>
-            <span className="block text-[13px] font-normal text-text-muted">{def.blurb}</span>
+            <span className="block text-compact font-normal text-text-muted">{def.blurb}</span>
             <span className="mt-1 block text-xs font-normal text-text-muted tabular-nums sm:hidden">{counters}</span>
           </span>
           <span className="hidden shrink-0 text-right text-xs font-normal text-text-muted tabular-nums sm:block">{counters}</span>
@@ -256,7 +256,7 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
   )
 
   return (
-    <form onSubmit={submit} data-dirty={dirty} className="space-y-6 [&_input]:scroll-mb-40 [&_select]:scroll-mb-40 [&_textarea]:scroll-mb-40 [&_input]:text-[13px] [&_select]:text-[13px] [&_textarea]:text-[13px] [&_input]:min-h-9 [&_select]:min-h-9 [&_label]:text-xs">
+    <form onSubmit={submit} data-dirty={dirty} className="space-y-6 [&_input]:scroll-mb-40 [&_select]:scroll-mb-40 [&_textarea]:scroll-mb-40 [&_input]:text-compact [&_select]:text-compact [&_textarea]:text-compact [&_input]:min-h-9 [&_select]:min-h-9 [&_label]:text-xs">
       <PageHead
         eyebrow={<Link to={here} className="text-accent">← {existing ? existing.name : 'Universities'}</Link>}
         title={existing ? 'Edit programme' : 'Add a programme'}
@@ -274,7 +274,7 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
                     type="button"
                     onClick={() => jump(def.id)}
                     aria-current={current === def.id ? 'location' : undefined}
-                    className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-border bg-surface px-3 text-left text-[13px] aria-[current]:border-accent aria-[current]:font-semibold lg:min-h-9 lg:border-transparent lg:bg-transparent lg:px-2 lg:hover:bg-surface-muted lg:aria-[current]:border-transparent lg:aria-[current]:bg-surface-muted"
+                    className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-border bg-surface px-3 text-left text-compact aria-[current]:border-accent aria-[current]:font-semibold lg:min-h-9 lg:border-transparent lg:bg-transparent lg:px-2 lg:hover:bg-surface-muted lg:aria-[current]:border-transparent lg:aria-[current]:bg-surface-muted"
                   >
                     <span className="text-text-muted tabular-nums">{i + 1}</span>
                     <span className="flex-1 whitespace-nowrap lg:whitespace-normal">{def.title}</span>
@@ -442,9 +442,9 @@ function FormBody({ existing }: { existing?: ProgrammeDetail }) {
 
       {save.error && <Notice tone="danger">{save.error.message}</Notice>}
 
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 -mx-4 border-t border-border bg-surface px-4 lg:bottom-0 lg:mx-0 lg:rounded-xl lg:border">
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 -mx-4 border-t border-border bg-surface px-4 lg:bottom-0 lg:mx-0 lg:rounded-lg lg:border">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 [&_button]:flex-1 sm:[&_button]:flex-none">
-          <p className="min-w-0 flex-1 basis-full text-xs text-text-muted sm:basis-0 sm:text-[13px]">
+          <p className="min-w-0 flex-1 basis-full text-xs text-text-muted sm:basis-0 sm:text-compact">
             {!ready ? `Add the ${needed.join(' and ')} to save.` : dirty ? 'Not saved yet.' : 'No changes.'}
           </p>
           <Link to={here} className={headButton('outline')}>Cancel</Link>

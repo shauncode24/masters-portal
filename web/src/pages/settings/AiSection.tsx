@@ -32,7 +32,7 @@ export function AiSection() {
                 Turn off
               </Button>
             ) : (
-              <Link to="/copilot" className="text-[13px] font-medium text-accent">Read what is sent and turn on</Link>
+              <Link to="/copilot" className="text-compact font-medium text-accent">Read what is sent and turn on</Link>
             )}
           </SettingRow>
         ) : (

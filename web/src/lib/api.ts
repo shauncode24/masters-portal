@@ -1,6 +1,7 @@
 import createClient, { type Middleware } from 'openapi-fetch'
 import type { components, paths } from './api-schema'
 import { API_URL } from './config'
+import { announce } from './saved'
 import { supabase } from './supabase'
 
 export type Me = components['schemas']['Me']
@@ -24,11 +25,14 @@ export class ApiError extends Error {
 
 const authorise: Middleware = {
   async onRequest({ request }) {
+    // So "today", days left and overdue follow this device and not the server.
+    request.headers.set('X-Timezone', Intl.DateTimeFormat().resolvedOptions().timeZone)
     const { data } = await supabase.auth.getSession()
     if (data.session) request.headers.set('Authorization', `Bearer ${data.session.access_token}`)
     return request
   },
-  async onResponse({ response }) {
+  async onResponse({ request, response }) {
+    if (response.ok) announce(request)
     // The server no longer accepts this session, so drop it here too.
     if (response.status === 401) await supabase.auth.signOut({ scope: 'local' })
   },

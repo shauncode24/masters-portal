@@ -1,3 +1,4 @@
+import { EmptyState, Button } from '../../components/ui'
 import { CircleAlert, CircleCheck, Clock, FileWarning, Settings2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -70,7 +71,7 @@ export function Uploads({ profile }: { profile: Profile }) {
   ]
 
   return (
-    <div className={`space-y-5 text-[13px] ${COMPACT}`}>
+    <div className={`space-y-5 text-compact ${COMPACT}`}>
       <PageHead
         eyebrow="Your master record."
         title="Review queue"
@@ -88,7 +89,7 @@ export function Uploads({ profile }: { profile: Profile }) {
             type="button"
             aria-pressed={filter === tile.value}
             onClick={() => setFilter(filter === tile.value ? null : tile.value)}
-            className={`min-w-0 space-y-1 rounded-xl border p-3 text-left ${filter === tile.value ? 'border-accent bg-accent/10' : 'border-border bg-surface-muted hover:border-border-strong'}`}
+            className={`min-w-0 space-y-1 rounded-lg border p-3 text-left ${filter === tile.value ? 'border-accent bg-accent/10' : 'border-border bg-surface-muted hover:border-border-strong'}`}
           >
             <span className="block text-xs text-text-muted">{tile.label}</span>
             <span className={`block font-serif text-2xl tabular-nums ${tile.tone}`}>{tile.count}</span>
@@ -105,7 +106,7 @@ export function Uploads({ profile }: { profile: Profile }) {
                 {items.map((item) => {
                   const Icon = ICON[item.kind]
                   return (
-                    <li key={item.key} className="flex items-start gap-3 py-2.5">
+                    <li key={item.key} className="flex items-start gap-3 py-3">
                       <Icon aria-hidden className={`mt-0.5 size-4 shrink-0 ${ICON_STYLE[item.kind]}`} />
                       <div className="min-w-0 flex-1">
                         <p className="font-medium">{item.title}</p>
@@ -134,7 +135,7 @@ export function Uploads({ profile }: { profile: Profile }) {
                   <h3 className="pt-2 text-xs font-medium text-text-muted">{group.title}</h3>
                   <ul className="divide-y divide-border">
                     {group.rows.map(({ upload, files, state }) => (
-                      <li key={upload.slot} className="flex items-center gap-3 py-2.5">
+                      <li key={upload.slot} className="flex items-center gap-3 py-3">
                         <div className="min-w-0 flex-1">
                           <Link to={`/profile/${sectionOf(upload.slot)}`} className="font-medium text-accent">
                             {upload.label}
@@ -152,7 +153,9 @@ export function Uploads({ profile }: { profile: Profile }) {
                 </section>
               ))
             ) : (
-              <p className="rounded-lg bg-surface-muted p-3 text-xs text-text-muted">{filter ? 'Nothing here.' : 'Nothing to upload yet.'}</p>
+              <EmptyState compact action={filter ? <Button variant="secondary" size="sm" onClick={() => setFilter(null)}>Show all</Button> : undefined}>
+                {filter ? 'No document is in this group.' : 'Nothing to upload yet.'}
+              </EmptyState>
             )}
             {profile.documents.some((d) => d.slot === 'other') && (
               <Link to="/profile/other" className={headButton('outline')}>

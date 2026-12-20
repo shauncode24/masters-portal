@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
-from .. import countries
+from .. import clock, countries
 from ..pipeline.areas import LABELS
 from ..schemas_planner import AdmissionCheck, Check, Eligibility
 from ..schemas_profile import Profile
@@ -96,7 +96,7 @@ def experience_months(profile: Profile, today: date) -> int:
 
 
 def facts_from_profile(profile: Profile, preferences=None, today: date | None = None) -> Facts:
-    today = today or date.today()
+    today = today or clock.today()
     bachelor = next((e for e in profile.educations if e.level == "bachelor"), None)
     facts = Facts(cgpa=profile.cgpa.value)
     if facts.cgpa is None and bachelor and bachelor.printed_cgpa is not None:

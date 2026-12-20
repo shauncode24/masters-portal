@@ -102,7 +102,7 @@ function FilterPanel({
       <select
         value={filters[key]}
         onChange={(event) => set({ [key]: event.target.value })}
-        className={`${controlClass} min-h-9 text-[13px] text-text`}
+        className={`${controlClass} min-h-9 text-compact text-text`}
       >
         <option value="">Any</option>
         {options.map((o) => (
@@ -113,7 +113,7 @@ function FilterPanel({
   )
   const plain = (values: (string | null)[]) => unique(values).map((v) => ({ value: v, label: v }))
   return (
-    <div className="grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
       {studyField && (
         <label className="flex items-center gap-2 text-xs text-text-muted sm:col-span-2 lg:col-span-4">
           <input type="checkbox" checked={filters.field} onChange={(e) => set({ field: e.target.checked })} className="size-4 accent-accent" />
@@ -133,7 +133,7 @@ function FilterPanel({
           inputMode="numeric"
           value={filters.maxTuition}
           onChange={(event) => set({ maxTuition: event.target.value })}
-          className={`${controlClass} min-h-9 text-[13px] text-text`}
+          className={`${controlClass} min-h-9 text-compact text-text`}
         />
       </label>
     </div>
@@ -142,7 +142,7 @@ function FilterPanel({
 
 function Tuition({ p }: { p: ProgrammeRow }) {
   const money = formatMoney(p.tuition_amount, p.tuition_currency)
-  if (!money) return <span className="text-[13px] text-warning">Not added</span>
+  if (!money) return <span className="text-compact text-warning">Not added</span>
   return Number(p.tuition_amount) === 0 ? (
     <span className="text-sm">No tuition</span>
   ) : (
@@ -164,7 +164,7 @@ function ApplicationBar({ p }: { p: ProgrammeRow }) {
   const parts = [total ? `${done}/${total} ready` : 'None added']
   if (letters) parts.push(`${p.recommenders_done}/${letters} letters`)
   return (
-    <div className="min-w-0 space-y-1.5">
+    <div className="min-w-0 space-y-2">
       <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-border">
         <span className={`block h-full ${done === total ? 'bg-success' : 'bg-accent'}`} style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
       </div>
@@ -195,11 +195,11 @@ function Card({
         <div className="min-w-0 flex-1">
           <Link
             to={`/universities/${p.id}`}
-            className="block text-[15px] font-medium after:absolute after:inset-0 after:rounded-2xl hover:underline"
+            className="block text-base font-medium after:absolute after:inset-0 after:rounded-2xl hover:underline"
           >
             {p.name}
           </Link>
-          <p className="text-[13px] text-text-muted">
+          <p className="text-compact text-text-muted">
             {p.university.name}{p.university.city && ` · ${p.university.city}`}
             {p.university.ranking && <span className="font-medium text-text tabular-nums"> · #{p.university.ranking}</span>}
             {p.recheck && <span className="text-warning"> · recheck</span>}
@@ -222,7 +222,7 @@ function Card({
           ) : (
             <StatusPill status={p.status} outcome={p.outcome} />
           )}
-          <label className="inline-flex min-h-8 items-center gap-1.5 text-xs text-text-muted">
+          <label className="inline-flex min-h-8 items-center gap-2 text-xs text-text-muted">
             <input
               type="checkbox"
               aria-label={`Compare ${title}`}
@@ -243,7 +243,7 @@ function Card({
               <DaysLeft days={p.days_left} settled={settled} />
             </span>
           ) : (
-            <span className="text-[13px] text-warning">Not added</span>
+            <span className="text-compact text-warning">Not added</span>
           )}
         </Stat>
         <Stat label="Tuition"><Tuition p={p} /></Stat>
@@ -267,17 +267,17 @@ function Overview({ rows }: { rows: ProgrammeRow[] }) {
   const count = (o: string) => live.filter((p) => p.outcome === o).length
   return (
     <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <div className="rounded-xl border border-border bg-surface px-3 py-2">
+      <div className="rounded-lg border border-border bg-surface px-3 py-2">
         <dt className="text-xs text-text-muted">Programmes</dt>
         <dd className="font-serif text-lg tabular-nums">{live.length}</dd>
         <dd className="text-xs text-text-muted">{applying} applying · {applied} applied</dd>
       </div>
-      <div className="rounded-xl border border-border bg-surface px-3 py-2">
+      <div className="rounded-lg border border-border bg-surface px-3 py-2">
         <dt className="text-xs text-text-muted">Next deadline</dt>
         <dd className="font-serif text-lg">{next ? formatDay(next.deadline) : '—'}</dd>
         <dd className="truncate text-xs text-text-muted">{next ? `${next.name} · ${daysWords(next.days_left!)}` : 'None coming up'}</dd>
       </div>
-      <div className="rounded-xl border border-border bg-surface px-3 py-2">
+      <div className="rounded-lg border border-border bg-surface px-3 py-2">
         <dt className="text-xs text-text-muted">Applications ready</dt>
         <dd className="font-serif text-lg tabular-nums">
           {live.filter((p) => p.documents_total > 0 && p.documents_done === p.documents_total).length}
@@ -285,7 +285,7 @@ function Overview({ rows }: { rows: ProgrammeRow[] }) {
         </dd>
         <dd className="text-xs text-text-muted">With every required document final</dd>
       </div>
-      <div className="rounded-xl border border-border bg-surface px-3 py-2">
+      <div className="rounded-lg border border-border bg-surface px-3 py-2">
         <dt className="text-xs text-text-muted">Decisions</dt>
         <dd className="font-serif text-lg tabular-nums">{count('admitted')} <span className="text-sm text-text-muted">admitted</span></dd>
         <dd className="text-xs text-text-muted">{count('waitlisted')} waitlisted · {count('rejected')} rejected</dd>
@@ -402,7 +402,7 @@ function List({ country }: { country: 'us' | 'de' }) {
             ) : (
               // On a phone the list comes first; the summary opens on request.
               <details className="space-y-3">
-                <summary className="flex min-h-11 cursor-pointer items-center rounded-lg border border-border bg-surface px-3 text-[13px] font-medium">
+                <summary className="flex min-h-11 cursor-pointer items-center rounded-lg border border-border bg-surface px-3 text-compact font-medium">
                   Summary and deadlines
                 </summary>
                 <Overview rows={shown} />
@@ -420,7 +420,7 @@ function List({ country }: { country: 'us' | 'de' }) {
                   status === s.value ? 'border-text font-semibold text-text' : 'border-transparent text-text-muted'
                 }`}
               >
-                <span className="inline-flex items-baseline gap-1.5">
+                <span className="inline-flex items-baseline gap-2">
                   {s.label}
                   <span className="text-xs tabular-nums text-text-muted">{count(s.value)}</span>
                 </span>
@@ -437,39 +437,39 @@ function List({ country }: { country: 'us' | 'de' }) {
                 value={filters.q}
                 placeholder="Search programmes"
                 onChange={(event) => set({ q: event.target.value })}
-                className={`${controlClass} min-h-9 pl-9 text-[13px]`}
+                className={`${controlClass} min-h-9 pl-9 text-compact`}
               />
             </label>
             <button
               type="button"
               aria-expanded={open}
               onClick={() => setOpen(!open)}
-              className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 text-[13px] font-medium"
+              className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 text-compact font-medium"
             >
               <SlidersHorizontal aria-hidden className="size-4" />
               Filters
             </button>
             {/* With the panel open its fields already show these; only the search stays. */}
             {chips.filter((chip) => !open || chip.key === 'q').map((chip) => (
-              <span key={chip.key} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-surface-muted px-3 text-[13px]">
+              <span key={chip.key} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-surface-muted px-3 text-compact">
                 {chip.text}
-                <button type="button" aria-label={`Remove filter ${chip.text}`} onClick={() => set({ [chip.key]: '' })}>
-                  <X aria-hidden className="size-3.5 text-text-muted" />
+                <button type="button" aria-label={`Remove filter ${chip.text}`} title={`Remove filter ${chip.text}`} onClick={() => set({ [chip.key]: '' })}>
+                  <X aria-hidden className="size-4 text-text-muted" />
                 </button>
               </span>
             ))}
             <div className="ml-auto flex flex-wrap items-center gap-3">
-              <label className="inline-flex items-center gap-2 text-[13px] text-text-muted">
+              <label className="inline-flex items-center gap-2 text-compact text-text-muted">
                 Sort
                 <select
                   value={sort}
                   onChange={(event) => setSort(event.target.value as Sort)}
-                  className="min-h-9 rounded-lg border border-border-strong bg-surface px-2 text-[13px] text-text"
+                  className="min-h-9 rounded-lg border border-border-strong bg-surface px-2 text-compact text-text"
                 >
                   {SORTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               </label>
-              {chosen.length > 0 && <span className="text-[13px] text-text-muted">{chosen.length} selected</span>}
+              {chosen.length > 0 && <span className="text-compact text-text-muted">{chosen.length} selected</span>}
               {chosen.length < 2 && <span id="compare-hint" className="text-xs text-text-muted">Choose at least two programmes</span>}
               <button
                 type="button"
@@ -477,7 +477,7 @@ function List({ country }: { country: 'us' | 'de' }) {
                 title={chosen.length < 2 ? 'Choose at least two programmes' : undefined}
                 aria-describedby={chosen.length < 2 ? 'compare-hint' : undefined}
                 onClick={() => void navigate(`/universities/compare?ids=${chosen.join(',')}`)}
-                className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 text-[13px] font-medium disabled:opacity-50"
+                className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 text-compact font-medium disabled:opacity-50"
               >
                 <Columns2 aria-hidden className="size-4" />
                 Compare
@@ -486,7 +486,7 @@ function List({ country }: { country: 'us' | 'de' }) {
           </div>
           {open && <FilterPanel filters={filters} set={set} programmes={shown} />}
           {hidden > 0 && (
-            <p className="text-[13px] text-text-muted">
+            <p className="text-compact text-text-muted">
               {hidden} {hidden === 1 ? 'programme is' : 'programmes are'} hidden by filters.{' '}
               <button type="button" onClick={() => setFilters(NONE)} className="min-h-9 font-medium text-accent">
                 Show all
@@ -509,7 +509,7 @@ function List({ country }: { country: 'us' | 'de' }) {
               ))}
             </ul>
           ) : (
-            <p className="rounded-xl border border-border bg-surface p-6 text-[13px] text-text-muted">
+            <p className="rounded-lg border border-border bg-surface p-6 text-compact text-text-muted">
               Nothing matches these filters.
             </p>
           )}

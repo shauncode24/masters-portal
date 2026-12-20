@@ -29,11 +29,11 @@ function Summary({ kicker, title, detail, edit, approve, dismiss, error, approve
   error: Error | null
 }) {
   return (
-    <article aria-label={title} className="space-y-1.5 rounded-xl border border-border bg-surface p-3">
+    <article aria-label={title} className="space-y-2 rounded-lg border border-border bg-surface p-3">
       <p className="text-xs text-text-muted">{kicker}</p>
-      <h3 className="text-[13px] font-semibold break-words">{title}</h3>
+      <h3 className="text-compact font-semibold break-words">{title}</h3>
       <p className="text-xs break-words text-text-muted">{detail}</p>
-      <div className="flex flex-wrap items-center gap-2 pt-1.5">
+      <div className="flex flex-wrap items-center gap-2 pt-2">
         <Button size="sm" busy={approve.busy} onClick={approve.run}>{approveLabel}</Button>
         <Button variant="secondary" size="sm" busy={dismiss.busy} onClick={dismiss.run}>Dismiss</Button>
         <Button variant="tertiary" size="sm" onClick={edit}>Edit</Button>
@@ -117,7 +117,7 @@ function ProgrammeCard({ card }: { card: Proposal }) {
   return (
     <form
       aria-label="Suggested programme"
-      className={`col-span-full space-y-3 rounded-xl border border-border bg-surface p-3 ${COMPACT}`}
+      className={`col-span-full space-y-3 rounded-lg border border-border bg-surface p-3 ${COMPACT}`}
       onSubmit={(event) => {
         event.preventDefault()
         add.mutate(undefined)
@@ -235,7 +235,7 @@ function OtherCard({ card }: { card: Proposal }) {
   return (
     <form
       aria-label={task ? 'Suggested task' : 'Suggested requirement'}
-      className={`col-span-full space-y-3 rounded-xl border border-border bg-surface p-3 ${COMPACT}`}
+      className={`col-span-full space-y-3 rounded-lg border border-border bg-surface p-3 ${COMPACT}`}
       onSubmit={(event) => {
         event.preventDefault()
         add.mutate(undefined)

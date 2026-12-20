@@ -35,7 +35,7 @@ function Detail({ item, save }: { item: VisaItem; save: (body: Record<string, un
   return (
     <form
       data-dirty={dirty}
-      className="w-full space-y-3 rounded-xl border border-border bg-surface p-3"
+      className="w-full space-y-3 rounded-lg border border-border bg-surface p-3"
       onSubmit={(event) => {
         event.preventDefault()
         save({ due_date: due || null, notes: notes || null }, () => {})
@@ -67,7 +67,7 @@ function Row({ item, next }: { item: VisaItem; next: boolean }) {
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
       <div className="min-w-0 flex-1 space-y-0.5">
         <p className="flex flex-wrap items-center gap-2">
-          <span className={`text-[13px] font-medium ${closed ? 'text-text-muted line-through' : ''}`}>{item.title}</span>
+          <span className={`text-compact font-medium ${closed ? 'text-text-muted line-through' : ''}`}>{item.title}</span>
           {overdue && <Pill tone="danger">Overdue</Pill>}
           {next && <Pill tone="warning">Next</Pill>}
         </p>
@@ -90,7 +90,7 @@ function Row({ item, next }: { item: VisaItem; next: boolean }) {
         aria-label={`Status of ${item.title}`}
         value={item.status}
         onChange={(event) => change.mutate({ status: event.target.value })}
-        className="min-h-9 rounded-lg border border-border-strong bg-surface px-2 text-[13px]"
+        className="min-h-9 rounded-lg border border-border-strong bg-surface px-2 text-compact"
       >
         {STATUS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
       </select>
@@ -108,10 +108,10 @@ function Adder({ phase }: { phase: (typeof PHASES)[number]['value'] }) {
   const [title, setTitle] = useState('')
   const [due, setDue] = useState('')
   const add = useAction(() => call(api.POST('/api/visa', { body: asInput({ title, phase, due_date: due || null }) })))
-  if (!open) return <button type="button" onClick={() => setOpen(true)} className="text-[13px] font-medium text-accent">Add a step</button>
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="text-compact font-medium text-accent">Add a step</button>
   return (
     <form
-      className="grid gap-3 rounded-xl border border-border-strong bg-background p-3 sm:grid-cols-2"
+      className="grid gap-3 rounded-lg border border-border-strong bg-background p-3 sm:grid-cols-2"
       onSubmit={(event) => {
         event.preventDefault()
         add.mutate(undefined, { onSuccess: () => { setTitle(''); setDue(''); setOpen(false) } })
@@ -144,14 +144,14 @@ export function Visa() {
       >
         <Link to="/copilot?screen=visa" className={headButton('outline')}>Ask about this</Link>
       </PageHead>
-      <p className="text-[13px] text-text-muted">
+      <p className="text-compact text-text-muted">
         {intake_start
           ? `Dates count back from the start of term (${formatDay(intake_start)}).`
           : <>Choose your intake in <Link to="/profile/preferences" className="text-accent">preferences</Link> to get dates.</>}
       </p>
       {items.length > 0 && (
-        <div className="space-y-1.5">
-          <p className="text-[13px] font-medium">
+        <div className="space-y-2">
+          <p className="text-compact font-medium">
             {closed} of {items.length} done{next && ` · next: ${next.title}`}
           </p>
           <Progress value={(closed / items.length) * 100} />
@@ -169,11 +169,11 @@ export function Visa() {
               <h2 className="font-serif text-lg font-medium">{phase.label}</h2>
               <ul className="divide-y divide-border border-y border-border">
                 {open.map((i) => <Row key={i.id} item={i} next={i.id === next?.id} />)}
-                {!open.length && <li className="py-3 text-[13px] text-text-muted">Nothing left to do here.</li>}
+                {!open.length && <li className="py-3 text-compact text-text-muted">Nothing left to do here.</li>}
               </ul>
               {!!done.length && (
                 <details>
-                  <summary className="min-h-11 cursor-pointer py-2.5 text-[13px] font-medium text-text-muted">Done ({done.length})</summary>
+                  <summary className="min-h-11 cursor-pointer py-3 text-compact font-medium text-text-muted">Done ({done.length})</summary>
                   <ul className="divide-y divide-border border-y border-border">
                     {done.map((i) => <Row key={i.id} item={i} next={false} />)}
                   </ul>

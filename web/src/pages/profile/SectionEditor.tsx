@@ -4,7 +4,7 @@ import { rowControl } from '../../components/rows'
 import { Button, Notice } from '../../components/ui'
 import { useEditSection, type Block, type SectionDetail } from '../../lib/syllabus'
 
-const control = `${rowControl} field-sizing-content py-1.5 text-[13px]!`
+const control = `${rowControl} field-sizing-content py-2 text-compact!`
 
 /** Emptied lines, rows and blocks are dropped. */
 function tidy(blocks: Block[]): Block[] {
@@ -78,7 +78,7 @@ export function SectionEditor({
                   const last = rows[rows.length - 1]
                   change(index, { rows: [...rows, last.map((cell) => ({ ...cell, text: '' }))] })
                 }}
-                className="min-h-8 text-[13px] text-text-muted hover:text-text"
+                className="min-h-8 text-compact text-text-muted hover:text-text"
               >
                 Add row
               </button>
@@ -113,7 +113,7 @@ export function SectionEditor({
               window.confirm('Discard your edits and show the original?') &&
               save.mutate(null, { onSuccess: onClose })
             }
-            className="min-h-8 text-[13px] text-text-muted hover:text-danger"
+            className="min-h-8 text-compact text-text-muted hover:text-danger"
           >
             Restore original
           </button>

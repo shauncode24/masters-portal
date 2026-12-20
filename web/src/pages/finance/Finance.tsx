@@ -21,14 +21,14 @@ export function FinancePage() {
   const expenses = useExpenses(currency)
   const context = useMemo<FinanceContext>(() => ({ currency, open: (t) => setTarget(t ?? {}) }), [currency])
   const tab = ({ isActive }: { isActive: boolean }) =>
-    `-mb-px inline-flex min-h-10 shrink-0 items-center gap-1.5 border-b-2 px-1 text-[13px] ${
+    `-mb-px inline-flex min-h-10 shrink-0 items-center gap-2 border-b-2 px-1 text-compact ${
       isActive ? 'border-text font-medium text-text' : 'border-transparent text-text-muted hover:text-text'
     }`
   const count = expenses.data?.expenses.length
 
   return (
     <FinanceCtx.Provider value={context}>
-      <div className={`space-y-5 text-[13px] ${COMPACT}`}>
+      <div className={`space-y-5 text-compact ${COMPACT}`}>
         <PageHead
           eyebrow="Costs, budgets and rates."
           title="Finance"
@@ -41,7 +41,7 @@ export function FinancePage() {
                 type="button"
                 aria-pressed={c === currency}
                 onClick={() => setCurrency(c)}
-                className={`min-h-8 rounded px-3 text-[13px] font-medium ${c === currency ? 'bg-surface-muted text-text shadow-sm' : 'text-text-muted hover:text-text'}`}
+                className={`min-h-8 rounded px-3 text-compact font-medium ${c === currency ? 'bg-surface-muted text-text shadow-sm' : 'text-text-muted hover:text-text'}`}
               >
                 {c}
               </button>
@@ -56,7 +56,7 @@ export function FinancePage() {
         <nav aria-label="Finance" className="-mt-2 flex gap-5 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <NavLink to="/finance" end className={tab}>Overview</NavLink>
           <NavLink to="/finance/expenses" className={tab}>
-            <span className="inline-flex items-baseline gap-1.5">
+            <span className="inline-flex items-baseline gap-2">
               Expenses{count ? <span className="text-xs tabular-nums text-text-muted">{count}</span> : null}
             </span>
           </NavLink>
@@ -65,7 +65,7 @@ export function FinancePage() {
           <NavLink to="/finance/rates" className={tab}>Rates</NavLink>
         </nav>
         {rates.data?.error && !rates.data.rates.length && (
-          <p role="status" className="text-[13px] text-warning">
+          <p role="status" className="text-compact text-warning">
             Exchange rates could not be fetched ({rates.data.error}). Amounts in other currencies are not converted until you refresh or type a rate.
           </p>
         )}

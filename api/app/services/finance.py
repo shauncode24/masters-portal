@@ -8,6 +8,7 @@ from uuid import UUID
 
 from psycopg.types.json import Jsonb
 
+from .. import clock
 from ..db import Conn
 from ..errors import api_error
 from ..schemas import Preferences, MeUpdate
@@ -135,7 +136,7 @@ def convert_row(row: dict, to: str, table: RateTable) -> Converted:
 
 def lock_rates(conn: Conn, user_id: UUID, fx: Frankfurter, row: dict) -> None:
     """Fix the rates of a paid expense to those of its payment date."""
-    day = min(row["expense_date"], date.today())
+    day = min(row["expense_date"], clock.today())
     table = RateTable.load(conn, user_id)
     others = [c for c in rates.CURRENCIES if c != row["currency"]]
     if any(table.get(row["currency"], q, day) is None for q in others):
@@ -503,7 +504,7 @@ def _label(scope: str, key: str, names: dict) -> str:
 
 def list_budgets(conn: Conn, user_id: UUID, to: str, country: str | None = None) -> BudgetList:
     table = RateTable.load(conn, user_id)
-    items = _items(_rows(conn, user_id), to, table, add_months(date.today(), 24), country)
+    items = _items(_rows(conn, user_id), to, table, add_months(clock.today(), 24), country)
     names = {
         u["id"]: u["name"]
         for u in conn.execute("select id, name from app.university where user_id = %s", [user_id]).fetchall()

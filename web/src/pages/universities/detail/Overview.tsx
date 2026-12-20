@@ -44,12 +44,12 @@ function Group({ title, rows, none }: { title: string; rows: [string, ReactNode]
   const known = rows.filter(([, v]) => v)
   const unknown = rows.filter(([, v]) => !v).map(([k]) => (k === k.toUpperCase() ? k : k.toLowerCase()))
   return (
-    <div className="min-w-0 space-y-2 rounded-xl bg-surface-muted p-3">
+    <div className="min-w-0 space-y-2 rounded-lg bg-surface-muted p-3">
       <h3 className="text-xs font-semibold tracking-wide text-text-muted uppercase">{title}</h3>
-      {none && !known.length ? <p className="text-[13px]">{none}</p> : null}
-      <dl className="space-y-1.5">
+      {none && !known.length ? <p className="text-compact">{none}</p> : null}
+      <dl className="space-y-2">
         {known.map(([k, v]) => (
-          <div key={k} className="flex items-baseline justify-between gap-3 text-[13px]">
+          <div key={k} className="flex items-baseline justify-between gap-3 text-compact">
             <dt className="shrink-0 text-text-muted">{k}</dt>
             <dd className="min-w-0 text-right font-medium break-words">{v}</dd>
           </div>
@@ -142,7 +142,7 @@ function Glance({ p }: { p: Detail }) {
         ]} />
       </div>
       {p.notes && (
-        <p className="whitespace-pre-wrap border-l-2 border-border-strong pl-3 text-[13px] text-text-muted">{p.notes}</p>
+        <p className="whitespace-pre-wrap border-l-2 border-border-strong pl-3 text-compact text-text-muted">{p.notes}</p>
       )}
     </Block>
   )
@@ -155,12 +155,12 @@ function Dates({ p }: { p: Detail }) {
   return (
     <Block title="Dates">
       {p.key_dates.length ? (
-        <ol className="ml-1.5 border-l border-border-strong">
+        <ol className="ml-2 border-l border-border-strong">
           {p.key_dates.map((d) => (
             <li key={d.key} className="relative pb-4 pl-4 last:pb-0">
               <span aria-hidden className={`absolute top-1 -left-[6.5px] size-3 rounded-full border-2 ${d === nearest ? 'border-accent bg-accent' : d.days_left < 0 ? 'border-border-strong bg-border-strong' : 'border-border-strong bg-surface'}`} />
-              <p className={`text-[13px] tabular-nums ${d === nearest ? 'font-semibold' : 'font-medium'}`}>{formatDay(d.date)}</p>
-              <p className="text-[13px]">{d.label}</p>
+              <p className={`text-compact tabular-nums ${d === nearest ? 'font-semibold' : 'font-medium'}`}>{formatDay(d.date)}</p>
+              <p className="text-compact">{d.label}</p>
               <p className={`text-xs ${d.days_left >= 0 && d.days_left <= 14 ? 'text-danger' : 'text-text-muted'}`}>
                 {daysWords(d.days_left)} · {d === nearest ? 'next deadline' : (DATE_KIND[d.key] ?? 'Deadline').toLowerCase()}
               </p>
@@ -168,7 +168,7 @@ function Dates({ p }: { p: Detail }) {
           ))}
         </ol>
       ) : (
-        empty('No dates yet. Add the deadlines with Edit; each one appears in the calendar.')
+        empty(<>No dates yet. <Link to={`/universities/${p.id}/edit`} className="font-medium text-accent">Add the deadlines</Link> and each one appears in the calendar.</>)
       )}
     </Block>
   )
@@ -186,7 +186,7 @@ export function OverviewTab({ p, go }: { p: Detail; go: (tab: TabKey) => void })
         .map((key) => ({ key, title: GROUPS[key], rows: items.filter((t) => (t.group ?? 'not_started') === key) }))
         .filter((g) => g.rows.length)
     : [{ key: 'all', title: '', rows: items }]
-  const row = 'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-left text-[13px] hover:border-accent'
+  const row = 'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-left text-compact hover:border-accent'
   return (
     <div className="space-y-6">
       <Glance p={p} />
@@ -199,7 +199,7 @@ export function OverviewTab({ p, go }: { p: Detail; go: (tab: TabKey) => void })
             {items.length ? (
               <div className="space-y-4">
                 {groups.map((g) => (
-                  <div key={g.key} className="space-y-1.5">
+                  <div key={g.key} className="space-y-2">
                     {g.title && <h3 className="text-xs font-medium text-text-muted">{g.title} · {g.rows.length}</h3>}
                     <ul className="grid gap-2 lg:grid-cols-2">
                       {g.rows.map((t) => {
@@ -216,7 +216,7 @@ export function OverviewTab({ p, go }: { p: Detail; go: (tab: TabKey) => void })
                             ) : t.tab && t.tab !== 'overview' ? (
                               <button type="button" onClick={() => go(t.tab!)} className={row}>{inside}</button>
                             ) : (
-                              <p className="px-3 py-2 text-[13px]">{t.text}</p>
+                              <p className="px-3 py-2 text-compact">{t.text}</p>
                             )}
                           </li>
                         )
@@ -226,7 +226,7 @@ export function OverviewTab({ p, go }: { p: Detail; go: (tab: TabKey) => void })
                 ))}
               </div>
             ) : (
-              <p className="flex items-center gap-2 text-[13px] text-success">
+              <p className="flex items-center gap-2 text-compact text-success">
                 <CircleCheck aria-hidden className="size-4" /> Nothing is open for this programme.
               </p>
             )}

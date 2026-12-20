@@ -1,6 +1,6 @@
 // The 10th and 12th standard: the result first, then details, subjects and the file.
 import { Eye, FileText, TriangleAlert } from 'lucide-react'
-import { FillPanel } from '../../components/profile/Documents'
+import { FillPanel, Reading } from '../../components/profile/Documents'
 import { Flags } from '../../components/profile/Source'
 import { useViewer } from '../../components/profile/viewerContext'
 import { Form, RemoveButton, useDraft } from '../../components/form'
@@ -151,7 +151,7 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
               <button
                 type="button"
                 onClick={() => open({ documentId: file.id, page: 1 })}
-                className="inline-flex min-h-9 max-w-48 items-center gap-2 rounded-md border border-border-strong bg-surface px-3 text-[13px]"
+                className="inline-flex min-h-9 max-w-48 items-center gap-2 rounded-md border border-border-strong bg-surface px-3 text-compact"
               >
                 <FileText aria-hidden className="size-4 shrink-0 text-text-muted" />
                 <span className="truncate">{file.filename}</span>
@@ -161,6 +161,7 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
             )
           }
         >
+          {file && <Reading doc={file} />}
           <div className="grid gap-3 py-2 sm:grid-cols-3">
             <StatTile
               label="Computed"
@@ -232,9 +233,9 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
                       key={index}
                       className={
                         name === 'Marks' || name === 'Max'
-                          ? 'pr-2.5 text-right'
+                          ? 'pr-3 text-right'
                           : name === 'Subject' || name === 'Grade'
-                            ? 'pl-2.5'
+                            ? 'pl-3'
                             : ''
                       }
                     >

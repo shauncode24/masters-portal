@@ -38,7 +38,7 @@ export function SectionText({ id, open }: { id: string; open: boolean }) {
   if (section.isPending) return <Loading label="Loading the syllabus text" />
   if (section.error) return <ErrorState error={section.error} onRetry={() => void section.refetch()} />
   return (
-    <div className="space-y-1 rounded-lg bg-surface-muted px-3 py-2.5">
+    <div className="space-y-1 rounded-lg bg-surface-muted px-3 py-3">
       <div className="flex items-center gap-2">
         <p className="min-w-0 flex-1 text-xs text-text-muted">
           {sectionName(section.data)} —{' '}
@@ -96,7 +96,7 @@ function SubjectSelect({
       value={value}
       disabled={busy}
       onChange={(event) => onChange(event.target.value || null)}
-      className={`${rowControl} min-h-8! text-[13px]! sm:max-w-72`}
+      className={`${rowControl} min-h-8! text-compact! sm:max-w-72`}
     >
       <option value="">No subject</option>
       {courses.map((c) => (
@@ -156,7 +156,7 @@ function Row({ section, overview }: { section: Section; overview: Overview }) {
           type="button"
           aria-expanded={reading}
           onClick={() => setReading(!reading)}
-          className="inline-flex min-h-8 items-center gap-1.5 text-[13px] font-medium text-accent"
+          className="inline-flex min-h-8 items-center gap-2 text-compact font-medium text-accent"
         >
           <ChevronDown aria-hidden className={`size-4 transition-transform ${reading ? 'rotate-180' : ''}`} />
           Read the section
@@ -170,7 +170,7 @@ function Row({ section, overview }: { section: Section; overview: Overview }) {
         />
       </div>
       {section.status === 'suggested' && suggested && (
-        <p className="text-[13px]">
+        <p className="text-compact">
           Looks like <strong className="font-medium">{courseLabel(suggested)}</strong> (semester{' '}
           {suggested.semester}
           {section.method === 'name' && section.score
@@ -214,7 +214,7 @@ function SubjectRow({
   const remove = useRemoveSection()
   const name = courseLabel(course)
   return (
-    <li className="space-y-1.5 border-b border-border py-1.5">
+    <li className="space-y-2 border-b border-border py-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {sections.length ? (
           <button
@@ -239,7 +239,7 @@ function SubjectRow({
             type="button"
             aria-expanded={open}
             onClick={() => setOpen(!open)}
-            className="min-h-8 text-[13px] font-medium text-accent"
+            className="min-h-8 text-compact font-medium text-accent"
           >
             {open ? 'Close' : 'Add syllabus'}
           </button>
@@ -263,7 +263,7 @@ function SubjectRow({
               onClick={() =>
                 window.confirm(`Remove "${sectionName(s)}" from your syllabus?`) && remove.mutate(s.id)
               }
-              className="min-h-8 text-[13px] text-text-muted hover:text-danger"
+              className="min-h-8 text-compact text-text-muted hover:text-danger"
             >
               Remove this syllabus
             </button>

@@ -1,5 +1,5 @@
 // Small shared building blocks. Colours come only from theme.css classes.
-import { CircleAlert, CircleCheck, LoaderCircle, type LucideIcon } from 'lucide-react'
+import { CircleAlert, CircleCheck, LoaderCircle, type LucideIcon, Inbox } from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -24,7 +24,7 @@ const buttonStyles = {
 // Small buttons stay a full touch target below the desktop breakpoint.
 const buttonSizes = {
   md: 'min-h-11 px-4 text-sm',
-  sm: 'min-h-11 px-3 text-[13px] lg:min-h-9',
+  sm: 'min-h-11 px-3 text-compact lg:min-h-9',
 }
 
 export const buttonClass = (variant: keyof typeof buttonStyles = 'primary', size: keyof typeof buttonSizes = 'md') =>
@@ -71,7 +71,7 @@ export function FieldNotes({ id, hint, error }: { id: string; hint?: string; err
       )}
       {error && (
         <p id={`${id}-error`} role="alert" className="flex items-start gap-1 text-xs text-danger">
-          <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
           {error}
         </p>
       )}
@@ -96,7 +96,7 @@ export function Field({
   const notes = describedBy(id, hint, error)
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className={`block text-sm text-text-muted ${labelClass}`}>
+      <label htmlFor={id} className={`block text-sm text-text-muted ${props.required ? 'required' : ''} ${labelClass}`}>
         {label}
       </label>
       <input
@@ -233,17 +233,31 @@ export function ErrorState({ error, onRetry }: { error: Error; onRetry: () => vo
   )
 }
 
+/** Every empty list: what goes there, and one thing to do about it. `compact` sits inside a panel. */
 export function EmptyState({
-  icon: Icon,
+  icon: Icon = Inbox,
   title,
   children,
   action,
+  compact,
 }: {
-  icon: LucideIcon
-  title: string
+  icon?: LucideIcon
+  title?: string
   children: ReactNode
   action?: ReactNode
+  compact?: boolean
 }) {
+  if (compact) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-muted p-3">
+        <p className="flex min-w-0 items-start gap-2 text-compact text-text-muted">
+          <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>{children}</span>
+        </p>
+        {action}
+      </div>
+    )
+  }
   return (
     <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-12 text-center shadow-card">
       <Icon aria-hidden className="size-8 text-text-muted" />

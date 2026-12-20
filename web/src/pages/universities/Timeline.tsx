@@ -18,7 +18,7 @@ export function Timeline({ programmes }: { programmes: ProgrammeRow[] }) {
   if (ahead.length === 1) {
     const [p] = ahead
     return (
-      <Link to={`/universities/${p.id}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl border border-border bg-surface px-3 py-2 text-[13px] hover:border-accent">
+      <Link to={`/universities/${p.id}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border border-border bg-surface px-3 py-2 text-compact hover:border-accent">
         <span className="text-xs text-text-muted">Next application deadline</span>
         <span className="font-medium tabular-nums">{formatDay(p.deadline)}</span>
         <span className={`text-xs ${p.days_left! <= CLOSE ? 'text-danger' : 'text-text-muted'}`}>{daysWords(p.days_left!)}</span>
@@ -38,7 +38,7 @@ export function Timeline({ programmes }: { programmes: ProgrammeRow[] }) {
             return (
               <li key={p.id} className="min-w-0 flex-1 sm:min-w-36">
                 <Link to={`/universities/${p.id}`} className="block rounded-lg py-1 hover:bg-surface-muted">
-                  <span className="block px-2 text-[13px] font-medium tabular-nums">{formatDay(p.deadline)}</span>
+                  <span className="block px-2 text-compact font-medium tabular-nums">{formatDay(p.deadline)}</span>
                   <span className={`block px-2 text-xs ${close ? 'text-danger' : 'text-text-muted'}`}>{daysWords(p.days_left!)}</span>
                   {/* The line runs from the first stop to the last. */}
                   <span aria-hidden className="relative my-2 hidden h-3 sm:block">
@@ -47,7 +47,7 @@ export function Timeline({ programmes }: { programmes: ProgrammeRow[] }) {
                     />
                     <span className={`absolute top-0 left-2 size-3 rounded-full ${close ? 'bg-danger' : 'bg-accent'}`} />
                   </span>
-                  <span className="block truncate px-2 text-[13px]" title={p.university.name}>{p.university.name}</span>
+                  <span className="block truncate px-2 text-compact" title={p.university.name}>{p.university.name}</span>
                   <span className="block truncate px-2 text-xs text-text-muted" title={p.name}>{p.name}</span>
                 </Link>
               </li>
@@ -55,7 +55,7 @@ export function Timeline({ programmes }: { programmes: ProgrammeRow[] }) {
           })}
         </ol>
       ) : (
-        <p className="text-[13px] text-text-muted">No deadlines ahead. Add them on each programme to see them here.</p>
+        <p className="text-compact text-text-muted">No deadlines ahead. Add them on each programme to see them here.</p>
       )}
     </Panel>
   )

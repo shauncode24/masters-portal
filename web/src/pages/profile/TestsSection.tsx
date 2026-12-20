@@ -132,7 +132,7 @@ function Editor({ profile, test }: { profile: Profile; test: TestRecord }) {
             label="Sections"
             hint={<Source profile={profile} type="test" id={test.id} field="sections" />}
           >
-            <ul className="w-full space-y-1.5">
+            <ul className="w-full space-y-2">
               {sections.map((section, index) => (
                 <li key={index} className="grid grid-cols-[1fr_6rem_auto] items-end gap-2">
                   <Cell
@@ -227,7 +227,7 @@ function AddTest({
           className="min-w-48 flex-1"
         />
         {kind && !kind.name && (
-          <label className="block min-w-48 flex-1 space-y-1.5">
+          <label className="block min-w-48 flex-1 space-y-2">
             <span className="block text-xs text-text-muted">Test name</span>
             <input
               required
@@ -262,7 +262,7 @@ export function TestsSection({ profile }: { profile: Profile }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-        <p className="text-[13px] text-text-muted">
+        <p className="text-compact text-text-muted">
           Every attempt is kept. The starred one is what programmes are checked against.
         </p>
         <AddButton disabled={adding} onClick={() => setAdding(true)}>
@@ -280,7 +280,7 @@ export function TestsSection({ profile }: { profile: Profile }) {
         />
       )}
       {!profile.tests.length && !adding && (
-        <p className="text-[13px] text-text-muted">No test attempts yet.</p>
+        <p className="text-compact text-text-muted">No test attempts yet.</p>
       )}
 
       {names.map((name) => {
@@ -303,7 +303,7 @@ export function TestsSection({ profile }: { profile: Profile }) {
               <ul>
                 {attempts.map((t) => (
                   <li key={t.id} className="border-b border-border">
-                    <div className={`grid grid-cols-2 gap-2 px-1 py-2 @xl:py-1.5 ${columns}`}>
+                    <div className={`grid grid-cols-2 gap-2 px-1 py-2 @xl:py-2 ${columns}`}>
                       <span className="flex items-center gap-1 @xl:order-none">
                         {t.use_score ? (
                           <>
@@ -326,7 +326,7 @@ export function TestsSection({ profile }: { profile: Profile }) {
                       <button
                         type="button"
                         aria-expanded={open === t.id}
-                        aria-label={`Edit ${t.name} attempt`}
+                        aria-label={`Edit ${t.name} attempt`} title={`Edit ${t.name} attempt`}
                         onClick={() => setOpen(open === t.id ? null : t.id)}
                         className="inline-flex size-9 items-center justify-center justify-self-end rounded-lg text-text-muted hover:bg-surface-muted"
                       >
