@@ -7,14 +7,17 @@ export function PageHead({
   title,
   note,
   children,
+  plain,
 }: {
   eyebrow?: ReactNode
   title: ReactNode
   note?: ReactNode
   children?: ReactNode
+  /** No line under the heading. */
+  plain?: boolean
 }) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
+    <header className={`flex flex-wrap items-start justify-between gap-4 ${plain ? '' : 'border-b border-border pb-4'}`}>
       <div className="min-w-0 space-y-2">
         {eyebrow && <p className="text-xs text-text-muted">{eyebrow}</p>}
         <h1 className="font-serif text-2xl font-medium tracking-tight">{title}</h1>
