@@ -1,5 +1,5 @@
 import { ChevronRight, CircleCheck, ExternalLink } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { countryName, termLabel } from '../../../lib/countries'
 import { daysWords, formatDay, formatMoney, GPA_SCALES, periodLabel, policyLabel, SETTLED } from '../../../lib/planner'
@@ -39,8 +39,11 @@ function todos(p: Detail): Todo[] {
   return out
 }
 
+/** How many facts each group shows before "Show all details". */
+const FIRST = 4
+
 /** A heading with what is known under it; what is not known is named once, not shown as dashes. */
-function Group({ title, rows, none }: { title: string; rows: [string, ReactNode][]; none?: ReactNode }) {
+function Group({ title, rows, all, none }: { title: string; rows: [string, ReactNode][]; all: boolean; none?: ReactNode }) {
   const known = rows.filter(([, v]) => v)
   const unknown = rows.filter(([, v]) => !v).map(([k]) => (k === k.toUpperCase() ? k : k.toLowerCase()))
   return (
@@ -48,14 +51,14 @@ function Group({ title, rows, none }: { title: string; rows: [string, ReactNode]
       <h3 className="text-xs font-semibold tracking-wide text-text-muted uppercase">{title}</h3>
       {none && !known.length ? <p className="text-compact">{none}</p> : null}
       <dl className="space-y-2">
-        {known.map(([k, v]) => (
+        {(all ? known : known.slice(0, FIRST)).map(([k, v]) => (
           <div key={k} className="flex items-baseline justify-between gap-3 text-compact">
             <dt className="shrink-0 text-text-muted">{k}</dt>
             <dd className="min-w-0 text-right font-medium break-words">{v}</dd>
           </div>
         ))}
       </dl>
-      {unknown.length > 0 && !(none && !known.length) && <p className="text-xs text-text-muted">You have not entered: {unknown.join(', ')}</p>}
+      {all && unknown.length > 0 && !(none && !known.length) && <p className="text-xs text-text-muted">You have not entered: {unknown.join(', ')}</p>}
     </div>
   )
 }
@@ -81,6 +84,7 @@ function Glance({ p }: { p: Detail }) {
   const external = (href: string, text: string) => (
     <a href={href} target="_blank" rel="noreferrer" className={link}>{text} <ExternalLink aria-hidden className="size-3" /></a>
   )
+  const [all, setAll] = useState(false)
   return (
     <Block
       title="At a glance"
@@ -93,20 +97,20 @@ function Glance({ p }: { p: Detail }) {
       }
     >
       <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
-        <Group title="The programme" rows={[
+        <Group all={all} title="The programme" rows={[
+          ['Starts', p.intake_term && p.intake_year ? `${termLabel(p.intake_term, p.university.country)} ${p.intake_year}` : null],
+          ['Duration', p.duration_months ? `${p.duration_months} months` : null],
+          ['Language', p.language],
+          ['Credits', p.credits ? `${p.credits} ${p.credit_unit === 'ects' ? 'ECTS' : 'credit hours'}` : null],
           ['Degree', p.degree],
           ['Department', p.department],
           ['Subject', [p.discipline, p.specialization].filter(Boolean).join(' · ')],
-          ['Duration', p.duration_months ? `${p.duration_months} months` : null],
-          ['Credits', p.credits ? `${p.credits} ${p.credit_unit === 'ects' ? 'ECTS' : 'credit hours'}` : null],
-          ['Language', p.language],
-          ['Starts', p.intake_term && p.intake_year ? `${termLabel(p.intake_term, p.university.country)} ${p.intake_year}` : null],
           ['Location', [p.university.city, countryName(p.university.country)].filter(Boolean).join(', ')],
           ['Ranking', p.university.ranking ? `#${p.university.ranking}` : null],
           ['Thesis or project', p.thesis_requirement ? { thesis: 'Thesis', project: 'Project', either: 'Thesis or project', none: 'Neither' }[p.thesis_requirement] : null],
           ['Internship', p.internship_option ? { required: 'Required', optional: 'Possible', none: 'Not offered' }[p.internship_option] : null],
         ]} />
-        <Group title="They ask for" none={
+        <Group all={all} title="They ask for" none={
           <>
             You have not entered what they ask for yet. Add their exam scores and grade from the official page with{' '}
             <Link to={`/universities/${p.id}/edit`} className="text-accent">Edit</Link>.
@@ -123,7 +127,7 @@ function Glance({ p }: { p: Detail }) {
           // Free text is shown only when it was written; empty, it is not worth naming.
           ...([['Background', p.background_note], ['Test notes', p.test_note]] as [string, string | null][]).filter(([, v]) => v),
         ]} />
-        <Group title="Costs" rows={[
+        <Group all={all} title="Costs" rows={[
           ['Tuition', tuition ? (Number(p.tuition_amount) === 0 ? 'None' : `${tuition} ${periodLabel(p.tuition_period)}`) : null],
           [de ? 'Semester contribution' : 'Fees per semester', money(p.semester_contribution)],
           ['Living per month', money(p.living_cost_monthly)],
@@ -131,42 +135,69 @@ function Glance({ p }: { p: Detail }) {
           [de ? 'Blocked account' : 'Proof of funds', money(p.funds_proof_amount)],
           ['Scholarships', p.funding.length ? p.funding.map((f) => f.name).join(', ') : null],
         ]} />
-        <Group title="Applying" rows={[
+        <Group all={all} title="Applying" rows={[
+          ['Deadline', day(p.deadline)],
+          ['Documents due', day(p.document_deadline)],
           ['Through', p.portal_name ?? (p.route === 'direct' ? 'The university' : 'uni-assist')],
           ['Portal', p.portal_url ? external(p.portal_url, 'Open') : null],
           ['Opens', day(p.opens_on)],
-          ['Deadline', day(p.deadline)],
-          ['Documents due', day(p.document_deadline)],
           ['Letters due', day(p.lor_deadline)],
           ['Decision', day(p.decision_date)],
         ]} />
       </div>
-      {p.notes && (
+      <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="min-h-9 text-compact font-medium text-accent">
+        {all ? 'Show less' : 'Show all details'}
+      </button>
+      {all && p.notes && (
         <p className="whitespace-pre-wrap border-l-2 border-border-strong pl-3 text-compact text-text-muted">{p.notes}</p>
       )}
     </Block>
   )
 }
 
-/** The dates on one line down the side, the next deadline filled in. */
+/** The dates on one line down the side, one stop per day, the next deadline filled in. */
 function Dates({ p }: { p: Detail }) {
+  const [past, setPast] = useState(false)
   // The first date still ahead that is a deadline: the one to plan around.
   const nearest = p.key_dates.find((d) => d.days_left >= 0 && !DATE_KIND[d.key])
+  const gone = p.key_dates.filter((d) => d.days_left < 0).length
+  const days = new Map<string, Detail['key_dates']>()
+  for (const d of p.key_dates) {
+    if (past || d.days_left >= 0) days.set(d.date, [...(days.get(d.date) ?? []), d])
+  }
   return (
     <Block title="Dates">
       {p.key_dates.length ? (
-        <ol className="ml-2 border-l border-border-strong">
-          {p.key_dates.map((d) => (
-            <li key={d.key} className="relative pb-4 pl-4 last:pb-0">
-              <span aria-hidden className={`absolute top-1 -left-[6.5px] size-3 rounded-full border-2 ${d === nearest ? 'border-accent bg-accent' : d.days_left < 0 ? 'border-border-strong bg-border-strong' : 'border-border-strong bg-surface'}`} />
-              <p className={`text-compact tabular-nums ${d === nearest ? 'font-semibold' : 'font-medium'}`}>{formatDay(d.date)}</p>
-              <p className="text-compact">{d.label}</p>
-              <p className={`text-xs ${d.days_left >= 0 && d.days_left <= 14 ? 'text-danger' : 'text-text-muted'}`}>
-                {daysWords(d.days_left)} · {d === nearest ? 'next deadline' : (DATE_KIND[d.key] ?? 'Deadline').toLowerCase()}
-              </p>
-            </li>
-          ))}
-        </ol>
+        <>
+          {gone > 0 && (
+            <button type="button" aria-expanded={past} onClick={() => setPast(!past)} className="min-h-9 text-xs font-medium text-accent">
+              {past ? 'Hide' : 'Show'} {gone} past {gone === 1 ? 'date' : 'dates'}
+            </button>
+          )}
+          <ol className="ml-2 border-l border-border-strong">
+            {[...days].map(([date, rows]) => {
+              const next = !!nearest && rows.includes(nearest)
+              const left = rows[0].days_left
+              return (
+                <li key={date} className="relative pb-4 pl-4 last:pb-0">
+                  <span aria-hidden className={`absolute top-1 -left-[6.5px] size-3 rounded-full border-2 ${next ? 'border-accent bg-accent' : left < 0 ? 'border-border-strong bg-border-strong' : 'border-border-strong bg-surface'}`} />
+                  <p className={`text-compact tabular-nums ${next ? 'font-semibold' : 'font-medium'} ${left < 0 ? 'text-text-muted' : ''}`}>
+                    {formatDay(date)}
+                    <span className={`ml-2 text-xs font-normal ${left >= 0 && left <= 14 ? 'text-danger' : 'text-text-muted'}`}>{daysWords(left)}</span>
+                  </p>
+                  {rows.map((d) => (
+                    <p key={d.key} className={`text-compact ${left < 0 ? 'text-text-muted' : ''}`}>
+                      {d.label}
+                      {(d === nearest || DATE_KIND[d.key]) && (
+                        <span className="text-xs text-text-muted"> · {d === nearest ? 'next deadline' : DATE_KIND[d.key].toLowerCase()}</span>
+                      )}
+                    </p>
+                  ))}
+                </li>
+              )
+            })}
+          </ol>
+        </>
       ) : (
         empty(<>No dates yet. <Link to={`/universities/${p.id}/edit`} className="font-medium text-accent">Add the deadlines</Link> and each one appears in the calendar.</>)
       )}
@@ -180,12 +211,14 @@ export function OverviewTab({ p, go }: { p: Detail; go: (tab: TabKey) => void })
   const items: Todo[] = steps.length
     ? [...steps, ...todos(p).filter((t) => ['recheck', 'cost', 'budget'].includes(t.key))]
     : todos(p)
+  const [every, setEvery] = useState(false)
+  const shown = every ? items : items.slice(0, 3)
   // Without server steps (a sent application) the list is short and needs no headings.
   const groups = steps.length
     ? (Object.keys(GROUPS) as (keyof typeof GROUPS)[])
-        .map((key) => ({ key, title: GROUPS[key], rows: items.filter((t) => (t.group ?? 'not_started') === key) }))
+        .map((key) => ({ key, title: GROUPS[key], rows: shown.filter((t) => (t.group ?? 'not_started') === key) }))
         .filter((g) => g.rows.length)
-    : [{ key: 'all', title: '', rows: items }]
+    : [{ key: 'all', title: '', rows: shown }]
   const row = 'flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-left text-compact hover:border-accent'
   return (
     <div className="space-y-6">
@@ -200,12 +233,12 @@ export function OverviewTab({ p, go }: { p: Detail; go: (tab: TabKey) => void })
               <div className="space-y-4">
                 {groups.map((g) => (
                   <div key={g.key} className="space-y-2">
-                    {g.title && <h3 className="text-xs font-medium text-text-muted">{g.title} · {g.rows.length}</h3>}
+                    {g.title && <h3 className="text-xs font-medium text-text-muted">{g.title}</h3>}
                     <ul className="grid gap-2 lg:grid-cols-2">
                       {g.rows.map((t) => {
                         const inside = (
                           <>
-                            <span className="min-w-0">{t.text}</span>
+                            <span className="line-clamp-2 min-w-0" title={t.text}>{t.text}</span>
                             <ChevronRight aria-hidden className="size-4 shrink-0 text-text-muted" />
                           </>
                         )
@@ -224,6 +257,11 @@ export function OverviewTab({ p, go }: { p: Detail; go: (tab: TabKey) => void })
                     </ul>
                   </div>
                 ))}
+                {items.length > 3 && (
+                  <button type="button" aria-expanded={every} onClick={() => setEvery(!every)} className="min-h-9 text-compact font-medium text-accent">
+                    {every ? 'Show the first three' : `Show all ${items.length}`}
+                  </button>
+                )}
               </div>
             ) : (
               <p className="flex items-center gap-2 text-compact text-success">

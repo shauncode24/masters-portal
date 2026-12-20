@@ -23,7 +23,6 @@ import { FitTab } from './detail/Fit'
 import { MoneyTab } from './detail/Money'
 import { OverviewTab } from './detail/Overview'
 import { ProgressTab } from './detail/Progress'
-import { Collapsible } from './detail/shared'
 import { isTab, TABS, type TabKey } from './tabs'
 
 /** The stage, at the top: always visible, one choice moves the programme there. */
@@ -111,14 +110,14 @@ function Summary({ p, go }: { p: Programme; go: (tab: TabKey) => void }) {
           title="Credits"
           open={() => go('credits')}
           value={credit ? OUTCOMES[credit.outcome][0] : credits.data ? 'No rules yet' : '—'}
-          note={credit ? `${credit.areas_met} of ${credit.areas_total} areas${Number(credit.total_missing) > 0 ? ` · ${Number(credit.total_missing)} ECTS short` : ''}` : 'Add what it requires'}
+          note={credit ? `${credit.areas_met} of ${credit.areas_total} areas${Number(credit.total_missing) > 0 ? ` · ${Number(credit.total_missing)} ECTS short so far` : ''}` : 'Add what it requires'}
           bar={[{ share: credit?.areas_total ? credit.areas_met / credit.areas_total : 0, tone: BAR_TONE[credit ? OUTCOMES[credit.outcome][1] : 'neutral'] }]}
         />
       )}
       <Tile title="Documents" open={() => go('apply')} value={count(p.documents_done, p.documents_total)} note={p.documents_total ? 'Final' : ''} bar={meter(p.documents_done, p.documents_total)} />
       <Tile title="Letters" open={() => go('apply')} value={count(p.recommenders_done, p.recommenders_total)} note={p.recommenders_total ? 'Submitted' : ''} bar={meter(p.recommenders_done, p.recommenders_total)} />
       <Tile
-        title="Estimated cost"
+        title={Number(c?.funding) > 0 ? 'Cost after funding' : 'Estimated cost'}
         open={() => go('money')}
         value={priced ? formatMoney(c.net, c.currency) : <span className="text-warning">Not added</span>}
         note={priced ? (c.within_budget === false ? 'Over budget' : c.missing.length ? 'Incomplete' : c.within_budget ? 'Within budget' : 'No budget set') : ''}
@@ -171,12 +170,14 @@ function Content({ p }: { p: Programme }) {
   const remove = useAction(() => call(api.DELETE('/api/programmes/{programme_id}', { params: { path: { programme_id: p.id } } })))
   const place = [p.university.name, p.university.city, p.university.ranking ? `Ranked #${p.university.ranking}` : null, p.intake_term && p.intake_year ? `${termLabel(p.intake_term, p.university.country)} ${p.intake_year}` : null]
 
+  // Only what is left to do; how many things a tab holds is not news.
+  const toCheck = p.eligibility.not_met + p.eligibility.verify + p.eligibility.unspecified
+  const toFinish = p.documents_total - p.documents_done
+  const openTasks = p.tasks.filter((t) => !t.done).length
   const badge: Partial<Record<TabKey, string>> = {
-    admission: p.eligibility.total ? `${p.eligibility.met}/${p.eligibility.total}` : '',
-    apply: p.documents_total ? `${p.documents_done}/${p.documents_total}` : '',
-    money: p.funding.length ? String(p.funding.length) : '',
-    fit: p.fit_items.length ? String(p.fit_items.length) : '',
-    progress: p.tasks.filter((t) => !t.done).length ? String(p.tasks.filter((t) => !t.done).length) : '',
+    admission: toCheck ? `${toCheck} to check` : '',
+    apply: toFinish ? `${toFinish} left` : '',
+    progress: openTasks ? `${openTasks} open` : '',
   }
 
   const showReadiness = () => {
@@ -269,7 +270,6 @@ function Content({ p }: { p: Programme }) {
         ))}
       </div>
 
-      <Collapsible.Provider value={p.university.country === 'de'}>
       <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === 'overview' && <OverviewTab p={p} go={go} />}
         {tab === 'admission' && <AdmissionTab p={p} />}
@@ -279,7 +279,6 @@ function Content({ p }: { p: Programme }) {
         {tab === 'fit' && <FitTab p={p} />}
         {tab === 'progress' && <ProgressTab p={p} />}
       </div>
-      </Collapsible.Provider>
     </div>
   )
 }

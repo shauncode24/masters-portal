@@ -1,49 +1,65 @@
 // Pieces the tabs of the programme page share.
 import { ChevronDown, Plus, Trash2 } from 'lucide-react'
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button, Notice, EmptyState } from '../../../components/ui'
 import type { ProgrammeDetail } from '../../../lib/planner'
 
 export type Detail = ProgrammeDetail
 
-/** Whether the blocks below can be folded away. */
-export const Collapsible = createContext(false)
-
 /** A titled block of a tab, with an optional note on the right. */
 export function Block({
   title, aside, intro, help, defaultOpen = true, children,
 }: { title: string; aside?: ReactNode; intro?: ReactNode; help?: ReactNode; defaultOpen?: boolean; children: ReactNode }) {
-  const folds = useContext(Collapsible)
   const [open, setOpen] = useState(defaultOpen)
-  const shown = !folds || open
   return (
     <section className="space-y-3 rounded-2xl border border-border bg-surface p-4 sm:px-6 sm:py-5 [&_input]:text-compact [&_select]:text-compact [&_textarea]:text-compact [&_input]:min-h-9 [&_select]:min-h-9 [&_label]:text-xs">
       <div className="space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <div className="flex min-w-0 items-center gap-1">
             <h2 className="font-serif text-lg font-medium">
-              {folds ? (
-                <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-9 items-center text-left">
-                  {title}
-                </button>
-              ) : title}
+              <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-9 items-center text-left">
+                {title}
+              </button>
             </h2>
             {help}
           </div>
           <span className="ml-auto flex items-center gap-2">
             {aside && <span className="text-xs text-text-muted">{aside}</span>}
-            {folds && (
-              <button type="button" tabIndex={-1} aria-hidden onClick={() => setOpen(!open)} className="-mr-2 flex size-9 shrink-0 items-center justify-center text-text-muted">
-                <ChevronDown className={`size-4 ${open ? 'rotate-180' : ''}`} />
-              </button>
-            )}
+            <button type="button" tabIndex={-1} aria-hidden onClick={() => setOpen(!open)} className="-mr-2 flex size-9 shrink-0 items-center justify-center text-text-muted">
+              <ChevronDown className={`size-4 ${open ? 'rotate-180' : ''}`} />
+            </button>
           </span>
         </div>
-        {intro && shown && <p className="text-compact text-text-muted">{intro}</p>}
+        {intro && open && <p className="text-compact text-text-muted">{intro}</p>}
       </div>
       {/* Folded, not removed: what was typed inside stays. */}
-      <div hidden={!shown} className="space-y-3">{children}</div>
+      <div hidden={!open} className="space-y-3">{children}</div>
     </section>
+  )
+}
+
+/** A line that opens for its details. `aside` holds controls used without opening it. */
+export function Row({ summary, aside, children }: { summary: ReactNode; aside?: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="flex min-h-11 min-w-48 flex-1 items-center gap-2 text-left"
+        >
+          <ChevronDown aria-hidden className={`size-4 shrink-0 text-text-muted ${open ? 'rotate-180' : ''}`} />
+          <span className="min-w-0 flex-1">{summary}</span>
+        </button>
+        {aside}
+      </div>
+      {/* A field folded away cannot show what is wrong with it, so the row opens. */}
+      <div hidden={!open} onInvalidCapture={() => setOpen(true)} className="space-y-2 pt-1 pb-2 pl-6">
+        {children}
+      </div>
+    </div>
   )
 }
 

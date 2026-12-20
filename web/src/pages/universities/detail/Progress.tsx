@@ -166,7 +166,7 @@ function Offers({ p }: { p: Detail }) {
 
 function History({ p }: { p: Detail }) {
   return (
-    <Block title="History">
+    <Block title="History" defaultOpen={false}>
       <ul className="divide-y divide-border border-y border-border text-compact">
         {p.history.map((h) => (
           <li key={h.id} className="flex flex-wrap justify-between gap-2 py-2">
@@ -202,7 +202,7 @@ function Changes({ p }: { p: Detail }) {
     groups.set(key, [...(groups.get(key) ?? []), a])
   }
   return (
-    <Block title="What changed" intro="What the app and your files changed. Automatic ones are marked.">
+    <Block title="What changed" defaultOpen={false} intro="What the app and your files changed. Automatic ones are marked.">
       <ul className="divide-y divide-border border-y border-border text-compact">
         {[...groups.values()].slice(0, 10).map((rows) => {
           const [first] = rows

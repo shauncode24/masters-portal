@@ -30,7 +30,7 @@ function Needs({ id, lines }: { id: string; lines: Fit['need'] }) {
               <li key={l.key} className="flex items-center gap-3 rounded-lg border border-border border-l-4 border-l-warning px-3 py-2 text-compact">
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{l.label}</span>
-                  <span className="block text-xs text-text-muted">{l.message}</span>
+                  <span className="line-clamp-2 text-xs text-text-muted" title={l.message}>{l.message}</span>
                 </span>
                 <Link to={href(id, l)} aria-label={`Fix ${l.label}`} className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-border-strong px-3 text-xs font-medium text-accent">Fix</Link>
               </li>
@@ -83,12 +83,9 @@ export function ReadinessBlock({ p, go }: { p: Detail; go: (tab: TabKey) => void
           <ul className="list-disc pl-6 text-text-muted">{facts.map((f) => <li key={f}>{f}</li>)}</ul>
         </div>
       ) : total > 0 ? (
-        <div className="space-y-2">
-          <p className="text-sm font-medium">{p.fit.have.length} of {total} in place</p>
-          <div aria-hidden className="h-2 overflow-hidden rounded-full bg-border">
-            <span className="block h-full bg-success" style={{ width: `${(p.fit.have.length / total) * 100}%` }} />
-          </div>
-        </div>
+        <p className="text-sm font-medium">
+          {[`${p.fit.need.length} to add`, e.verify > 0 && `${e.verify} to verify`, `${p.fit.have.length} in place`].filter(Boolean).join(' · ')}
+        </p>
       ) : (
         <p className="text-compact text-text-muted">
           Nothing is listed to check yet.{' '}
@@ -97,8 +94,8 @@ export function ReadinessBlock({ p, go }: { p: Detail; go: (tab: TabKey) => void
       )}
       <Needs id={p.id} lines={p.fit.need} />
       {p.fit.have.length > 0 && (
-        <div className="space-y-2">
-          <h3 className="text-xs font-medium text-text-muted">You have · {p.fit.have.length}</h3>
+        <details className="space-y-2">
+          <summary className="flex min-h-9 cursor-pointer items-center text-xs font-medium text-text-muted">You have · {p.fit.have.length}</summary>
           <ul className="flex flex-wrap gap-2">
             {p.fit.have.map((l) => (
               <li key={l.key} title={l.message} className="inline-flex items-center gap-2 rounded-full bg-success/12 px-3 py-1 text-xs font-medium">
@@ -107,7 +104,7 @@ export function ReadinessBlock({ p, go }: { p: Detail; go: (tab: TabKey) => void
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       )}
     </Block>
   )

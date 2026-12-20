@@ -13,7 +13,7 @@ import {
   formatDay, GPA_SCALES, isoDay, policyLabel, useProgrammes, useProgrammeChange, type RequirementIn,
 } from '../../../lib/planner'
 import { useCopyRequirements } from './Readiness'
-import { Block, empty, Facts, FormActions, Remove, useFieldState, type Detail } from './shared'
+import { Block, empty, Facts, FormActions, Remove, Row, useFieldState, type Detail } from './shared'
 import { PasteRequirements } from './Paste'
 
 const SOURCE = { official: 'Official', third_party: 'Third party', ai: 'AI summary' }
@@ -118,16 +118,26 @@ function Requirements({ p }: { p: Detail }) {
       {p.requirements.length ? (
         <ul className="divide-y divide-border border-y border-border">
           {p.requirements.map((r) => (
-            <li key={r.id} className="space-y-1 py-3">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <span className="text-compact font-medium">{r.label}</span>
-                {r.kind === 'document' && r.verdict === 'met' ? (
-                  <Pill tone="success">You have the file</Pill>
-                ) : (
-                  <VerdictLabel verdict={r.verdict} />
-                )}
-              </div>
-              <p className="text-xs text-text-muted">{r.message}</p>
+            <li key={r.id} className="py-1">
+              <Row
+                summary={
+                  <>
+                    <span className="block text-compact font-medium">{r.label}</span>
+                    <span className="block text-xs text-text-muted">{r.message}</span>
+                  </>
+                }
+                aside={
+                  <>
+                    {/* Anything not from the official page says so without being opened. */}
+                    {r.source_kind !== 'official' && <Pill tone={r.source_kind === 'ai' ? 'warning' : 'neutral'}>{SOURCE[r.source_kind]}</Pill>}
+                    {r.kind === 'document' && r.verdict === 'met' ? (
+                      <Pill tone="success">You have the file</Pill>
+                    ) : (
+                      <VerdictLabel verdict={r.verdict} />
+                    )}
+                  </>
+                }
+              >
               {r.section_mins && Object.keys(r.section_mins).length > 0 && (
                 <p className="text-xs text-text-muted">
                   At least {Object.entries(r.section_mins).map(([part, v]) => `${part} ${v}`).join(', ')}
@@ -166,6 +176,7 @@ function Requirements({ p }: { p: Detail }) {
                 <span className="ml-auto"><Remove label={`Remove ${r.label}`} ask={`Remove “${r.label}”?`} onConfirm={() => remove.mutate(r.id)} /></span>
               </p>
               {r.evidence && <blockquote className="border-l-2 border-border pl-3 text-xs italic text-text-muted">{r.evidence}</blockquote>}
+              </Row>
             </li>
           ))}
         </ul>
@@ -224,11 +235,17 @@ function Policy({ p }: { p: Detail }) {
         empty('Add a minimum grade, a GRE or GMAT rule or the APS rule with Edit, and each is checked against your profile here.')
       )}
       {p.grade_converted && german && (
-        <p className="rounded-lg bg-surface-muted p-3 text-compact">
-          Your CGPA is about <strong className="text-xl tabular-nums">{p.grade_converted}</strong> on the German scale (1.0 is best, 4.0 is the lowest pass).
-          <span className="block text-xs text-text-muted">{p.grade_how}</span>
-        </p>
+        <div className="rounded-lg bg-surface-muted p-3 text-compact">
+          <p>
+            Your CGPA is about <strong className="text-xl tabular-nums">{p.grade_converted}</strong> on the German scale (1.0 is best, 4.0 is the lowest pass).
+          </p>
+          <details>
+            <summary className="flex min-h-9 cursor-pointer items-center text-xs font-medium text-accent">How this was worked out</summary>
+            <p className="text-xs text-text-muted">{p.grade_how}</p>
+          </details>
+        </div>
       )}
+      <Row summary={<span className="text-compact font-medium">Everything entered, with notes</span>}>
       <Facts
         rows={[
           ['Minimum grade', p.min_gpa ? `${p.min_gpa}${scale ? ` · ${scale}` : ''}` : null],
@@ -253,6 +270,7 @@ function Policy({ p }: { p: Detail }) {
           </div>
         ) : null,
       )}
+      </Row>
     </Block>
   )
 }
@@ -276,7 +294,7 @@ function Checks({ p }: { p: Detail }) {
           <Link to="/profile/uploads" className="text-xs font-medium text-accent">Open uploads →</Link>
         </>
       ) : (
-        empty(p.requirements.some((r) => r.kind !== 'other') ? 'Nothing is missing for the requirements listed.' : 'Add document and test requirements to run this check.')
+        empty(p.requirements.some((r) => r.kind !== 'other') ? 'Your profile has something for every listed requirement. That does not guarantee admission.' : 'Add document and test requirements to run this check.')
       )}
     </div>
   )

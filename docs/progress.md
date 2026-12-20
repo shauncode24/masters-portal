@@ -4,6 +4,12 @@ Update this after any task that changes something.
 
 ## Current state (15 December 2026)
 
+**Programme page content list (20 December 2026).** `docs/programme-page-content.md` lists everything the per-university page shows and lets you do, without layout or tabs, for an outside UI designer. It describes the page as built today.
+
+**Programme page made lighter (20 December 2026, not committed, from the owner's audit 07).** Presentation only, nothing removed. Tab labels say what is left ("1 to check", "5 left", "6 open") instead of record counts. At a glance shows four facts per group until "Show all details"; dates on the same day are one stop and past ones fold away; next steps show three at a time; "You have / You need" gives counts instead of a percentage bar. Documents, recommenders and tracked requirements are one line each and open for details; portal, fee and confirmation are three folded groups. History and What changed start closed. Every section folds in both countries (also the blocks on ECTS and topics). Checked: typecheck, 41 web tests, colour check, Edge screenshots of Overview, Admission and Application with the demo account (Germany, desktop, light). Not checked: dark theme, phone width, US mode.
+
+Not done from the audit: warning on impossible recommender dates (asked after submitted), a "user entered" source state, restructured Money, Credit match and Fit tabs, deposit tracking.
+
 **Universities list (20 December 2026, not committed).** A View switch: Expanded (the cards) or List (one line each: rank, university, compare box; the programme name only when a university appears twice), remembered on the device. On the cards the university name is now the title, with the programme under it. Checked: typecheck, web tests, colour check. Not looked at in a browser.
 
 **Experience and projects (20 December 2026, not committed).** Each role and each project is its own foldable card (title, then dates, type, organisation and role), with Edit on the card; the single list card is gone. Checked: typecheck, web tests, colour check. Not looked at in a browser.
