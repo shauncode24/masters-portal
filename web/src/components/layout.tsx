@@ -71,6 +71,7 @@ export function Progress({ value }: { value: number }) {
   return (
     <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-border">
       <div
+        data-fill
         className="h-full rounded-full bg-accent"
         style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
       />

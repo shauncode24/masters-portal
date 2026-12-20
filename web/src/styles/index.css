@@ -97,6 +97,35 @@ label.required::after {
   }
 }
 
+/* The dashboard settles in: its heading, then each section a moment later, and its bars fill.
+   Only for people who have not asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard :is(header, section) {
+    animation: rise 200ms ease-out backwards;
+  }
+  .dashboard section {
+    animation-delay: 60ms;
+  }
+  .dashboard section ~ section {
+    animation-delay: 120ms;
+  }
+  .dashboard [data-fill] {
+    transform-origin: left;
+    animation: fill 500ms ease-out 120ms backwards;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 /* A sheet that exists only on paper. While it is on the page, printing shows nothing else. */
 .print-sheet {
   display: none;

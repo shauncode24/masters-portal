@@ -36,7 +36,7 @@ Places that cannot read CSS variables (the PWA manifest, the `theme-color` meta 
 - After any save, delete or upload a short "Saved / Deleted / Uploaded" message appears (raised by the API client, so no screen can forget it).
 - Every empty list uses `EmptyState` (`compact` inside a panel). Icon-only buttons have a label and a tooltip. Required fields show a star.
 - Icons: Lucide. Status always uses text or an icon as well as colour.
-- Motion: short (150 to 200 ms), only to show what changed; respect reduced motion.
+- Motion: short (150 to 200 ms), only to show what changed; respect reduced motion. The dashboard also fades its sections in once and fills its bars.
 
 ## Screens
 
@@ -71,7 +71,7 @@ Places that cannot read CSS variables (the PWA manifest, the `theme-color` meta 
 - **Profile tabs:** related tabs are grouped with a divider. A "To check" mark means a value was read and not confirmed, or a figure does not add up; "Complete" means filled in, not checked by a university.
 - **Upload order:** on 10th and 12th the upload leads while there is no file; once there is one, the result leads and the file sits last. A slot with a file offers "Add another file" in place of the drop row.
 - **Charts:** categories use the neutral `--chart-1` to `--chart-5` shades, never green, amber or red. Month charts show empty months as zero and have a text table.
-- **Dashboard:** the first item needing attention is a next-action card; on phones it comes before the dates. Automatic changes are folded and grouped.
+- **Dashboard:** the first item needing attention is a next-action card; on phones it comes before the dates. Readiness is a hairline, full-width bar on the heading divider, with no text. Dated items are badged Overdue, Due soon (7 days) or Upcoming (30 days), otherwise not at all. There is no activity feed here; a programme page keeps its own.
 - **Task dialog:** title, date, category, priority and application show; the rest is under "More options".
 - **Folding cards:** the arrow is the last thing in the header; any file button or note comes before it.
 - **Field errors:** where the server names a field, the message shows under it.

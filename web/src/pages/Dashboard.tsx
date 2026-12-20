@@ -1,5 +1,5 @@
 import { Clock, FileUp, TriangleAlert, Wand2, type LucideIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { headButton, PageHead, Pill, Progress } from '../components/layout'
 import { buttonClass, ErrorState, Loading } from '../components/ui'
@@ -7,7 +7,7 @@ import { attention, type Attention } from '../lib/attention'
 import { countryName, termName } from '../lib/countries'
 import { formatMoney, useSummary as useFinanceSummary } from '../lib/finance'
 import { resumeStep, useAccount } from '../lib/me'
-import { formatDay, parseDay, STAGES, useActivity, useSummary, type Summary } from '../lib/planner'
+import { formatDay, parseDay, STAGES, useSummary, type Summary } from '../lib/planner'
 import { useProfile, type Profile } from '../lib/profile'
 
 const percent = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0)
@@ -44,6 +44,16 @@ const KIND_META: Record<Summary['upcoming'][number]['kind'], string> = {
   visa: 'Visa and relocation',
 }
 
+/** A badge only where it says something: nothing for dates that are not something to get done. */
+function Urgency({ kind, date, today }: { kind: Summary['upcoming'][number]['kind']; date: Date; today: Date }) {
+  if (kind === 'intake' || kind === 'opens') return null
+  // Rounded, so a clock change between the two midnights does not move a day.
+  const days = Math.round((date.getTime() - today.getTime()) / 86_400_000)
+  if (days < 0) return <Pill tone="danger">Overdue</Pill>
+  if (days <= 7) return <Pill tone="warning">Due soon</Pill>
+  return days <= 30 ? <Pill>Upcoming</Pill> : null
+}
+
 function ComingUp({ summary }: { summary?: Summary }) {
   // One list from the server: deadlines, tasks, tests, letters, passport, intake and visa dates.
   const planned = (summary?.upcoming ?? [])
@@ -51,13 +61,12 @@ function ComingUp({ summary }: { summary?: Summary }) {
       key: item.key,
       date: parseDay(item.date),
       title: item.title,
+      kind: item.kind,
       meta: [...new Set([KIND_META[item.kind], item.subtitle].filter(Boolean))].join(' · '),
     }))
   const items = planned.sort((a, b) => a.date.getTime() - b.date.getTime())
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  const soon = new Date(today)
-  soon.setDate(soon.getDate() + 14)
   const months = new Map<string, typeof items>()
   for (const item of items.slice(0, 7)) {
     const month = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(item.date)
@@ -85,11 +94,7 @@ function ComingUp({ summary }: { summary?: Summary }) {
                       <span className="block text-compact font-medium">{item.title}</span>
                       <span className="block text-xs text-text-muted">{item.meta}</span>
                     </span>
-                    {item.date < today ? (
-                      <Pill tone="danger">Overdue</Pill>
-                    ) : (
-                      item.date <= soon && <Pill tone="warning">Soon</Pill>
-                    )}
+                    <Urgency kind={item.kind} date={item.date} today={today} />
                   </li>
                 ))}
               </ul>
@@ -247,83 +252,6 @@ function Gaps({ summary }: { summary?: Summary }) {
   )
 }
 
-type Entry = NonNullable<ReturnType<typeof useActivity>['data']>[number]
-
-/** What several entries made by one operation are called together. */
-const TOGETHER: Record<string, string> = {
-  'auto.visa_done': 'checklist items ticked',
-  'auto.visa_reset': 'checklist items reopened',
-  'auto.task_done': 'tasks ticked',
-  'auto.task_reopened': 'tasks reopened',
-}
-
-function ChangeRow({ a }: { a: Entry }) {
-  return (
-    <li className="flex items-start justify-between gap-3 py-3">
-      <span className="min-w-0 text-compact break-words">{a.message}</span>
-      {a.programme_id && <Link to={`/universities/${a.programme_id}`} className="shrink-0 text-xs font-medium text-accent">Open</Link>}
-    </li>
-  )
-}
-
-function Changes() {
-  const feed = useActivity().data
-  const [all, setAll] = useState(false)
-  if (!feed?.length) return null
-  // The same message twice says nothing new.
-  const merged = [...new Map([...feed].reverse().map((a) => [a.message, a])).values()].reverse()
-  const own = merged.filter((a) => !a.automatic)
-  const automatic = merged.filter((a) => a.automatic)
-  // Entries written by one operation share their kind and their time.
-  const groups = new Map<string, Entry[]>()
-  for (const a of automatic) {
-    const key = TOGETHER[a.action] ? `${a.action}|${a.created_at}` : a.id
-    groups.set(key, [...(groups.get(key) ?? []), a])
-  }
-  return (
-    <section className="space-y-3">
-      <SectionTitle title="What changed" aside="Automatic changes can be undone where they appear" />
-      <div className="divide-y divide-border border-y border-border">
-        {!!own.length && (
-          <ul className="divide-y divide-border">
-            {(all ? own : own.slice(0, 4)).map((a) => <ChangeRow key={a.id} a={a} />)}
-          </ul>
-        )}
-        {!!automatic.length && (
-          <details>
-            <summary className="min-h-11 cursor-pointer py-3 text-compact font-medium">
-              Automatic changes ({automatic.length})
-            </summary>
-            <ul className="divide-y divide-border pl-4">
-              {[...groups].map(([key, list]) =>
-                list.length === 1 ? (
-                  <ChangeRow key={key} a={list[0]!} />
-                ) : (
-                  <li key={key}>
-                    <details>
-                      <summary className="min-h-11 cursor-pointer py-3 text-compact">
-                        {list.length} {TOGETHER[list[0]!.action]}
-                      </summary>
-                      <ul className="divide-y divide-border pl-4">
-                        {list.map((a) => <ChangeRow key={a.id} a={a} />)}
-                      </ul>
-                    </details>
-                  </li>
-                ),
-              )}
-            </ul>
-          </details>
-        )}
-      </div>
-      {own.length > 4 && (
-        <button type="button" onClick={() => setAll(!all)} className="min-h-9 text-xs font-medium text-accent">
-          {all ? 'Show fewer' : `View all ${own.length}`}
-        </button>
-      )}
-    </section>
-  )
-}
-
 function Budget() {
   const { preferences } = useAccount()
   const currency = preferences.budget_currency ?? 'INR'
@@ -396,7 +324,7 @@ function Content({ profile }: { profile: Profile }) {
   ]
 
   return (
-    <div className="space-y-8">
+    <div className="dashboard space-y-8">
       <PageHead
         eyebrow={dateLine(countryName(preferences.country))}
         title={title}
@@ -412,6 +340,13 @@ function Content({ profile }: { profile: Profile }) {
         )}
       </PageHead>
 
+      {open > 0 && (
+        // Application readiness, drawn thin over the heading's divider. The heading gives the figures.
+        <div className="-mt-[calc(2rem+1px)] [&>div]:h-0.5">
+          <Progress value={percent(ready, open)} />
+        </div>
+      )}
+
       {/* On a phone, what needs attention comes first; on a desktop it heads the right column. */}
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_17rem] lg:grid-rows-[auto_1fr] lg:gap-x-24">
         <div className="min-w-0 lg:col-start-2 lg:row-start-1">
@@ -420,7 +355,6 @@ function Content({ profile }: { profile: Profile }) {
         <div className="min-w-0 space-y-8 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <ComingUp summary={summary} />
           <Pipeline summary={summary} />
-          <Changes />
         </div>
         <div className="min-w-0 space-y-8 lg:col-start-2 lg:row-start-2">
           <Gaps summary={summary} />
@@ -437,11 +371,13 @@ function Content({ profile }: { profile: Profile }) {
 
 export function Dashboard() {
   const profile = useProfile()
-  return profile.data ? (
-    <Content profile={profile.data} />
-  ) : profile.error ? (
-    <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />
-  ) : (
-    <Loading />
-  )
+  const { preferences } = useAccount()
+  // Everything the page shows is waited for, so that it fades in once and does not jump as
+  // figures arrive. Only the first time: a later reload, such as a country switch, stays on screen.
+  const summary = useSummary()
+  const finance = useFinanceSummary(preferences.budget_currency ?? 'INR', 'sem1')
+  const shown = useRef(false)
+  shown.current ||= Boolean(profile.data) && !summary.isLoading && !finance.isLoading
+  if (profile.data && shown.current) return <Content profile={profile.data} />
+  return profile.error ? <ErrorState error={profile.error} onRetry={() => void profile.refetch()} /> : <Loading />
 }
