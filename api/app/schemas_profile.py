@@ -180,6 +180,12 @@ class Personal(BaseModel):
     passport_expiry_date: date | None = None
 
 
+class Passport(BaseModel):
+    status: Literal["valid", "expiring", "expired"]
+    # The passport should still be valid on this day.
+    needed_until: date
+
+
 class SubjectOut(BaseModel):
     id: UUID
     code: str | None
@@ -310,6 +316,7 @@ class UploadSlot(BaseModel):
 
 class Profile(BaseModel):
     personal: Personal
+    passport: Passport | None = None
     educations: list[EducationOut]
     semesters: list[SemesterOut]
     cgpa: Calc

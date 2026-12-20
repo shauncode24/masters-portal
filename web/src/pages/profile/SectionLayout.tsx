@@ -45,7 +45,7 @@ export function SectionLayout({
       {header?.(review, () => setShown(null))}
       <div className={doc ? 'grid items-start gap-6 lg:grid-cols-[2fr_3fr]' : ''}>
         {doc && (
-          <div className="min-w-0 lg:sticky lg:top-20">
+          <div className="min-w-0 lg:sticky lg:top-28">
             <Viewer
               key={doc.id}
               doc={doc}

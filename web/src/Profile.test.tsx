@@ -124,7 +124,7 @@ describe('profile', () => {
     expect(
       await screen.findByRole('link', { name: /10th\s*To check/ }, { timeout: 5000 }),
     ).toBeTruthy()
-    fireEvent.click(screen.getByRole('link', { name: 'Upload document' }))
+    fireEvent.click(screen.getAllByRole('link', { name: /Review queue/ })[0]!)
     expect(await screen.findByText('10th marksheet')).toBeTruthy()
     expect(screen.getByText('Missing')).toBeTruthy()
   })

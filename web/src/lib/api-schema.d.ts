@@ -4038,6 +4038,19 @@ export interface components {
             /** Screen */
             screen?: ("finance" | "visa") | null;
         };
+        /** Passport */
+        Passport: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "valid" | "expiring" | "expired";
+            /**
+             * Needed Until
+             * Format: date
+             */
+            needed_until: string;
+        };
         /** PasteIn */
         PasteIn: {
             /** Text */
@@ -4267,6 +4280,7 @@ export interface components {
         /** Profile */
         Profile: {
             personal: components["schemas"]["Personal"];
+            passport?: components["schemas"]["Passport"] | null;
             /** Educations */
             educations: components["schemas"]["EducationOut"][];
             /** Semesters */

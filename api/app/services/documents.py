@@ -5,6 +5,8 @@ import logging
 import re
 from uuid import UUID, uuid4
 
+from psycopg import sql
+
 from .. import countries
 from ..config import Settings
 from ..db import Conn
@@ -158,7 +160,9 @@ def upload(
              digest, path, view_path, len(view or b""), pages,
              extraction],
         )
-        if old:
+        if old and slot in _SINGLE_VERSION:
+            _discard(conn, user_id, old, document_id)
+        elif old:
             conn.execute(
                 "update app.document set superseded_by = %s where id = %s and user_id = %s",
                 [document_id, old["id"], user_id],
@@ -183,9 +187,102 @@ def upload(
     return document_id
 
 
+# Slots that keep no older versions.
+_SINGLE_VERSION = ("school10", "school12")
+
+
+def _discard(conn: Conn, user_id: UUID, row: dict, replacement: UUID | None = None) -> None:
+    """Bin a marksheet and its older versions, and what was entered for that standard with them.
+
+    While another file for it remains, only the values read from the binned ones are cleared.
+    """
+    ids = [r["id"] for r in conn.execute(
+        "with recursive chain as (select %(id)s::uuid as id union "
+        "select d.id from app.document d join chain c on d.superseded_by = c.id where d.user_id = %(user)s) "
+        "select id from chain",
+        {"id": row["id"], "user": user_id},
+    ).fetchall()]
+    kept = [*ids, replacement] if replacement else ids
+    if conn.execute(
+        "select 1 from app.document where user_id = %s and slot = %s and superseded_by is null "
+        "and not (id = any(%s))", [user_id, row["slot"], kept],
+    ).fetchone():
+        _retract(conn, user_id, row["slot"], ids)
+    else:
+        _clear(conn, user_id, row["slot"])
+    for document_id in ids:
+        if replacement:
+            # Checklist and letter links move to the new file.
+            for table in ("application_document", "recommender"):
+                conn.execute(
+                    f"update app.{table} set document_id = %s where document_id = %s and user_id = %s",
+                    [replacement, document_id, user_id],
+                )
+        bin_.keep_document(conn, user_id, document_id)
+        conn.execute("delete from app.document where id = %s and user_id = %s", [document_id, user_id])
+        log(conn, user_id, "document.deleted", {"document_id": str(document_id), "slot": row["slot"], "name": row["filename"]})
+
+
+def _clear(conn: Conn, user_id: UUID, level: str) -> None:
+    """Everything entered for one school standard, typed values included."""
+    record = conn.execute(
+        "select id from app.education_record where user_id = %s and level = %s for update", [user_id, level]
+    ).fetchone()
+    if not record:
+        return
+    conn.execute(
+        "delete from app.field_provenance where user_id = %(user)s and (record_id = %(id)s or record_id in "
+        "(select id from app.subject_row where education_id = %(id)s and user_id = %(user)s))",
+        {"user": user_id, "id": record["id"]},
+    )
+    # The subjects go with it.
+    conn.execute("delete from app.education_record where id = %s and user_id = %s", [record["id"], user_id])
+
+
+def _retract(conn: Conn, user_id: UUID, level: str, ids: list[UUID]) -> None:
+    """Clear the values read from these files, saved or not. What the user typed or edited stays."""
+    record = conn.execute(
+        "select id from app.education_record where user_id = %s and level = %s for update", [user_id, level]
+    ).fetchone()
+    if not record:
+        return
+    subjects = [r["id"] for r in conn.execute(
+        "select id from app.subject_row where user_id = %s and education_id = %s", [user_id, record["id"]]
+    ).fetchall()]
+    records = [record["id"], *subjects]
+    found = conn.execute(
+        "select record_type, record_id, field, source, document_id from app.field_provenance "
+        "where user_id = %s and record_type in ('education', 'subject') and record_id = any(%s)",
+        [user_id, records],
+    ).fetchall()
+    gone = [f for f in found if f["source"] == "extracted" and f["document_id"] in (*ids, None)]
+    typed = {f["record_id"] for f in found if f["source"] != "extracted"}
+    # A subject the file added goes as a whole, unless the user has worked on it.
+    rows = {f["record_id"] for f in gone if f["record_type"] == "subject" and f["field"] == "name"} - typed
+    for f in gone:
+        if f["record_id"] not in rows:
+            table = "education_record" if f["record_type"] == "education" else "subject_row"
+            conn.execute(
+                sql.SQL("update app.{} set {} = null where id = %s and user_id = %s").format(
+                    sql.Identifier(table), sql.Identifier(f["field"])),
+                [f["record_id"], user_id],
+            )
+        conn.execute(
+            "delete from app.field_provenance where user_id = %s and record_id = %s and field = %s",
+            [user_id, f["record_id"], f["field"]],
+        )
+    if rows:
+        conn.execute("delete from app.subject_row where user_id = %s and id = any(%s)", [user_id, list(rows)])
+        conn.execute("delete from app.field_provenance where user_id = %s and record_id = any(%s)", [user_id, list(rows)])
+
+
 def delete(conn: Conn, storage: Storage, user_id: UUID, document_id: UUID) -> None:
     """To the bin: the file itself stays until the bin is emptied."""
     row = get_row(conn, user_id, document_id)
+    if row["slot"] in _SINGLE_VERSION:
+        _discard(conn, user_id, row)
+        bin_.purge_expired(conn, storage, user_id)
+        return
     bin_.keep_document(conn, user_id, document_id)
     # Older versions stay older. Only removing the newest brings the one before it back.
     conn.execute(

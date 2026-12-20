@@ -13752,6 +13752,30 @@
         "title": "Page",
         "description": "Where the question was asked from."
       },
+      "Passport": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "valid",
+              "expiring",
+              "expired"
+            ],
+            "title": "Status"
+          },
+          "needed_until": {
+            "type": "string",
+            "format": "date",
+            "title": "Needed Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "needed_until"
+        ],
+        "title": "Passport"
+      },
       "PasteIn": {
         "properties": {
           "text": {
@@ -14606,6 +14630,16 @@
         "properties": {
           "personal": {
             "$ref": "#/components/schemas/Personal"
+          },
+          "passport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Passport"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "educations": {
             "items": {

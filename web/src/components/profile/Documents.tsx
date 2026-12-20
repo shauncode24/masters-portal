@@ -10,7 +10,6 @@ import {
   ScanText,
   Upload,
 } from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react'
 import { api, call } from '../../lib/api'
 import {
@@ -26,45 +25,9 @@ import { Button, controlClass, Notice } from '../ui'
 import { useViewer } from './viewerContext'
 
 const ACCEPT = 'application/pdf,image/*,.heic,.heif'
+const SINGLE_VERSION = ['school10', 'school12']
 const action = 'inline-flex min-h-9 items-center gap-1 px-2 text-compact font-medium text-accent'
 const path = (id: string) => ({ params: { path: { document_id: id } } })
-
-const OUTCOME = { applied: 'filled in', kept: 'your value was kept', invalid: 'not used' }
-
-/** What was read from the file, as printed there, so it can be compared after a correction. */
-function ValuesRead({ doc }: { doc: Doc }) {
-  const [open, setOpen] = useState(false)
-  const read = useQuery({
-    // A re-read takes this off the screen while it runs, so it is fetched again afterwards.
-    queryKey: ['extraction', doc.id],
-    queryFn: () => call(api.GET('/api/documents/{document_id}/extraction', path(doc.id))),
-    enabled: open,
-    staleTime: 0,
-  })
-  return (
-    <details className="text-sm" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className="min-h-11 cursor-pointer py-2 text-text-muted lg:min-h-9">Values read from this file</summary>
-      {read.error ? (
-        <Notice tone="danger">{read.error.message}</Notice>
-      ) : !read.data ? (
-        <p className="text-compact text-text-muted">Loading…</p>
-      ) : !read.data.length ? (
-        <p className="text-compact text-text-muted">No values were read from it.</p>
-      ) : (
-        <dl className="divide-y divide-border">
-          {read.data.map((v, i) => (
-            <div key={i} className="flex flex-wrap justify-between gap-x-4 py-1 text-compact">
-              <dt className="text-text-muted">{v.label}</dt>
-              <dd className="min-w-0 break-words">
-                {v.value} <span className="text-xs text-text-muted">· {OUTCOME[v.status]}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </details>
-  )
-}
 
 /** The heading of every place that takes a file, on a tinted background set by the caller. */
 function UploadHeading({ title, note }: { title: string; note: string }) {
@@ -142,8 +105,9 @@ function Pick({
   )
 }
 
-/** What is worth saying under a file: progress and problems, not success counts. */
-const ALL_WELL = /^(Filled (\d+) of \2 values\. Check them against the document\.$|\d+ sections found)/
+/** What is worth saying under a file: progress and problems, not counts of values. */
+const COUNTS = /Filled \d+ of \d+ values\. Check them against the document\.|\d+ differ from what you have and were left alone\./g
+const SECTIONS_FOUND = /^\d+ sections found/
 
 export function Reading({ doc }: { doc: Doc }) {
   if (doc.extraction === 'queued') {
@@ -157,8 +121,9 @@ export function Reading({ doc }: { doc: Doc }) {
     )
   }
   if (doc.extraction_note) {
-    if (ALL_WELL.test(doc.extraction_note)) return null
-    return <p className="text-sm text-text-muted">{doc.extraction_note}</p>
+    const note = doc.extraction_note.replace(COUNTS, '').trim()
+    if (!note || SECTIONS_FOUND.test(note)) return null
+    return <p className="text-sm text-text-muted">{note}</p>
   }
   if (doc.extraction === 'no_template') {
     return (
@@ -198,8 +163,14 @@ function Entry({ doc, older }: { doc: Doc; older: Doc[] }) {
   )
   const error = replace.error ?? remove.error ?? retry.error ?? retitle.error
 
+  // A marksheet keeps no older versions, and what was entered from it goes with it.
+  const single = SINGLE_VERSION.includes(doc.slot)
   const confirmRemove = (target: Doc) =>
-    window.confirm(`Delete the file "${target.filename}"? This cannot be undone.`) &&
+    window.confirm(
+      single
+        ? `Delete the file "${target.filename}"? The marks and details entered for this standard are cleared too.`
+        : `Delete the file "${target.filename}"? This cannot be undone.`,
+    ) &&
     remove.mutate(target.id)
 
   function finishRename() {
@@ -253,7 +224,12 @@ function Entry({ doc, older }: { doc: Doc; older: Doc[] }) {
             <Download aria-hidden className="size-4" />
             Download
           </button>
-          <Pick plain label="Replace" icon={Upload} onPick={(file) => replace.mutate(file)} />
+          <Pick plain label="Replace" icon={Upload} onPick={(file) => {
+            const asked =
+              !single ||
+              window.confirm('Replace this file? The marks and details entered for this standard are cleared and read again.')
+            if (asked) replace.mutate(file)
+          }} />
           {(doc.extraction === 'failed' || doc.extraction === 'done') && (
             <button type="button" className={action} onClick={() => retry.mutate()}>
               <RefreshCw aria-hidden className="size-4" />
@@ -264,13 +240,12 @@ function Entry({ doc, older }: { doc: Doc; older: Doc[] }) {
         <RemoveButton label={`Delete ${doc.filename}`} onClick={() => confirmRemove(doc)} />
       </div>
       <Reading doc={doc} />
-      {doc.extraction === 'done' && doc.slot !== 'syllabus' && <ValuesRead doc={doc} />}
       {replace.isPending && (
         <p role="status" className="text-sm text-text-muted">
           Uploading…
         </p>
       )}
-      {older.length > 0 && (
+      {older.length > 0 && !single && (
         <details className="text-sm">
           <summary className="min-h-11 cursor-pointer py-2 text-text-muted">
             Older versions ({older.length})

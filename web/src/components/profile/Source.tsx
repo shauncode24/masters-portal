@@ -1,6 +1,7 @@
 // Where a value came from, and what the calculations have to say about it.
-import { Check, CircleAlert, CircleCheck, FileText, TriangleAlert } from 'lucide-react'
+import { Check, CircleAlert, CircleCheck, FileText, TriangleAlert, X } from 'lucide-react'
 import { api, call } from '../../lib/api'
+import { dismissFlag, openFlags, useDismissed } from '../../lib/dismissed'
 import { asInput, useProfileChange, type Calc, type Profile, type RecordType } from '../../lib/profile'
 import { useViewer } from './viewerContext'
 
@@ -90,14 +91,28 @@ export function Source({
   )
 }
 
-export function Flags({ calc }: { calc: Calc | null | undefined }) {
-  if (!calc?.flags.length) return null
+export function Flags({ calc, onDismiss }: { calc: Calc | null | undefined; onDismiss?: () => void }) {
+  useDismissed()
+  const shown = openFlags(calc?.flags)
+  if (!shown.length) return null
   return (
     <ul data-review className="space-y-1">
-      {calc.flags.map((flag) => (
-        <li key={flag.code + flag.message} className="flex items-start gap-2 text-sm">
-          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-          {flag.message}
+      {shown.map((flag) => (
+        <li key={flag.code + flag.message} className="flex items-center gap-2 text-sm">
+          <CircleAlert aria-hidden className="size-4 shrink-0 text-warning" />
+          <span className="min-w-0 flex-1">{flag.message}</span>
+          <button
+            type="button"
+            aria-label={`Dismiss warning: ${flag.message}`}
+            title="Dismiss"
+            onClick={() => {
+              dismissFlag(flag)
+              onDismiss?.()
+            }}
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg text-text-muted hover:text-text lg:size-8"
+          >
+            <X aria-hidden className="size-4" />
+          </button>
         </li>
       ))}
     </ul>

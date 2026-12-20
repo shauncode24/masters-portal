@@ -1,15 +1,17 @@
 // The profile tabs, the upload overview and the guided run through all sections.
-import { Info, RotateCcw, TriangleAlert, Upload } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Info, RotateCcw, TriangleAlert } from 'lucide-react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, useLocation, useParams } from 'react-router'
 import { saveAll } from '../../components/form'
 import { headButton, PageHead } from '../../components/layout'
 import { ErrorState, Loading } from '../../components/ui'
-import { sectionsToCheck } from '../../lib/attention'
+import { sectionCauses } from '../../lib/attention'
+import { useDismissed } from '../../lib/dismissed'
 import { resumeStep, useAccount } from '../../lib/me'
 import { useProfile, type Profile } from '../../lib/profile'
 import { useActiveInView } from '../../lib/useActiveInView'
 import { SectionLayout } from './SectionLayout'
+import { TabCheck } from './TabCheck'
 import { profileTabs, SECTIONS, tabKey } from './sections'
 import { Uploads } from './Uploads'
 
@@ -113,10 +115,11 @@ function Key() {
 
 function Tabs({ profile }: { profile: Profile }) {
   const strip = useActiveInView<HTMLElement>(useLocation().pathname)
+  useDismissed()
   const tabs = profileTabs(profile)
-  const check = sectionsToCheck(profile)
+  const causes = sectionCauses(profile)
   return (
-    <div className="flex items-center gap-2 border-b border-border pb-2">
+    <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-[5] -mt-3 flex items-center gap-2 border-b border-border bg-background py-2 lg:top-12">
       <nav
         ref={strip}
         aria-label="Profile sections"
@@ -130,12 +133,11 @@ function Tabs({ profile }: { profile: Profile }) {
             className="flex shrink-0 gap-0.5 border-border-strong not-first:border-l not-first:pl-1"
           >
             {tabs.filter((t) => group.keys.includes(t.key)).map((section) => {
-              const status = check.has(section.key) ? 'check' : section.status
-              return (
+              const status = causes.has(section.key) ? 'check' : section.status
+              const tab = (
                 <NavLink
-                  key={section.key}
                   to={`/profile/${section.key}`}
-                  title={MEANING[status]}
+                  title={status === 'check' ? undefined : MEANING[status]}
                   className={({ isActive }) =>
                     `inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-b-2 px-2 text-compact transition-colors duration-150 lg:min-h-9 ${
                       isActive
@@ -148,6 +150,14 @@ function Tabs({ profile }: { profile: Profile }) {
                   <Dot status={status} />
                   <span className="sr-only"> {STATUS[status]}</span>
                 </NavLink>
+              )
+              const open = causes.get(section.key)
+              return open ? (
+                <TabCheck key={section.key} label={section.label} causes={open}>
+                  {tab}
+                </TabCheck>
+              ) : (
+                <Fragment key={section.key}>{tab}</Fragment>
               )
             })}
           </div>
@@ -173,7 +183,8 @@ function ProfileHeader({
     profileTabs(profile).find((s) => s.status !== 'complete')?.key
 
   return (
-    <div className="space-y-3">
+    // No wrapper: the tabs can only stick while their parent is on screen.
+    <>
       <PageHead
         eyebrow="Your master record."
         title={review ? `Review ${review}` : 'My Profile'}
@@ -196,10 +207,6 @@ function ProfileHeader({
                 ECTS and topics
               </Link>
             )}
-            <Link to="/profile/uploads" className={headButton('outline')}>
-              <Upload aria-hidden className="size-4" />
-              Upload document
-            </Link>
           </>
         )}
         <span className="hidden [body:has(form[data-dirty=true])_&]:contents">
@@ -209,7 +216,7 @@ function ProfileHeader({
         </span>
       </PageHead>
       <Tabs profile={profile} />
-    </div>
+    </>
   )
 }
 

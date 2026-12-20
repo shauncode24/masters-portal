@@ -27,7 +27,7 @@ export function Privacy() {
   return (
     <div className="min-h-dvh">
       <header className="border-b border-border bg-surface pt-[env(safe-area-inset-top)]">
-        <div className="flex min-h-16 items-center justify-between gap-3 px-4 lg:min-h-12 lg:px-8">
+        <div className="flex min-h-16 items-center justify-between gap-3 px-4 lg:min-h-12 lg:px-5">
           <Logo />
           <ThemeToggle />
         </div>

@@ -1,8 +1,35 @@
 import { Documents } from '../../components/profile/Documents'
 import { Form, useDraft } from '../../components/form'
+import { Pill } from '../../components/layout'
 import { Panel, RowField, RowText } from '../../components/rows'
 import { api, call } from '../../lib/api'
+import { formatDay } from '../../lib/planner'
 import { asInput, text, useProfileChange, type Profile } from '../../lib/profile'
+
+const PASSPORT = {
+  valid: { tone: 'success', label: 'Valid' },
+  expiring: { tone: 'warning', label: 'Expiring soon' },
+  expired: { tone: 'danger', label: 'Expired' },
+} as const
+
+/** Worked out by the server from the saved expiry date and the chosen intake. */
+function PassportStatus({ profile }: { profile: Profile }) {
+  const passport = profile.passport
+  const expiry = profile.personal.passport_expiry_date
+  if (!passport || !expiry) return null
+  const { tone, label } = PASSPORT[passport.status]
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-2 py-2 text-compact">
+      <Pill tone={tone}>{label}</Pill>
+      <span className="text-text-muted">
+        {passport.status === 'valid' && `Expires ${formatDay(expiry)}.`}
+        {passport.status === 'expired' && `Expired on ${formatDay(expiry)}. Renew it before you apply.`}
+        {passport.status === 'expiring' &&
+          `Expires ${formatDay(expiry)}. It should be valid until at least ${formatDay(passport.needed_until)}, so renew it.`}
+      </span>
+    </div>
+  )
+}
 
 export function PersonalSection({ profile }: { profile: Profile }) {
   const server = Object.fromEntries(
@@ -55,6 +82,7 @@ export function PersonalSection({ profile }: { profile: Profile }) {
           title="Passport"
           note="Only when an application or visa step asks for it."
         >
+          <PassportStatus profile={profile} />
           {field('passport_number', 'Number', 'text', 'Stored encrypted')}
           {field('passport_country', 'Issuing country')}
           {field('passport_issue_date', 'Issued', 'date')}

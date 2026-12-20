@@ -10,6 +10,7 @@ from .. import clock
 from ..db import Conn
 from ..schemas import Preferences
 from ..schemas_profile import (
+    Passport,
     Aps,
     ApsIn,
     Calc,
@@ -305,6 +306,19 @@ def _grouped(rows: list[dict], key: str) -> dict[UUID, list[dict]]:
     return groups
 
 
+def passport_status(expiry: date | None, preferences: Preferences, today: date) -> Passport | None:
+    """It must outlast today, and the chosen intake, by the warning period."""
+    from .finance import add_months  # finance imports this module
+
+    if not expiry:
+        return None
+    intake = preferences.intake.get(preferences.country)
+    start = date(intake.year, countries.INTAKE_MONTH[intake.term], 1) if intake else today
+    needed = add_months(max(today, start), countries.PASSPORT_WARNING_MONTHS)
+    status = "expired" if expiry < today else "expiring" if expiry < needed else "valid"
+    return Passport(status=status, needed_until=needed)
+
+
 def read_profile(
     conn: Conn, user_id: UUID, cipher: FieldCipher, preferences: Preferences
 ) -> Profile:
@@ -366,8 +380,10 @@ def read_profile(
         for row in _rows(conn, "experience_project", user_id, "start_date desc nulls last, title")
     ]
 
+    personal = read_personal(conn, user_id, cipher)
     profile = Profile(
-        personal=read_personal(conn, user_id, cipher),
+        personal=personal,
+        passport=passport_status(personal.passport_expiry_date, preferences, today),
         educations=educations,
         semesters=semesters,
         cgpa=cgpa,

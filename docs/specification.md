@@ -234,6 +234,10 @@ Dashboard, My Profile, Universities, Calendar, Finance, AI Copilot, Settings. Si
 
 Share of applications managed here; less re-entry; extraction accuracy and correction rate by document type; mismatches caught; syllabus match rate; missing items found before deadlines; tasks on time; requirements with source and date; time to add a programme; zero unauthorised access; share of use on the phone.
 
+## Changes agreed on 20 December 2026
+
+- 10th and 12th marksheets keep no older versions. Replacing or deleting one removes it (to the bin) with its older versions and clears everything entered for that standard, typed values included, after a confirmation. While another file for it remains, only the values read from the removed one are cleared.
+
 ## Changes agreed on 18 December 2026 (audit follow-up)
 
 These override the sections above where they differ.

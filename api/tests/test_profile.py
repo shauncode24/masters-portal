@@ -1,5 +1,6 @@
 """Profile sections, documents and reading them. All documents here are synthetic."""
 
+from datetime import date, timedelta
 import json
 import zipfile
 from io import BytesIO
@@ -414,6 +415,30 @@ def test_extraction_never_replaces_what_the_user_settled(client, worker, alice):
                            headers=alice.headers))
     kept = {f["label"] for f in report if f["status"] == "kept"}
     assert kept == {"Board", "Mathematics: Marks"}
+
+
+def test_a_replaced_or_deleted_marksheet_takes_its_values_with_it(client, worker, alice):
+    profile, document = read(client, worker, alice, "school10", pdf(MARKSHEET))
+    record = level(profile, "school10")
+    subjects = record["subjects"]
+    subjects[0]["marks"] = "82"
+    body = {k: record[k] for k in ("board", "end_year", "printed_percentage")}
+    # Saved and edited values go with the file too.
+    put(client, alice, "education/school10", {**body, "institution": "Typed", "subjects": subjects})
+
+    newer = [line.replace("Mathematics 95", "Mathematics 91") for line in MARKSHEET]
+    replaced = ok(upload(client, alice, "school10", pdf(newer), replaces=document["id"]), 201)
+    assert [d["id"] != document["id"] for d in replaced["documents"]] == [True]
+    assert not [e for e in replaced["educations"] if e["level"] == "school10"]
+    assert worker.run_once()
+    again = level(get_profile(client, alice), "school10")
+    assert [s["marks"] for s in again["subjects"]] == ["80", "91", "90"]
+    assert again["institution"] != "Typed"
+
+    [current] = get_profile(client, alice)["documents"]
+    after = ok(client.delete(f"/api/documents/{current['id']}", headers=alice.headers))
+    assert after["documents"] == []
+    assert not [e for e in after["educations"] if e["level"] == "school10"]
 
 
 def test_editing_and_confirming_protect_a_value_from_a_new_reading(client, worker, alice):

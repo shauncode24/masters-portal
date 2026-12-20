@@ -1,4 +1,5 @@
 // What the dashboard and the sidebar tell the user to look at, worked out from the profile.
+import { openFlags } from './dismissed'
 import type { Profile } from './profile'
 
 export interface Attention {
@@ -22,27 +23,68 @@ export function reviewCount(profile: Profile | undefined) {
   return records.size
 }
 
-/** Profile sections holding a value that was read and not confirmed, or one that fails a check. */
-export function sectionsToCheck(profile: Profile) {
-  const sections = new Set<string>()
+export interface Cause {
+  code: string
+  message: string
+  /** Values waiting to be checked: ignoring this confirms these records. */
+  records?: { record_id: string; record_type: Profile['provenance'][number]['record_type'] }[]
+}
+
+/** Why each profile section asks for a look. A section with nothing left open is not listed. */
+export function sectionCauses(profile: Profile) {
+  const causes = new Map<string, Cause[]>()
+  const add = (section: string, ...found: Cause[]) => {
+    if (found.length) causes.set(section, [...(causes.get(section) ?? []), ...found])
+  }
   const schools = new Map<string, string>()
   for (const e of profile.educations) {
     schools.set(e.id, e.level)
     for (const subject of e.subjects) schools.set(subject.id, e.level)
-    if (e.percentage?.flags.length) sections.add(e.level)
+    add(e.level, ...openFlags(e.percentage?.flags))
   }
+  for (const s of profile.semesters) {
+    add('bachelor', ...openFlags(s.gpa.flags).map((f) => ({ ...f, message: `Semester ${s.number}: ${f.message}` })))
+  }
+  add('bachelor', ...openFlags(profile.cgpa.flags))
+
+  const bySection = new Map<string, Profile['provenance']>()
   for (const p of profile.provenance) {
     if (!((p.source === 'extracted' && !p.confirmed) || !p.valid)) continue
     const type: string = p.record_type
-    if (type === 'education' || type === 'subject') {
-      const level = schools.get(p.record_id)
-      if (level) sections.add(level)
-    } else if (type === 'semester' || type === 'course') sections.add('bachelor')
-    else sections.add(type === 'test' ? 'tests' : type)
+    const section =
+      type === 'education' || type === 'subject'
+        ? schools.get(p.record_id)
+        : type === 'semester' || type === 'course'
+          ? 'bachelor'
+          : type === 'test'
+            ? 'tests'
+            : type
+    if (section) bySection.set(section, [...(bySection.get(section) ?? []), p])
   }
-  if (profile.cgpa.flags.length || profile.semesters.some((s) => s.gpa.flags.length)) sections.add('bachelor')
-  return sections
+  for (const [section, found] of bySection) {
+    const wrong = found.filter((p) => !p.valid)
+    if (wrong.length) {
+      const fields = [...new Set(wrong.map((p) => p.field.replace(/_/g, ' ')))].join(', ')
+      add(section, ...openFlags([{
+        code: `invalid:${wrong.map((p) => `${p.record_id}.${p.field}`).sort().join()}`,
+        message: `${plural(wrong.length, 'value')} may be wrong (${fields}).`,
+      }]))
+    }
+    const waiting = found.filter((p) => p.valid)
+    if (waiting.length) {
+      const records = new Map(waiting.map((p) => [p.record_id, { record_id: p.record_id, record_type: p.record_type }]))
+      add(section, {
+        code: 'unconfirmed',
+        message: `${plural(waiting.length, 'value')} read from your documents ${waiting.length === 1 ? 'is' : 'are'} not checked yet.`,
+        records: [...records.values()],
+      })
+    }
+  }
+  return causes
 }
+
+/** Profile sections holding a value that was read and not confirmed, or one that fails a check. */
+export const sectionsToCheck = (profile: Profile) => new Set(sectionCauses(profile).keys())
 
 /** The document to put beside a section under review: where a value to check was read from. */
 export function toReview(profile: Profile, section: string): { documentId: string; page: number } | null {
@@ -75,7 +117,7 @@ export function attention(profile: Profile, resumeStep?: string | null): Attenti
   const items: Attention[] = []
 
   for (const education of profile.educations) {
-    for (const flag of education.percentage?.flags ?? []) {
+    for (const flag of openFlags(education.percentage?.flags)) {
       items.push({
         key: `${education.id}-${flag.code}`,
         kind: 'warning',
@@ -87,7 +129,7 @@ export function attention(profile: Profile, resumeStep?: string | null): Attenti
     }
   }
   for (const semester of profile.semesters) {
-    for (const flag of semester.gpa.flags) {
+    for (const flag of openFlags(semester.gpa.flags)) {
       items.push({
         key: `semester-${semester.number}-${flag.code}`,
         kind: 'warning',
@@ -98,7 +140,7 @@ export function attention(profile: Profile, resumeStep?: string | null): Attenti
       })
     }
   }
-  for (const flag of profile.cgpa.flags) {
+  for (const flag of openFlags(profile.cgpa.flags)) {
     items.push({
       key: `cgpa-${flag.code}`,
       kind: 'warning',

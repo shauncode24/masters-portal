@@ -72,6 +72,19 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
       }),
     ),
   )
+  // Closing a warning says the figures have been looked at, so what was read counts as checked.
+  // Without this the tab would go on asking for a look.
+  const confirm = useProfileChange(async () => {
+    const waiting = profile.provenance.filter(
+      (p) => p.source === 'extracted' && !p.confirmed && [record, ...(record?.subjects ?? [])].some((r) => r?.id === p.record_id),
+    )
+    const records = new Map(waiting.map((p) => [p.record_id, p.record_type]))
+    let latest = profile
+    for (const [record_id, record_type] of records) {
+      latest = await call(api.POST('/api/profile/confirm', { body: asInput({ record_type, record_id }) }))
+    }
+    return latest
+  })
   const { draft } = form
   const rows = draft.subjects
   const change = (index: number, patch: Partial<Row>) =>
@@ -143,6 +156,8 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
         {/* First while there is nothing to read; once a file is there, the result leads. */}
         {!file && fill}
 
+        {/* Nothing to show a result of until there is a file or a figure. */}
+        {(file || computed || record?.printed_percentage) && (
         <Panel
           title="Result"
           note="Worked out from the subject marks below, then checked against the printed figure."
@@ -187,8 +202,9 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
               note={verdict === '—' ? 'Needs both figures' : undefined}
             />
           </div>
-          <Flags calc={record?.percentage} />
+          <Flags calc={record?.percentage} onDismiss={() => confirm.mutate()} />
         </Panel>
+        )}
 
         <Panel title="Details">
           {field('board', 'Board')}
@@ -292,7 +308,7 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
             </div>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent/10 px-4 py-1">
               <span className="text-sm font-medium">Percentage on the marksheet</span>
-              <div className="w-24">
+              <div className="w-32 shrink-0">
                 <QuietCell
                   label="Percentage"
                   align

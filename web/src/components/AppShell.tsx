@@ -295,6 +295,11 @@ export function AppShell() {
   const first = `/${pathname.split('/')[1]}`
   // The Copilot is exactly one screen tall: its conversation scrolls, the page does not.
   const fitted = first === '/copilot'
+  // The top bar and the page below share their width and side margins, so their edges line up.
+  const width =
+    fitted || ['/', '/universities', '/calendar', '/finance', '/settings', '/visa', '/profile'].includes(first)
+      ? 'w-full lg:px-5'
+      : 'mx-auto w-full max-w-6xl lg:px-8'
   const title =
     ALL.find((destination) => destination.to === first)?.label ??
     (first === '/search' ? 'Search' : 'Not found')
@@ -328,7 +333,7 @@ export function AppShell() {
       </aside>
 
       <header className="sticky top-0 z-10 border-b border-border bg-surface pt-[env(safe-area-inset-top)]">
-        <div className="flex min-h-16 items-center gap-2 px-4 lg:min-h-12 lg:gap-3 lg:px-8">
+        <div className={`flex min-h-16 items-center gap-2 px-4 lg:min-h-12 lg:gap-3 ${width}`}>
           <SearchBox />
           <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
             <CountryToggle />
@@ -341,15 +346,12 @@ export function AppShell() {
       </header>
 
       {/* Bottom padding keeps content clear of the phone tab bar. */}
-      {/* The dashboard, profile, universities and calendar use the full width, with a small margin at each end. */}
       <main
-        className={fitted ? 'flex min-h-0 w-full flex-1 flex-col gap-6 overflow-y-auto px-4 pt-6 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:px-5 lg:pb-3' : `mx-auto px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10 ${
-          pathname === '/' || pathname.startsWith('/universities') || pathname.startsWith('/calendar') || pathname.startsWith('/finance') || pathname.startsWith('/settings') || pathname.startsWith('/visa')
-            ? 'space-y-6 lg:px-5'
-            : pathname.startsWith('/profile')
-              ? 'space-y-3 lg:px-5'
-              : 'max-w-6xl space-y-6 lg:px-8'
-        }`}
+        className={
+          fitted
+            ? 'flex min-h-0 w-full flex-1 flex-col gap-6 overflow-y-auto px-4 pt-6 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:px-5 lg:pb-3'
+            : `px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10 ${first === '/profile' ? 'space-y-3' : 'space-y-6'} ${width}`
+        }
       >
         <InstallHint />
         <Reminders />

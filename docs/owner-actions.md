@@ -19,6 +19,7 @@ Never write passwords or keys in this file. Keep them in a password manager.
 
 ## Now
 
+- [ ] Run `.\run` again so the API gets the marksheet and passport changes, then try replacing and deleting a 10th or 12th marksheet
 - [ ] Look over the new sign-up consent boxes and the restyled `/privacy` page
 - [ ] Before hosting: apply migration `20261231020000_signup_ai_consent.sql` to the hosted database along with the others
 - [ ] Run `.\run` again so the API gets privacy policy `draft-3`, then accept it when asked, and read the new AI paragraph at `/privacy`
