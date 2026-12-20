@@ -34,6 +34,8 @@ class Preferences(BaseModel):
     # Used where a currency or time zone has to be picked; null follows the country and the device.
     display_currency: Currency | None = None
     timezone: str | None = None
+    # Weighted by credits, or the plain mean of the semester averages.
+    cgpa_method: Literal["credits", "average"] = "credits"
 
 
 class Me(BaseModel):
@@ -58,6 +60,7 @@ class MeUpdate(Strict):
     email_reminders: bool | None = None
     display_currency: Currency | None = None
     timezone: str | None = Field(default=None, max_length=60)
+    cgpa_method: Literal["credits", "average"] | None = None
 
 
 class ConsentIn(Strict):

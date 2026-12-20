@@ -367,7 +367,8 @@ def read_profile(
         gpa = _calc(marks.semester_gpa(semester, scale))
         semesters.append(SemesterOut(**row, courses=own, gpa=gpa))
     bachelor = next((e for e in educations if e.level == "bachelor"), None)
-    cgpa = _calc(marks.cgpa(calculated, scale, bachelor.printed_cgpa if bachelor else None))
+    method = marks.average_cgpa if preferences.cgpa_method == "average" else marks.cgpa
+    cgpa = _calc(method(calculated, scale, bachelor.printed_cgpa if bachelor else None))
 
     today = clock.today()
     tests = [

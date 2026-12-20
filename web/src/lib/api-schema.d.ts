@@ -3847,6 +3847,8 @@ export interface components {
             display_currency?: ("INR" | "USD" | "EUR") | null;
             /** Timezone */
             timezone?: string | null;
+            /** Cgpa Method */
+            cgpa_method?: ("credits" | "average") | null;
         };
         /** Message */
         Message: {
@@ -4276,6 +4278,12 @@ export interface components {
             display_currency?: ("INR" | "USD" | "EUR") | null;
             /** Timezone */
             timezone?: string | null;
+            /**
+             * Cgpa Method
+             * @default credits
+             * @enum {string}
+             */
+            cgpa_method: "credits" | "average";
         };
         /** Profile */
         Profile: {

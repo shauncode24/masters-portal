@@ -286,16 +286,18 @@ export function Segmented<T extends string>({
   value,
   options,
   onChange,
+  small,
 }: {
   label: string
   value: T
   options: { value: T; label: string }[]
   onChange: (value: T) => void
+  small?: boolean
 }) {
   const id = useId()
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      <span id={id} className="text-sm text-text-muted">
+    <div className={`flex flex-wrap items-center ${small ? 'gap-2' : 'gap-4'}`}>
+      <span id={id} className={`text-text-muted ${small ? 'text-xs' : 'text-sm'}`}>
         {label}
       </span>
       <div
@@ -310,7 +312,7 @@ export function Segmented<T extends string>({
             role="radio"
             aria-checked={value === option.value}
             onClick={() => onChange(option.value)}
-            className={`min-h-9 rounded-md px-4 text-sm transition-colors duration-150 ${
+            className={`rounded-md transition-colors duration-150 ${small ? 'min-h-9 px-2 text-xs lg:min-h-7' : 'min-h-9 px-4 text-sm'} ${
               value === option.value
                 ? 'bg-surface font-medium text-text shadow-card'
                 : 'text-text-muted'

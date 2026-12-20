@@ -15,7 +15,7 @@ from ..pipeline import files
 from ..pipeline.templates import Template, kind_of
 from ..schemas_profile import Document
 from . import bin as bin_
-from . import jobs
+from . import jobs, provenance
 from .activity import log
 from .storage import Storage
 
@@ -160,13 +160,8 @@ def upload(
              digest, path, view_path, len(view or b""), pages,
              extraction],
         )
-        if old and slot in _SINGLE_VERSION:
-            _discard(conn, user_id, old, document_id)
-        elif old:
-            conn.execute(
-                "update app.document set superseded_by = %s where id = %s and user_id = %s",
-                [document_id, old["id"], user_id],
-            )
+        if old:
+            _discard(conn, user_id, old, document_id, reading=extraction == "queued")
         if slot == "syllabus":
             jobs.enqueue(conn, user_id, "syllabus", {"document_id": str(document_id)})
         elif extraction == "queued":
@@ -187,15 +182,17 @@ def upload(
     return document_id
 
 
-# Slots that keep no older versions.
-_SINGLE_VERSION = ("school10", "school12")
+def _is_marksheet(slot: str) -> bool:
+    return slot in ("school10", "school12") or slot.startswith("semester:")
 
 
-def _discard(conn: Conn, user_id: UUID, row: dict, replacement: UUID | None = None) -> None:
-    """Bin a marksheet and its older versions, and what was entered for that standard with them.
+def _discard(conn: Conn, user_id: UUID, row: dict, replacement: UUID | None = None, reading: bool = False) -> None:
+    """Bin a file and its older versions; for a marksheet, what was entered from it goes too.
 
-    While another file for it remains, only the values read from the binned ones are cleared.
+    While another file for the same place remains, only the values read from the binned ones are
+    cleared. `reading` says the replacement is about to be read.
     """
+    slot = row["slot"]
     ids = [r["id"] for r in conn.execute(
         "with recursive chain as (select %(id)s::uuid as id union "
         "select d.id from app.document d join chain c on d.superseded_by = c.id where d.user_id = %(user)s) "
@@ -203,13 +200,17 @@ def _discard(conn: Conn, user_id: UUID, row: dict, replacement: UUID | None = No
         {"id": row["id"], "user": user_id},
     ).fetchall()]
     kept = [*ids, replacement] if replacement else ids
-    if conn.execute(
+    if not _is_marksheet(slot):
+        pass
+    elif conn.execute(
         "select 1 from app.document where user_id = %s and slot = %s and superseded_by is null "
-        "and not (id = any(%s))", [user_id, row["slot"], kept],
+        "and not (id = any(%s))", [user_id, slot, kept],
     ).fetchone():
-        _retract(conn, user_id, row["slot"], ids)
+        _retract(conn, user_id, slot, ids)
+    elif slot.startswith("semester:") and replacement and reading:
+        _await_semester(conn, user_id, slot, replacement)
     else:
-        _clear(conn, user_id, row["slot"])
+        _clear(conn, user_id, slot)
     for document_id in ids:
         if replacement:
             # Checklist and letter links move to the new file.
@@ -220,77 +221,109 @@ def _discard(conn: Conn, user_id: UUID, row: dict, replacement: UUID | None = No
                 )
         bin_.keep_document(conn, user_id, document_id)
         conn.execute("delete from app.document where id = %s and user_id = %s", [document_id, user_id])
-        log(conn, user_id, "document.deleted", {"document_id": str(document_id), "slot": row["slot"], "name": row["filename"]})
+        log(conn, user_id, "document.deleted", {"document_id": str(document_id), "slot": slot, "name": row["filename"]})
 
 
-def _clear(conn: Conn, user_id: UUID, level: str) -> None:
-    """Everything entered for one school standard, typed values included."""
+# What a marksheet fills: the record, its provenance name, its rows, theirs, and the column linking them.
+_SCHOOL = ("education_record", "education", "subject_row", "subject", "education_id")
+_SEMESTER = ("semester", "semester", "academic_course", "course", "semester_id")
+
+
+def _filled_by(conn: Conn, user_id: UUID, slot: str):
+    """The record a marksheet slot fills, with the ids of its rows; None when nothing is entered."""
+    kind, _, part = slot.partition(":")
+    names, column, value = (_SEMESTER, "number", int(part)) if kind == "semester" else (_SCHOOL, "level", slot)
+    table, _, child, _, link = names
     record = conn.execute(
-        "select id from app.education_record where user_id = %s and level = %s for update", [user_id, level]
+        f"select id from app.{table} where user_id = %s and {column} = %s for update", [user_id, value]
     ).fetchone()
     if not record:
-        return
-    conn.execute(
-        "delete from app.field_provenance where user_id = %(user)s and (record_id = %(id)s or record_id in "
-        "(select id from app.subject_row where education_id = %(id)s and user_id = %(user)s))",
-        {"user": user_id, "id": record["id"]},
-    )
-    # The subjects go with it.
-    conn.execute("delete from app.education_record where id = %s and user_id = %s", [record["id"], user_id])
-
-
-def _retract(conn: Conn, user_id: UUID, level: str, ids: list[UUID]) -> None:
-    """Clear the values read from these files, saved or not. What the user typed or edited stays."""
-    record = conn.execute(
-        "select id from app.education_record where user_id = %s and level = %s for update", [user_id, level]
-    ).fetchone()
-    if not record:
-        return
-    subjects = [r["id"] for r in conn.execute(
-        "select id from app.subject_row where user_id = %s and education_id = %s", [user_id, record["id"]]
+        return None
+    rows = [r["id"] for r in conn.execute(
+        f"select id from app.{child} where user_id = %s and {link} = %s", [user_id, record["id"]]
     ).fetchall()]
-    records = [record["id"], *subjects]
-    found = conn.execute(
+    return names, record["id"], rows
+
+
+def _forget(conn: Conn, user_id: UUID, ids: list[UUID]) -> None:
+    conn.execute("delete from app.field_provenance where user_id = %s and record_id = any(%s)", [user_id, ids])
+
+
+def _clear(conn: Conn, user_id: UUID, slot: str) -> None:
+    """Everything entered for one school standard or semester, typed values included."""
+    found = _filled_by(conn, user_id, slot)
+    if not found:
+        return
+    (table, *_), record_id, rows = found
+    _forget(conn, user_id, [record_id, *rows])
+    # The rows go with it.
+    conn.execute(f"delete from app.{table} where id = %s and user_id = %s", [record_id, user_id])
+
+
+def _await_semester(conn: Conn, user_id: UUID, slot: str, document_id: UUID) -> None:
+    """Empty a semester for the file replacing its marksheet.
+
+    Course names stay until that file is read, so a course in both keeps its syllabus and ECTS
+    details. Each is marked as the new file's with no page; `drop_unread` removes those still so.
+    """
+    found = _filled_by(conn, user_id, slot)
+    if not found:
+        return
+    _, record_id, courses = found
+    _forget(conn, user_id, [record_id, *courses])
+    conn.execute("update app.semester set printed_gpa = null where id = %s and user_id = %s", [record_id, user_id])
+    conn.execute(
+        "update app.academic_course set grade = null, marks = null, maximum = null, credits = null, "
+        "grade_points = null where semester_id = %s and user_id = %s", [record_id, user_id],
+    )
+    for course_id in courses:
+        for field in ("name", "code"):
+            provenance.mark_extracted(conn, user_id, "course", course_id, field, document_id, None, None, True)
+
+
+def drop_unread(conn: Conn, user_id: UUID, document_id: UUID) -> None:
+    """Courses of a replaced marksheet that the new file did not list."""
+    ids = [r["record_id"] for r in conn.execute(
+        "select record_id from app.field_provenance where user_id = %s and document_id = %s "
+        "and record_type = 'course' and field = 'name' and page is null", [user_id, document_id],
+    ).fetchall()]
+    if ids:
+        conn.execute("delete from app.academic_course where user_id = %s and id = any(%s)", [user_id, ids])
+        _forget(conn, user_id, ids)
+
+
+def _retract(conn: Conn, user_id: UUID, slot: str, ids: list[UUID]) -> None:
+    """Clear the values read from these files, saved or not. What the user typed or edited stays."""
+    found = _filled_by(conn, user_id, slot)
+    if not found:
+        return
+    (table, parent, child, child_type, _), record_id, rows = found
+    values = conn.execute(
         "select record_type, record_id, field, source, document_id from app.field_provenance "
-        "where user_id = %s and record_type in ('education', 'subject') and record_id = any(%s)",
-        [user_id, records],
+        "where user_id = %s and record_type in (%s, %s) and record_id = any(%s)",
+        [user_id, parent, child_type, [record_id, *rows]],
     ).fetchall()
-    gone = [f for f in found if f["source"] == "extracted" and f["document_id"] in (*ids, None)]
-    typed = {f["record_id"] for f in found if f["source"] != "extracted"}
-    # A subject the file added goes as a whole, unless the user has worked on it.
-    rows = {f["record_id"] for f in gone if f["record_type"] == "subject" and f["field"] == "name"} - typed
+    gone = [f for f in values if f["source"] == "extracted" and f["document_id"] in (*ids, None)]
+    typed = {f["record_id"] for f in values if f["source"] != "extracted"}
+    # A row the file added goes as a whole, unless the user has worked on it.
+    whole = {f["record_id"] for f in gone if f["record_type"] == child_type and f["field"] == "name"} - typed
     for f in gone:
-        if f["record_id"] not in rows:
-            table = "education_record" if f["record_type"] == "education" else "subject_row"
+        if f["record_id"] not in whole:
             conn.execute(
                 sql.SQL("update app.{} set {} = null where id = %s and user_id = %s").format(
-                    sql.Identifier(table), sql.Identifier(f["field"])),
+                    sql.Identifier(table if f["record_type"] == parent else child), sql.Identifier(f["field"])),
                 [f["record_id"], user_id],
             )
         conn.execute(
             "delete from app.field_provenance where user_id = %s and record_id = %s and field = %s",
             [user_id, f["record_id"], f["field"]],
         )
-    if rows:
-        conn.execute("delete from app.subject_row where user_id = %s and id = any(%s)", [user_id, list(rows)])
-        conn.execute("delete from app.field_provenance where user_id = %s and record_id = any(%s)", [user_id, list(rows)])
+    if whole:
+        conn.execute(f"delete from app.{child} where user_id = %s and id = any(%s)", [user_id, list(whole)])
+        _forget(conn, user_id, list(whole))
 
 
 def delete(conn: Conn, storage: Storage, user_id: UUID, document_id: UUID) -> None:
-    """To the bin: the file itself stays until the bin is emptied."""
-    row = get_row(conn, user_id, document_id)
-    if row["slot"] in _SINGLE_VERSION:
-        _discard(conn, user_id, row)
-        bin_.purge_expired(conn, storage, user_id)
-        return
-    bin_.keep_document(conn, user_id, document_id)
-    # Older versions stay older. Only removing the newest brings the one before it back.
-    conn.execute(
-        "update app.document set superseded_by = %s where superseded_by = %s and user_id = %s",
-        [row["superseded_by"], document_id, user_id],
-    )
-    conn.execute(
-        "delete from app.document where id = %s and user_id = %s", [document_id, user_id]
-    )
-    log(conn, user_id, "document.deleted", {"document_id": str(document_id), "slot": row["slot"], "name": row["filename"]})
+    """To the bin, with any older version: the file itself stays until the bin is emptied."""
+    _discard(conn, user_id, get_row(conn, user_id, document_id))
     bin_.purge_expired(conn, storage, user_id)

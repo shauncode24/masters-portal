@@ -23,9 +23,12 @@ export function useAccount(): Me {
 }
 
 function preview(me: Me, change: MeUpdate): Me {
-  return change.country
-    ? { ...me, preferences: { ...me.preferences, country: change.country } }
-    : me
+  const { country, cgpa_method } = change
+  if (!country && !cgpa_method) return me
+  return {
+    ...me,
+    preferences: { ...me.preferences, ...(country && { country }), ...(cgpa_method && { cgpa_method }) },
+  }
 }
 
 export function useUpdateMe() {

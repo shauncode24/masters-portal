@@ -25,7 +25,8 @@ import { Button, controlClass, Notice } from '../ui'
 import { useViewer } from './viewerContext'
 
 const ACCEPT = 'application/pdf,image/*,.heic,.heif'
-const SINGLE_VERSION = ['school10', 'school12']
+/** A marksheet: what was entered from it goes when it does. */
+const singleVersion = (slot: string) => slot === 'school10' || slot === 'school12' || slot.startsWith('semester:')
 const action = 'inline-flex min-h-9 items-center gap-1 px-2 text-compact font-medium text-accent'
 const path = (id: string) => ({ params: { path: { document_id: id } } })
 
@@ -137,7 +138,7 @@ export function Reading({ doc }: { doc: Doc }) {
 }
 
 /** One file, the same everywhere: its name, what can be done with it, and any problem. */
-function Entry({ doc, older }: { doc: Doc; older: Doc[] }) {
+function Entry({ doc }: { doc: Doc }) {
   const open = useViewer()
   const [title, setTitle] = useState(doc.title)
   const [renaming, setRenaming] = useState(false)
@@ -164,11 +165,12 @@ function Entry({ doc, older }: { doc: Doc; older: Doc[] }) {
   const error = replace.error ?? remove.error ?? retry.error ?? retitle.error
 
   // A marksheet keeps no older versions, and what was entered from it goes with it.
-  const single = SINGLE_VERSION.includes(doc.slot)
+  const single = singleVersion(doc.slot)
+  const period = doc.slot.startsWith('semester:') ? 'semester' : 'standard'
   const confirmRemove = (target: Doc) =>
     window.confirm(
       single
-        ? `Delete the file "${target.filename}"? The marks and details entered for this standard are cleared too.`
+        ? `Delete the file "${target.filename}"? The marks and details entered for this ${period} are cleared too.`
         : `Delete the file "${target.filename}"? This cannot be undone.`,
     ) &&
     remove.mutate(target.id)
@@ -225,10 +227,12 @@ function Entry({ doc, older }: { doc: Doc; older: Doc[] }) {
             Download
           </button>
           <Pick plain label="Replace" icon={Upload} onPick={(file) => {
-            const asked =
-              !single ||
-              window.confirm('Replace this file? The marks and details entered for this standard are cleared and read again.')
-            if (asked) replace.mutate(file)
+            const warning = single
+              ? `Replace this file? The marks and details entered for this ${period} are cleared and read again.`
+              : doc.slot === 'syllabus'
+                ? 'Replace this file? The syllabus text read from it, with your corrections, is removed and read again.'
+                : null
+            if (!warning || window.confirm(warning)) replace.mutate(file)
           }} />
           {(doc.extraction === 'failed' || doc.extraction === 'done') && (
             <button type="button" className={action} onClick={() => retry.mutate()}>
@@ -244,30 +248,6 @@ function Entry({ doc, older }: { doc: Doc; older: Doc[] }) {
         <p role="status" className="text-sm text-text-muted">
           Uploading…
         </p>
-      )}
-      {older.length > 0 && !single && (
-        <details className="text-sm">
-          <summary className="min-h-11 cursor-pointer py-2 text-text-muted">
-            Older versions ({older.length})
-          </summary>
-          <ul>
-            {older.map((previous) => (
-              <li key={previous.id} className="flex items-center gap-2">
-                <button
-                  type="button"
-                  className={`${action} min-w-0 flex-1`}
-                  onClick={() => open({ documentId: previous.id, page: 1 })}
-                >
-                  <span className="truncate">{previous.filename}</span>
-                </button>
-                <RemoveButton
-                  label={`Delete old ${previous.filename}`}
-                  onClick={() => confirmRemove(previous)}
-                />
-              </li>
-            ))}
-          </ul>
-        </details>
       )}
       {error && <Notice tone="danger">{error.message}</Notice>}
     </li>
@@ -295,13 +275,14 @@ export function Documents({
   const [over, setOver] = useState(false)
   const all = profile.documents.filter((d) => d.slot === slot)
   const current = all.filter((d) => !d.superseded)
-  const older = all.filter((d) => d.superseded)
+  // Letters, experience and projects take several files; everywhere else, one that can be replaced.
+  const several = slot === 'sop' || slot === 'lor' || slot.startsWith('experience:')
 
   function drop(event: DragEvent) {
     event.preventDefault()
     setOver(false)
     const file = event.dataTransfer.files[0]
-    if (file) add.mutate(file)
+    if (file && (several || !current.length)) add.mutate(file)
   }
 
   const files = (
@@ -344,12 +325,12 @@ export function Documents({
       )}
       {current.length > 0 && (
         <ul className="space-y-2">
-          {current.map((doc, index) => (
-            <Entry key={doc.id} doc={doc} older={index === 0 ? older : []} />
+          {current.map((doc) => (
+            <Entry key={doc.id} doc={doc} />
           ))}
         </ul>
       )}
-      {current.length > 0 && (
+      {several && current.length > 0 && (
         <div className={over ? 'rounded-lg bg-accent/10' : ''}>
           <Pick label="Add another file" icon={Upload} busy={add.isPending} onPick={(f) => add.mutate(f)} />
         </div>

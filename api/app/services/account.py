@@ -77,6 +77,8 @@ def update_me(conn: Conn, user_id: UUID, change: MeUpdate) -> None:
         preferences.display_currency = change.display_currency
     if "timezone" in sent:
         preferences.timezone = change.timezone
+    if change.cgpa_method is not None:
+        preferences.cgpa_method = change.cgpa_method
 
     # Keep any stored keys this version of the model does not know about.
     stored = {**row["preferences"], **preferences.model_dump(mode="json")}

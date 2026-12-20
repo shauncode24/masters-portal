@@ -1,6 +1,6 @@
 // A syllabus for a subject that has none: a section left over from the uploaded file, text
 // pasted in, or text read from a picture.
-import { useState, type ChangeEvent } from 'react'
+import { useEffect, useState, type ChangeEvent } from 'react'
 import { rowControl } from '../../components/rows'
 import { Button, Notice } from '../../components/ui'
 import {
@@ -13,8 +13,21 @@ import {
 } from '../../lib/syllabus'
 import { Printed } from './SyllabusText'
 
-export function AddSyllabus({ course, spare }: { course: CourseRow; spare: Section[] }) {
+export function AddSyllabus({
+  course,
+  spare,
+  onDirty,
+}: {
+  course: CourseRow
+  spare: Section[]
+  /** Told whether something typed is waiting to be saved. */
+  onDirty?: (dirty: boolean) => void
+}) {
   const [text, setText] = useState('')
+  useEffect(() => {
+    onDirty?.(Boolean(text.trim()))
+    return () => onDirty?.(false)
+  }, [text, onDirty])
   const read = useReadTyped()
   const preview = usePreviewTyped()
   const save = useAddTyped()

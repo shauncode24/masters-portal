@@ -6,6 +6,16 @@ Update this after any task that changes something.
 
 **Header, profile and marksheets (20 December 2026, not committed, owner's request).** The top bar now has the same width and margins as the page. Profile: tabs stick under the top bar; the "Upload document" button is gone (uploads are still under Review queue); the passport section shows Valid, Expiring soon or Expired (worked out by the server, six months past the intake); "Values read from this file" and the "Filled N of N" sentences are gone. 10th and 12th keep no older versions: replacing or deleting a marksheet bins it and its older versions and clears everything entered for that standard, typed values included (with another file still there, only what was read from the binned one).
 
+**No older versions; syllabus headings bold (20 December 2026, not committed).** Replacing any file now bins the old one (for a syllabus file, its sections go with it, after a confirmation); the "Older versions" list is gone. In syllabus text, module lines and rows and the main headings are bold. Syllabus tables no longer get empty sliver columns (near-identical column edges are now one edge), so the Total row lines up.
+
+**Syllabus by semester (20 December 2026, not committed).** Each semester's subjects are in their own foldable panel showing how many lack a syllabus. A subject opens in a dialog (its syllabus text, or the ways to add one). That dialog and the semester one are wide and close on Escape or a click outside (asking first if something is unsaved).
+
+**One file per place (20 December 2026, not committed).** "Add another file" remains only for SOP, LOR, experience and projects; elsewhere the file is replaced.
+
+**CGPA method (20 December 2026, not committed).** A switch on the B.Tech CGPA panel: credit weighted (default) or the plain average of the semester GPAs. Saved with the account (`cgpa_method`), so eligibility and grade conversion use the same figure.
+
+**B.Tech semesters (20 December 2026, not committed).** Semester marksheets keep no older versions either: replacing one blanks the semester, then courses the new file lists keep their syllabus and ECTS details and the rest are removed; deleting the last one removes the semester. The "Jump to" row is gone; a semester opens in a dialog (not a dropdown) with its figures, a link to its subjects on the Syllabus tab, and the document viewer inside it.
+
 **Calculation warnings can be closed (20 December 2026, not committed).** Each has a close button; the choice is kept per device and a warning with new wording shows again. A closed warning also leaves the tab mark and the lists of things to check; on 10th and 12th, closing one also confirms the values read for that standard. Pointing at a marked tab opens a box with each cause and an Ignore button (ignoring unchecked values confirms them).
 
 **Header and dashboard (20 December 2026, not committed, owner's request).** The theme button is the same height as the US / Germany switch. Dashboard: a thin full-width application readiness bar, with no text, on the heading divider; Coming up badges are Overdue, Due soon (7 days) or Upcoming (30 days), with none for term start or applications opening; the "What changed" section is removed (programme pages keep theirs). Its sections fade in one after another and its bars fill, unless reduced motion is on.

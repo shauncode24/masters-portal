@@ -12,7 +12,7 @@ from ..pipeline.read import Line, lines, read_pages
 from ..pipeline.templates import Template, classify, extract, kind_of
 from ..services.context import sync
 from ..services.crypto import FieldCipher
-from ..services.documents import MAX_READ_PAGES, viewable
+from ..services.documents import MAX_READ_PAGES, drop_unread, viewable
 from ..services.rates import Frankfurter
 from ..services import syllabus as syllabus_service
 from ..services.export import build_export
@@ -81,6 +81,8 @@ def read_document(context: JobContext) -> None:
             note = "This document was not recognised. Type the values with it beside the form."
             if other:
                 note = f"This looks like {other.name}, which belongs elsewhere. Nothing was filled."
+            with context.database.owner(context.user_id) as conn:
+                drop_unread(conn, context.user_id, document["id"])
             _finish(context, document_id, "no_template", note)
             return None
 
@@ -93,6 +95,7 @@ def read_document(context: JobContext) -> None:
             note = apply(
                 conn, context.user_id, document["id"], document["slot"], template, found
             )
+            drop_unread(conn, context.user_id, document["id"])
             if kind == "semester":
                 syllabus_service.rematch(conn, context.user_id)
         _finish(context, document_id, "done", note)

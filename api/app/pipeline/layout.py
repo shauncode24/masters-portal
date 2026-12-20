@@ -44,20 +44,26 @@ def _note(text: str) -> dict | None:
     return {"kind": "text", "heading": "", "lines": lines} if lines else None
 
 
-def _edges(values: list[float]) -> list[float]:
-    edges: list[float] = []
+def _edges(values: list[float]) -> list[list[float]]:
+    """The x positions gathered into column edges: each close to its neighbour is one edge.
+
+    Compared with the last one taken, not the first: a heading's cells sit a few points inside
+    the cells below, which leaves a run of near edges on both sides of one line.
+    """
+    edges: list[list[float]] = []
     for value in sorted(values):
-        if not edges or value - edges[-1] > _SAME_EDGE:
-            edges.append(value)
+        if edges and value - edges[-1][-1] <= _SAME_EDGE:
+            edges[-1].append(value)
+        else:
+            edges.append([value])
     return edges
 
 
 def _grid(rows: list[list[tuple[float, float, str]]]) -> list[list[dict]]:
     """Cells given as (left, right, text) laid out on shared columns, gaps filled with blanks."""
     edges = _edges([x for row in rows for left, right, _ in row for x in (left, right)])
-
-    def column(x: float) -> int:
-        return min(range(len(edges)), key=lambda i: abs(edges[i] - x))
+    at_edge = {x: i for i, edge in enumerate(edges) for x in edge}
+    column = at_edge.__getitem__
 
     placed = [
         [(column(left), column(right), text) for left, right, text in sorted(row)] for row in rows

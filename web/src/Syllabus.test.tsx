@@ -121,6 +121,11 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+// jsdom has no dialogs; marking it open is enough to reach what is inside.
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true
+}
+
 describe('syllabus', () => {
   it('asks before linking a suggestion, and flags a subject with no syllabus', async () => {
     render(

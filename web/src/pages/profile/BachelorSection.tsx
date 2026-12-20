@@ -1,12 +1,15 @@
-// The bachelor's degree: the CGPA, the grade scale, one row per semester (opening into its
-// marksheet and courses), then the degree details.
-import { ChevronDown, TriangleAlert } from 'lucide-react'
+// The bachelor's degree: the CGPA, the degree details, the grade scale and one row per semester,
+// which opens a dialog with its marksheet and courses.
+import { BookOpen, ChevronRight, TriangleAlert, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
+import { Modal } from '../../components/Modal'
 import { FillPanel } from '../../components/profile/Documents'
 import { Flags, Source } from '../../components/profile/Source'
+import { Viewer } from '../../components/profile/Viewer'
+import { ViewerContext, type Shown } from '../../components/profile/viewerContext'
 import { Form, RemoveButton, useDraft } from '../../components/form'
-import { Pill, Progress } from '../../components/layout'
+import { headButton, Pill, Progress } from '../../components/layout'
 import {
   AddButton,
   Cell,
@@ -14,6 +17,7 @@ import {
   QuietCell,
   RowField,
   RowSelect,
+  Segmented,
   StatTile,
 } from '../../components/rows'
 import { Button, Notice } from '../../components/ui'
@@ -26,6 +30,7 @@ import {
   type Profile,
   type Semester,
 } from '../../lib/profile'
+import { useAccount, useUpdateMe } from '../../lib/me'
 import { number, year } from './SchoolSection'
 
 function Degree({ profile }: { profile: Profile }) {
@@ -191,17 +196,19 @@ const courseColumnsPlain =
 const courseColumns =
   '@3xl:grid-cols-[minmax(0,1fr)_9rem_4.5rem_4.5rem_4.5rem_4.5rem_4.5rem_4.5rem] @3xl:items-center'
 
-/** The marksheet, courses and printed figure of one semester. */
-function SemesterEditor({
+/** The marksheet, courses and printed figure of one semester, in a dialog over the list. */
+function SemesterDialog({
   profile,
   number: semesterNumber,
   semester,
   label,
+  onClose,
 }: {
   profile: Profile
   number: number
   semester: Semester | undefined
   label: string
+  onClose: () => void
 }) {
   const form = useDraft({
     printed_gpa: text(semester?.printed_gpa),
@@ -251,8 +258,19 @@ function SemesterEditor({
       profile.provenance.some((p) => p.record_type === 'course' && p.record_id === id && !p.valid),
     )
 
-  return (
-    <div className="space-y-4 px-1 pt-2 pb-3">
+  // The document being looked at is shown in the dialog: the page's own viewer is behind it.
+  // From the review queue it is already open.
+  const [query] = useSearchParams()
+  const [shown, setShown] = useState<Shown | null>(() => {
+    const file = profile.documents.find((d) => !d.superseded && d.slot === `semester:${semesterNumber}`)
+    return query.has('review') && file ? { documentId: file.id, page: 1 } : null
+  })
+  const doc = shown && profile.documents.find((d) => d.id === shown.documentId)
+  const status = statusOf(semester)
+  const average = twoPlaces(semester?.gpa.value ?? semester?.printed_gpa)
+
+  const body = (
+    <div className="space-y-4">
       <FillPanel
         nested
         profile={profile}
@@ -388,6 +406,52 @@ function SemesterEditor({
       {remove.error && <Notice tone="danger">{remove.error.message}</Notice>}
     </div>
   )
+
+  return (
+    <Modal label={`Semester ${semesterNumber}`} dirty={form.dirty} onClose={onClose} className="sm:max-w-6xl!" outside>
+      {(close) => (
+        <ViewerContext.Provider value={setShown}>
+          <div className="flex max-h-dvh flex-col sm:max-h-[90dvh]">
+            <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-surface px-4 py-3 sm:px-5">
+              <div className="min-w-0 flex-1">
+                <h2 className="font-serif text-lg font-medium">Semester {semesterNumber}</h2>
+                <p className="text-xs text-text-muted">
+                  {semester?.gpa.credits ? `${semester.gpa.credits} credits` : 'No credits yet'}
+                  {average && ` · ${label} ${average}`}
+                </p>
+              </div>
+              <Pill tone={status.tone}>{status.label}</Pill>
+              <Link to={`/profile/syllabus#semester-${semesterNumber}`} className={headButton('outline')}>
+                <BookOpen aria-hidden className="size-4" />
+                Syllabus
+              </Link>
+              <button
+                type="button"
+                aria-label="Close"
+                title="Close"
+                onClick={close}
+                className="-mr-2 flex size-9 items-center justify-center rounded-lg text-text-muted hover:text-text"
+              >
+                <X aria-hidden className="size-4" />
+              </button>
+            </header>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+              {doc && (
+                <Viewer
+                  key={doc.id}
+                  doc={doc}
+                  page={shown.page}
+                  onPage={(page) => setShown({ documentId: doc.id, page })}
+                  onClose={() => setShown(null)}
+                />
+              )}
+              {body}
+            </div>
+          </div>
+        </ViewerContext.Provider>
+      )}
+    </Modal>
+  )
 }
 
 const columns = '@xl:grid-cols-[5.5rem_minmax(0,1fr)_4.5rem_4.5rem_9.5rem_2.5rem] @xl:items-center'
@@ -441,6 +505,8 @@ export function BachelorSection({ profile }: { profile: Profile }) {
   )
   const label = record?.gpa_label ?? 'SGPA'
   const numbers = Array.from({ length: count }, (_, i) => i + 1)
+  const method = useAccount().preferences.cgpa_method ?? 'credits'
+  const update = useUpdateMe()
   const cgpa = twoPlaces(profile.cgpa.value)
   const printed = twoPlaces(record?.printed_cgpa)
 
@@ -448,9 +514,25 @@ export function BachelorSection({ profile }: { profile: Profile }) {
     <div className="space-y-5">
       <Panel
         title="CGPA"
-        note={`Σ(grade points × credits) ÷ total credits${
-          profile.cgpa.credits ? `, over ${profile.cgpa.credits} credits` : ''
-        }. A semester with missing credits is left out until they are added.`}
+        note={
+          method === 'average'
+            ? `The ${label} of every semester, added up and divided by the number of semesters.`
+            : `Σ(grade points × credits) ÷ total credits${
+                profile.cgpa.credits ? `, over ${profile.cgpa.credits} credits` : ''
+              }. A semester with missing credits is left out until they are added.`
+        }
+        action={
+          <Segmented
+            small
+            label="Calculate by"
+            value={method}
+            onChange={(cgpa_method) => update.mutate({ cgpa_method })}
+            options={[
+              { value: 'credits', label: 'Credit weighted' },
+              { value: 'average', label: `Average of ${label}` },
+            ]}
+          />
+        }
       >
         <div className="grid gap-3 py-2 sm:grid-cols-3">
           <StatTile
@@ -513,28 +595,9 @@ export function BachelorSection({ profile }: { profile: Profile }) {
 
       <Panel
         title="Semesters"
-        note="Open a semester to upload its marksheet and check its courses."
+        note="Select a semester to upload its marksheet and check its courses."
       >
         <div className="@container space-y-2 py-1">
-          {numbers.length > 1 && (
-            <nav aria-label="Jump to a semester" className="flex flex-wrap items-center gap-1">
-              <span className="pr-1 text-xs text-text-muted">Jump to</span>
-              {numbers.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  aria-label={`Jump to semester ${n}`}
-                  onClick={() => {
-                    setSelected(n)
-                    requestAnimationFrame(() => document.getElementById(`semester-${n}`)?.scrollIntoView?.({ block: 'start' }))
-                  }}
-                  className={`min-h-11 min-w-11 rounded-md border text-compact font-medium lg:min-h-9 lg:min-w-9 ${selected === n ? 'border-accent text-accent' : 'border-border-strong'}`}
-                >
-                  {n}
-                </button>
-              ))}
-            </nav>
-          )}
           <div
             aria-hidden
             className={`mb-0! hidden gap-2 border-b border-border px-1 py-2 text-xs text-text-muted @xl:grid ${columns}`}
@@ -556,14 +619,15 @@ export function BachelorSection({ profile }: { profile: Profile }) {
               const file = filed.find((f) => f.n === n)
               const status = statusOf(semester)
               return (
-                <li key={n} id={`semester-${n}`} className="scroll-mt-20 border-b border-border">
+                <li key={n} className="border-b border-border">
+                  {/* The whole row opens it; the name is the button for keyboard and screen readers. */}
                   <div
-                    className={`grid grid-cols-2 items-center gap-2 px-1 py-2 ${selected === n ? 'bg-accent/5' : ''} ${columns}`}
+                    onClick={() => setSelected(n)}
+                    className={`grid cursor-pointer grid-cols-2 items-center gap-2 rounded-md px-1 py-2 transition-colors hover:bg-surface-muted ${columns}`}
                   >
                     <button
                       type="button"
-                      aria-expanded={selected === n}
-                      onClick={() => setSelected(selected === n ? null : n)}
+                      aria-haspopup="dialog"
                       className="min-h-9 text-left text-sm font-medium"
                     >
                       Semester {n}
@@ -586,27 +650,7 @@ export function BachelorSection({ profile }: { profile: Profile }) {
                     <Col label="Status">
                       <Pill tone={status.tone}>{status.label}</Pill>
                     </Col>
-                    <button
-                      type="button"
-                      aria-expanded={selected === n}
-                      aria-label={`Open semester ${n}`} title={`Open semester ${n}`}
-                      onClick={() => setSelected(selected === n ? null : n)}
-                      className="inline-flex size-9 items-center justify-center justify-self-end rounded-lg text-text-muted hover:bg-surface-muted"
-                    >
-                      <ChevronDown
-                        aria-hidden
-                        className={`size-4 transition-transform ${selected === n ? 'rotate-180' : ''}`}
-                      />
-                    </button>
-                  </div>
-                  {/* Hidden rather than removed, so typing survives closing it. */}
-                  <div hidden={selected !== n} className="px-1 pb-3">
-                    <SemesterEditor
-                      profile={profile}
-                      number={n}
-                      semester={semester}
-                      label={label}
-                    />
+                    <ChevronRight aria-hidden className="size-4 justify-self-end text-text-muted" />
                   </div>
                 </li>
               )
@@ -624,6 +668,17 @@ export function BachelorSection({ profile }: { profile: Profile }) {
           )}
         </div>
       </Panel>
+
+      {selected !== null && (
+        <SemesterDialog
+          key={selected}
+          profile={profile}
+          number={selected}
+          semester={profile.semesters.find((s) => s.number === selected)}
+          label={label}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </div>
   )
 }

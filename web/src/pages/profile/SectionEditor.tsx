@@ -1,5 +1,5 @@
 // Correcting a syllabus section in place: its paragraphs and table cells.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { rowControl } from '../../components/rows'
 import { Button, Notice } from '../../components/ui'
 import { useEditSection, type Block, type SectionDetail } from '../../lib/syllabus'
@@ -22,9 +22,11 @@ function tidy(blocks: Block[]): Block[] {
 export function SectionEditor({
   section,
   onClose,
+  onDirty,
 }: {
   section: SectionDetail
   onClose: () => void
+  onDirty?: (dirty: boolean) => void
 }) {
   // A section without a layout is edited as its plain text.
   const [blocks, setBlocks] = useState<Block[]>(() =>
@@ -33,6 +35,11 @@ export function SectionEditor({
       : [{ kind: 'text', heading: '', lines: section.body.split('\n'), rows: [] }],
   )
   const save = useEditSection(section.id)
+  const [first] = useState(blocks)
+  useEffect(() => {
+    onDirty?.(blocks !== first)
+    return () => onDirty?.(false)
+  }, [blocks, first, onDirty])
   const change = (index: number, patch: Partial<Block>) =>
     setBlocks(blocks.map((block, i) => (i === index ? { ...block, ...patch } : block)))
 

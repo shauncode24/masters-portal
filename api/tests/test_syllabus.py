@@ -4,6 +4,7 @@ from decimal import Decimal
 
 import pytest
 
+from app.pipeline import layout
 from app.pipeline import areas
 from app.pipeline import syllabus as rules
 from app.pipeline import typed
@@ -418,3 +419,15 @@ def test_a_section_can_be_corrected_and_restored(client, worker, alice, bob):
     assert detail["body"] == "Fixed\nMy own words."
     restored = ok(client.delete(path, headers=alice.headers))
     assert not restored["edited"] and "Widgets" in restored["body"]
+
+
+def test_a_heading_set_inside_its_column_adds_no_columns():
+    head = [(70, 107, "Module"), (118, 143, "Unit"), (153, 447, "Contents"), (458, 490, "Hrs"), (501, 525, "CO")]
+    module = [(65, 113, "1"), (113, 453, "Numbers"), (453, 495, "12"), (495, 531, "CO1")]
+    unit = [(113, 148, "1.1"), (148, 453, "Theorem")]
+    total = [(66, 453, "Total"), (453, 495, "45"), (495, 530, "--")]
+    grid = layout._grid([head, module, unit, total])
+    assert [sum(cell["span"] for cell in row) for row in grid] == [5, 5, 5, 5]
+    assert [cell["text"] for cell in grid[0]] == ["Module", "Unit", "Contents", "Hrs", "CO"]
+    assert [(cell["text"], cell["span"]) for cell in grid[3]] == [("Total", 3), ("45", 1), ("--", 1)]
+

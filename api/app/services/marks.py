@@ -239,3 +239,39 @@ def cgpa(
     if not gaps:
         _compare(result, printed, "cgpa_mismatch", "CGPA")
     return result
+
+
+def average_cgpa(
+    semesters: Sequence[Semester],
+    scale: dict[str, Decimal],
+    printed: Decimal | None = None,
+) -> Result:
+    """The plain mean of the semester averages: each semester counts once, whatever its credits.
+
+    A semester's average is the one computed from its courses, else the figure on its marksheet.
+    """
+    result = Result()
+    if not semesters:
+        return result
+    numbers = {s.number for s in semesters}
+    gaps = [str(n) for n in range(1, max(numbers) + 1) if n not in numbers]
+    if gaps:
+        result.flag("semester_missing", f"Semester {', '.join(gaps)} has not been entered.")
+
+    averages, incomplete = [], []
+    for sem in semesters:
+        value = semester_gpa(sem, scale).value
+        value = sem.printed_gpa if value is None else value
+        if value is not None:
+            averages.append(value)
+        elif any(c.grade is not None or c.grade_points is not None for c in sem.courses):
+            incomplete.append(str(sem.number))
+    if incomplete:
+        result.flag("semester_incomplete", f"Finish semester {', '.join(sorted(incomplete))} to get a CGPA.")
+        return result
+    if not averages:
+        return result
+    result.value = _round(sum(averages, Decimal(0)) / len(averages))
+    if not gaps:
+        _compare(result, printed, "cgpa_mismatch", "CGPA")
+    return result

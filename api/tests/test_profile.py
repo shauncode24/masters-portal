@@ -262,12 +262,9 @@ def test_the_original_is_kept_and_can_be_replaced_and_deleted(client, auth, alic
                       headers=alice.headers).status_code == 404
 
     replaced = ok(upload(client, alice, "sop", pdf(["Two"]), replaces=first["id"]), 201)
-    assert {d["id"] == first["id"]: d["superseded"] for d in replaced["documents"]} == {
-        True: True, False: False,
-    }
+    [second] = replaced["documents"]
+    assert second["id"] != first["id"]
 
-    after = ok(client.delete(f"/api/documents/{first['id']}", headers=alice.headers))
-    assert len(after["documents"]) == 1
     # The file waits in the bin; deleting it there removes it for good.
     assert len(list(auth.storage.paths(alice.id))) == 2
     [binned] = ok(client.get("/api/bin", headers=alice.headers))
@@ -275,23 +272,14 @@ def test_the_original_is_kept_and_can_be_replaced_and_deleted(client, auth, alic
     assert len(list(auth.storage.paths(alice.id))) == 1
 
 
-def test_versions_stay_in_order(client, alice):
-    ids = []
-    for text in ("one", "two", "three"):
-        form = {"replaces": ids[-1]} if ids else {}
-        documents = ok(upload(client, alice, "sop", pdf([text]), **form), 201)["documents"]
-        ids.append(next(d["id"] for d in documents if d["id"] not in ids))
+def test_no_older_versions_are_kept(client, alice):
+    first = ok(upload(client, alice, "sop", pdf(["one"])), 201)["documents"][0]
+    [second] = ok(upload(client, alice, "sop", pdf(["two"]), replaces=first["id"]), 201)["documents"]
 
-    wrong = upload(client, alice, "lor", pdf(["x"]), replaces=ids[2])
+    wrong = upload(client, alice, "lor", pdf(["x"]), replaces=second["id"])
     assert wrong.status_code == 400
 
-    def superseded():
-        return {d["id"]: d["superseded"] for d in get_profile(client, alice)["documents"]}
-
-    ok(client.delete(f"/api/documents/{ids[1]}", headers=alice.headers))
-    assert superseded() == {ids[0]: True, ids[2]: False}
-    ok(client.delete(f"/api/documents/{ids[2]}", headers=alice.headers))
-    assert superseded() == {ids[0]: False}
+    assert ok(client.delete(f"/api/documents/{second['id']}", headers=alice.headers))["documents"] == []
 
 
 def test_heic_photos_are_kept_and_shown_as_jpeg(client, auth, alice):
@@ -488,6 +476,40 @@ def test_a_ruled_table_fills_a_semester(client, worker, alice):
         ("CS101", "4", "O"), ("MA101", "3", "A"),
     ]
     assert "add up" not in document["extraction_note"]
+
+
+def test_a_replaced_or_deleted_semester_marksheet_takes_its_values_with_it(client, worker, alice):
+    def card(sgpa, rows):
+        return pdf(["SYNTHETIC UNIVERSITY", "Grade Card", f"SGPA: {sgpa}", "Total Credits: 7"],
+                   [["Code", "Course Title", "Credits", "Grade"], *rows])
+
+    old = card("9.00", [["CS101", "Programming", "4", "O"], ["MA101", "Calculus", "3", "A"]])
+    profile, document = read(client, worker, alice, "semester:1", old)
+    kept_id = profile["semesters"][0]["courses"][0]["id"]
+
+    new = card("8.00", [["CS101", "Programming", "4", "A"], ["PH101", "Physics", "3", "B"]])
+    replaced = ok(upload(client, alice, "semester:1", new, replaces=document["id"]), 201)
+    assert replaced["semesters"][0]["printed_gpa"] is None
+    assert {c["grade"] for c in replaced["semesters"][0]["courses"]} == {None}
+    assert worker.run_once()
+    again = get_profile(client, alice)
+    semester = again["semesters"][0]
+    assert semester["printed_gpa"] == "8"
+    assert sorted((c["code"], c["grade"]) for c in semester["courses"]) == [("CS101", "A"), ("PH101", "B")]
+    assert kept_id in [c["id"] for c in semester["courses"]], "a course in both files is the same course"
+
+    [current] = again["documents"]
+    after = ok(client.delete(f"/api/documents/{current['id']}", headers=alice.headers))
+    assert after["documents"] == [] and after["semesters"] == []
+
+
+def test_cgpa_can_be_the_plain_average_of_the_semesters(client, alice):
+    put(client, alice, "semesters/1", {"printed_gpa": "8", "courses": []})
+    put(client, alice, "semesters/2", {"printed_gpa": "9", "courses": []})
+    ok(client.patch("/api/me", headers=alice.headers, json={"cgpa_method": "average"}))
+    assert get_profile(client, alice)["cgpa"]["value"] == "8.5"
+    put(client, alice, "semesters/2", {"printed_gpa": "10", "courses": []})
+    assert get_profile(client, alice)["cgpa"]["value"] == "9"
 
 
 def test_a_test_report_fills_its_test(client, worker, alice):

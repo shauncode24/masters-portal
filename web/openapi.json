@@ -13217,6 +13217,21 @@
               }
             ],
             "title": "Timezone"
+          },
+          "cgpa_method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "credits",
+                  "average"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cgpa Method"
           }
         },
         "additionalProperties": false,
@@ -14621,6 +14636,15 @@
               }
             ],
             "title": "Timezone"
+          },
+          "cgpa_method": {
+            "type": "string",
+            "enum": [
+              "credits",
+              "average"
+            ],
+            "title": "Cgpa Method",
+            "default": "credits"
           }
         },
         "type": "object",

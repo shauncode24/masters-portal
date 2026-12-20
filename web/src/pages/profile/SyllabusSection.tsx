@@ -1,8 +1,10 @@
 // The syllabus: the files, a check of which section belongs to which subject, and each
 // subject's syllabus text. Nothing is linked silently:
 // a code match is shown for review and anything weaker waits for you.
-import { ChevronDown, Pencil, ScanText } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronDown, ChevronRight, Pencil, ScanText, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router'
+import { Modal } from '../../components/Modal'
 import { Documents } from '../../components/profile/Documents'
 import { RemoveButton } from '../../components/form'
 import { Pill } from '../../components/layout'
@@ -22,7 +24,7 @@ import {
 } from '../../lib/syllabus'
 import { AddSyllabus } from './AddSyllabus'
 import { SectionEditor } from './SectionEditor'
-import { Printed } from './SyllabusText'
+import { isHeadingLine, Printed } from './SyllabusText'
 
 const pages = (s: Pick<Section, 'page_start' | 'page_end'>) =>
   s.page_start === s.page_end ? `page ${s.page_start}` : `pages ${s.page_start}–${s.page_end}`
@@ -31,7 +33,18 @@ const sectionName = (s: Pick<Section, 'code' | 'title'>) =>
   [s.code, s.title].filter(Boolean).join(' · ') || 'Untitled section'
 
 /** The original wording of one section, loaded when opened. */
-export function SectionText({ id, open }: { id: string; open: boolean }) {
+export function SectionText({
+  id,
+  open,
+  full,
+  onDirty,
+}: {
+  id: string
+  open: boolean
+  /** Shown at its whole height, where what surrounds it already scrolls. */
+  full?: boolean
+  onDirty?: (dirty: boolean) => void
+}) {
   const section = useSection(id, open)
   const [editing, setEditing] = useState(false)
   if (!open) return null
@@ -61,16 +74,23 @@ export function SectionText({ id, open }: { id: string; open: boolean }) {
       </div>
       {/* An API started before this view existed sends no blocks. */}
       {editing ? (
-        <SectionEditor section={section.data} onClose={() => setEditing(false)} />
+        <SectionEditor section={section.data} onClose={() => setEditing(false)} onDirty={onDirty} />
       ) : section.data.blocks?.length ? (
-        <div className="max-h-[32rem] space-y-3 overflow-auto">
+        <div className={`space-y-3 overflow-auto ${full ? '' : 'max-h-[32rem]'}`}>
           {section.data.blocks.map((block, index) => (
             <Printed key={index} block={block} />
           ))}
         </div>
       ) : (
-        <pre className="max-h-80 overflow-auto whitespace-pre-wrap font-sans text-sm leading-relaxed">
-          {section.data.body || 'This section has no text under its heading.'}
+        <pre className={`overflow-auto whitespace-pre-wrap font-sans text-sm leading-relaxed ${full ? '' : 'max-h-80'}`}>
+          {section.data.body
+            ? section.data.body.split('\n').map((line, index) => (
+                <span key={index} className={isHeadingLine(line) ? 'font-semibold' : ''}>
+                  {line}
+                  {'\n'}
+                </span>
+              ))
+            : 'This section has no text under its heading.'}
         </pre>
       )}
     </div>
@@ -211,97 +231,142 @@ function SubjectRow({
   spare: Section[]
 }) {
   const [open, setOpen] = useState(false)
-  const remove = useRemoveSection()
   const name = courseLabel(course)
   return (
-    <li className="space-y-2 border-b border-border py-2">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {sections.length ? (
-          <button
-            type="button"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-            className="flex min-h-8 min-w-0 flex-1 items-center text-left text-sm"
-          >
-            {name}
-          </button>
-        ) : (
-          <span className="flex min-h-8 min-w-0 flex-1 items-center text-sm">{name}</span>
-        )}
-        {course.credits && (
-          <span className="text-xs text-text-muted">{course.credits} credits</span>
-        )}
-        {course.status === 'covered' && <Pill tone="success">Syllabus linked</Pill>}
-        {course.status === 'to_confirm' && <Pill tone="warning">To confirm</Pill>}
-        {course.status === 'missing' && <Pill tone="danger">No syllabus</Pill>}
+    <li className="border-b border-border">
+      {/* The whole row opens it; the button is for keyboard and screen readers. */}
+      <div
+        onClick={() => setOpen(true)}
+        className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-1 py-2 transition-colors hover:bg-surface-muted"
+      >
+        <button type="button" aria-haspopup="dialog" className="min-h-8 min-w-0 flex-1 text-left text-sm">
+          {name}
+        </button>
+        {course.credits && <span className="text-xs text-text-muted">{course.credits} credits</span>}
+        <CourseStatus course={course} />
         {course.status === 'missing' && (
-          <button
-            type="button"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-            className="min-h-8 text-compact font-medium text-accent"
-          >
-            {open ? 'Close' : 'Add syllabus'}
+          <button type="button" aria-haspopup="dialog" className="min-h-8 text-compact font-medium text-accent">
+            Add syllabus
           </button>
         )}
-        {sections.length ? (
-          <button type="button" tabIndex={-1} aria-hidden onClick={() => setOpen(!open)} className="flex size-8 shrink-0 items-center justify-center text-accent">
-            <ChevronDown className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`} />
-          </button>
-        ) : (
-          <span aria-hidden className="size-8 shrink-0" />
-        )}
+        <ChevronRight aria-hidden className="size-4 shrink-0 text-text-muted" />
       </div>
-      {course.status === 'missing' && open && <AddSyllabus course={course} spare={spare} />}
-      {sections.map((s) => (
-        <div key={s.id} className="space-y-1">
-          <SectionText id={s.id} open={open} />
-          {open && (
+      {open && <SubjectDialog course={course} sections={sections} spare={spare} onClose={() => setOpen(false)} />}
+    </li>
+  )
+}
+
+function CourseStatus({ course }: { course: CourseRow }) {
+  if (course.status === 'covered') return <Pill tone="success">Syllabus linked</Pill>
+  if (course.status === 'to_confirm') return <Pill tone="warning">To confirm</Pill>
+  return <Pill tone="danger">No syllabus</Pill>
+}
+
+/** One subject's syllabus, or the ways to add it, in a dialog over the list. */
+function SubjectDialog({
+  course,
+  sections,
+  spare,
+  onClose,
+}: {
+  course: CourseRow
+  sections: Section[]
+  spare: Section[]
+  onClose: () => void
+}) {
+  const remove = useRemoveSection()
+  const [dirty, setDirty] = useState(false)
+  const name = courseLabel(course)
+  return (
+    <Modal label={name} dirty={dirty} onClose={onClose} className="sm:max-w-6xl!" outside>
+      {(close) => (
+        <div className="flex max-h-dvh flex-col sm:max-h-[90dvh]">
+          <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-surface px-4 py-3 sm:px-5">
+            <div className="min-w-0 flex-1">
+              <h2 className="font-serif text-lg font-medium leading-snug">{name}</h2>
+              <p className="text-xs text-text-muted">
+                Semester {course.semester}
+                {course.credits && ` · ${course.credits} credits`}
+              </p>
+            </div>
+            <CourseStatus course={course} />
             <button
               type="button"
-              disabled={remove.isPending}
-              onClick={() =>
-                window.confirm(`Remove "${sectionName(s)}" from your syllabus?`) && remove.mutate(s.id)
-              }
-              className="min-h-8 text-compact text-text-muted hover:text-danger"
+              aria-label="Close"
+              title="Close"
+              onClick={close}
+              className="-mr-2 flex size-9 items-center justify-center rounded-lg text-text-muted hover:text-text"
             >
-              Remove this syllabus
+              <X aria-hidden className="size-4" />
             </button>
-          )}
+          </header>
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+            {course.status === 'missing' && <AddSyllabus course={course} spare={spare} onDirty={setDirty} />}
+            {sections.map((s) => (
+              <div key={s.id} className="space-y-2">
+                <SectionText id={s.id} open full onDirty={setDirty} />
+                <button
+                  type="button"
+                  disabled={remove.isPending}
+                  onClick={() =>
+                    window.confirm(`Remove "${sectionName(s)}" from your syllabus?`) && remove.mutate(s.id)
+                  }
+                  className="min-h-8 text-compact text-text-muted hover:text-danger"
+                >
+                  Remove this syllabus
+                </button>
+              </div>
+            ))}
+            {remove.error && <Notice tone="danger">{remove.error.message}</Notice>}
+          </div>
         </div>
-      ))}
-      {remove.error && <Notice tone="danger">{remove.error.message}</Notice>}
-    </li>
+      )}
+    </Modal>
   )
 }
 
 function Subjects({ overview }: { overview: Overview }) {
   const { courses, sections, counts } = overview
+  // A semester's "Syllabus" link lands on its subjects, once they have loaded.
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: 'start' })
+  }, [hash])
   if (counts.sections === 0 && courses.length === 0) return null
   const spare = sections.filter((s) => s.status === 'unmatched')
   const semesters = [...new Set(courses.map((c) => c.semester))]
   return (
-    <Panel
-      title="Subjects and their syllabus"
-      note={
-        counts.courses_missing
-          ? `${counts.courses_missing} of ${counts.courses} subjects have no syllabus.`
-          : 'Every subject has a syllabus or one waiting to be confirmed.'
-      }
-    >
-      <div className="space-y-3 py-2">
-        {courses.length === 0 && (
-          <p className="text-sm text-text-muted">
-            Add your subjects on the B.Tech tab, then the sections can be matched to them.
-          </p>
-        )}
-        {semesters.map((n) => (
-          <div key={n}>
-            <h3 className="pb-1 font-serif text-base font-medium">Semester {n}</h3>
-            <ul>
-              {courses
-                .filter((c) => c.semester === n)
-                .map((c) => (
+    <div className="space-y-5">
+      <div className="space-y-0.5 border-t border-border pt-4">
+        <h2 className="font-serif text-lg font-medium">Subjects and their syllabus</h2>
+        <p className="text-compact text-text-muted">
+          {courses.length === 0
+            ? 'Add your subjects on the B.Tech tab, then the sections can be matched to them.'
+            : counts.courses_missing
+              ? `${counts.courses_missing} of ${counts.courses} subjects have no syllabus.`
+              : 'Every subject has a syllabus or one waiting to be confirmed.'}
+        </p>
+      </div>
+      {semesters.map((n) => {
+        const own = courses.filter((c) => c.semester === n)
+        const missing = own.filter((c) => c.status === 'missing').length
+        return (
+          <div key={n} id={`semester-${n}`} className="scroll-mt-28">
+            <Panel
+              title={`Semester ${n}`}
+              note={`${own.length} ${own.length === 1 ? 'subject' : 'subjects'}`}
+              action={
+                missing ? (
+                  <Pill tone="danger">{missing} without a syllabus</Pill>
+                ) : own.some((c) => c.status === 'to_confirm') ? (
+                  <Pill tone="warning">To confirm</Pill>
+                ) : (
+                  <Pill tone="success">All covered</Pill>
+                )
+              }
+            >
+              <ul className="[&>li:last-child]:border-b-0">
+                {own.map((c) => (
                   <SubjectRow
                     key={c.id}
                     course={c}
@@ -309,11 +374,12 @@ function Subjects({ overview }: { overview: Overview }) {
                     spare={spare}
                   />
                 ))}
-            </ul>
+              </ul>
+            </Panel>
           </div>
-        ))}
-      </div>
-    </Panel>
+        )
+      })}
+    </div>
   )
 }
 
