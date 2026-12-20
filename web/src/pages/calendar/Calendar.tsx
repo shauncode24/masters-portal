@@ -94,7 +94,7 @@ function Agenda({ items, tasks, open, add }: { items: CalendarItem[]; tasks: Tas
         month = heading
         return (
           <div key={iso}>
-            {first && <p className="pt-4 pb-1 text-xs text-text-muted">{heading}</p>}
+            {first && <p className="pt-4 pb-1 text-compact font-bold">{heading}</p>}
             <div className="flex gap-4 border-b border-border py-3">
               <span className="w-9 shrink-0 text-center leading-tight">
                 <span className="block font-serif text-lg">{date.getDate()}</span>

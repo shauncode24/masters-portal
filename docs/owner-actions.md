@@ -6,6 +6,10 @@ Never write passwords or keys in this file. Keep them in a password manager.
 
 **Free services only.** Nothing below should ever need a payment.
 
+## If the app cannot reach the database (port 54322 refused)
+
+- [ ] Windows may have reserved Supabase's ports. In PowerShell as Administrator: `net stop winnat`, then `netsh int ipv4 add excludedportrange protocol=tcp startport=54320 numberofports=10`, then `net start winnat`. Then, in this folder, `npx supabase@3.6.0 stop` and `.\run`. Never add `--no-backup`: that erases your data.
+
 ## Before you start using it (20 December 2026)
 
 - [ ] Run `.\run` once, so the database and containers match the code.
