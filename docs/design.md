@@ -36,7 +36,7 @@ Places that cannot read CSS variables (the PWA manifest, the `theme-color` meta 
 - After any save, delete or upload a short "Saved / Deleted / Uploaded" message appears (raised by the API client, so no screen can forget it).
 - Every empty list uses `EmptyState` (`compact` inside a panel). Icon-only buttons have a label and a tooltip. Required fields show a star.
 - Icons: Lucide. Status always uses text or an icon as well as colour.
-- Motion: short (150 to 200 ms), only to show what changed; respect reduced motion. The dashboard also fades its sections in once and fills its bars.
+- Motion: short (150 to 200 ms), only to show what changed; respect reduced motion. Every page's blocks rise in once, as do tab contents, opened folds and dialogs; controls ease between states. The dashboard also fills its bars. All of it is in `styles/index.css`.
 
 ## Screens
 

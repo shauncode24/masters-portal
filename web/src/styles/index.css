@@ -111,6 +111,62 @@ label.required::after {
   }
 }
 
+/* Subtle motion on every page, only for people who have not asked for less. It sits in the
+   components layer, so a utility such as animate-spin still wins. Nothing keeps a transform
+   once it has arrived, so sticky and fixed children behave as before. */
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    /* A page's blocks rise into place one after another. The dashboard has its own, below. */
+    main > :not(.dashboard) > *,
+    /* What a tab or sub-tab shows, and what a fold or an opened section reveals. */
+    #tab-panel > * > *,
+    [role='tablist'] ~ *,
+    details[open] > :not(summary),
+    .unfold {
+      animation: rise 200ms ease-out backwards;
+    }
+    main > :not(.dashboard) > :nth-child(2) {
+      animation-delay: 40ms;
+    }
+    main > :not(.dashboard) > :nth-child(3) {
+      animation-delay: 80ms;
+    }
+    main > :not(.dashboard) > :nth-child(n + 4) {
+      animation-delay: 120ms;
+    }
+
+    /* Dialogs: the shade fades, the box rises. */
+    dialog[open],
+    dialog[open]::backdrop,
+    [role='dialog'][aria-modal='true'] {
+      animation: fade 150ms ease-out;
+    }
+    [role='dialog'][aria-modal='true'] > * {
+      animation: rise 200ms ease-out;
+    }
+
+    /* Hover, focus and press change smoothly. */
+    a,
+    button,
+    summary,
+    input,
+    select,
+    textarea {
+      transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+      transition-duration: 150ms;
+      transition-timing-function: ease-out;
+    }
+    button:not(:disabled):active {
+      scale: 0.98;
+    }
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
 /* The dashboard settles in: its heading, then each section a moment later, and its bars fill.
    Only for people who have not asked for less motion. */
 @media (prefers-reduced-motion: no-preference) {

@@ -91,7 +91,7 @@ export function Panel({
           <ChevronDown className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
       </div>
-      <div id={body} hidden={!open} className="px-4 py-2">
+      <div id={body} hidden={!open} className="unfold px-4 py-2">
         {children}
       </div>
     </section>

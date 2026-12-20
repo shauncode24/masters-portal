@@ -35,7 +35,7 @@ export function Block({
         {intro && open && <p className="text-compact text-text-muted">{intro}</p>}
       </div>
       {/* Folded, not removed: what was typed inside stays. */}
-      <div hidden={!open} className="space-y-3 pt-3">{children}</div>
+      <div hidden={!open} className="unfold space-y-3 pt-3">{children}</div>
     </section>
   )
 }
@@ -58,7 +58,7 @@ export function Row({ summary, aside, children }: { summary: ReactNode; aside?: 
         {aside}
       </div>
       {/* A field folded away cannot show what is wrong with it, so the row opens. */}
-      <div hidden={!open} onInvalidCapture={() => setOpen(true)} className="space-y-2 pt-1 pb-2 pl-6">
+      <div hidden={!open} onInvalidCapture={() => setOpen(true)} className="unfold space-y-2 pt-1 pb-2 pl-6">
         {children}
       </div>
     </div>

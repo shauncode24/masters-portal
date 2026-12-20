@@ -4,6 +4,8 @@ Update this after any task that changes something.
 
 ## Current state (15 December 2026)
 
+**Subtle animations (20 December 2026, not committed, owner's request).** All pages, from `styles/index.css`: page blocks, tab contents, folds and dialogs rise or fade in (150 to 200 ms); controls ease on hover and press. Off with reduced motion. Checked: typecheck, web tests, colour check, build. Not looked at in a browser.
+
 **Programme page follow-ups and calendar (20 December 2026).** From the owner's screenshots: university name is the title with the course above it; smaller type on programme pages only (`.programme-page`); keyword course suggestions shown as a list; one recommender per row; Tasks and dates match the owner's design (the "Task for the deadline" button is gone); Decision and history restyled with sub-tabs; credit match rows line up. Calendar agenda month names are bold (that change is not committed). Checked: typecheck, 41 web tests, colour check, build, Edge screenshots of some tabs with sample data. Not checked: header and other tabs by eye, phone width, dark theme.
 
 Open: to-do and search links land on the first sub-tab (letters, fee and own requirements are on others); the official programme page link, university website link and field-of-study warning are no longer on the programme page; `ReadinessBlock` and `matchHelp` are unused.
