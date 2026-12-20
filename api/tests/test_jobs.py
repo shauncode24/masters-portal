@@ -1,6 +1,9 @@
 import json
+import subprocess
+import sys
 import zipfile
 from io import BytesIO
+from pathlib import Path
 
 import pytest
 
@@ -143,3 +146,9 @@ def test_abandoned_job_out_of_attempts_is_failed(database, worker, admin_db, ali
 
     assert Worker(database, worker.services, {}).claim() is None
     assert job(admin_db, job_id)["error"] == "WorkerStopped"
+
+
+def test_the_standalone_worker_starts():
+    """A fresh interpreter, as `python -m app.worker` loads modules in a different order to the API."""
+    api = Path(__file__).parents[1]
+    subprocess.run([sys.executable, "-c", "import app.worker.__main__"], cwd=api, check=True)

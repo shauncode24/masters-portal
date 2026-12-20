@@ -83,6 +83,12 @@ Both need these variables (described in [.env.example](../.env.example)):
 
 A free host that sleeps when idle runs no background jobs while asleep. A free uptime monitor calling `/api/health` keeps it awake; check the host's terms first.
 
+### Faster reading on your own computer (optional)
+
+The free host reads scans slowly. `.\run-worker` runs the worker on your computer against the hosted app, using the hosted values in `.env.production` (the backend variables above; Git ignores the file). It needs Tesseract and `api\.venv`, not Docker. `.\run-worker --check` only tests the connection.
+
+While using it, set `RUN_WORKER=false` on the host, or the host takes some jobs too. Set it back to `true` afterwards: with it off, uploads and other background jobs wait until your computer's worker is running.
+
 ## 4. Frontend (Cloudflare Workers)
 
 Connect the repository with Workers Builds.

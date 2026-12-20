@@ -22,6 +22,8 @@ Never write passwords or keys in this file. Keep them in a password manager.
 
 ## Now
 
+- [ ] In `.env.production`, replace `DATABASE_URL` with the exact value from Render (it has stray characters), then run `.\run-worker --check`
+- [ ] For a big upload session: set `RUN_WORKER=false` in Render, run `.\run-worker`, upload, then stop it and set `RUN_WORKER=true` again ([deployment.md](deployment.md), section 3)
 - [ ] Stop `.\run` (Ctrl+C) and start it again so the API, worker and web app drop two-factor and email (the database migration is already applied locally), then try "Create an account"
 - [ ] Run `.\run` again so the API gets the marksheet and passport changes, then try replacing and deleting a 10th or 12th marksheet
 - [ ] Look over the new sign-up consent boxes and the restyled `/privacy` page

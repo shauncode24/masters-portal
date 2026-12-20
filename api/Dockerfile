@@ -4,6 +4,8 @@
 FROM python:3.14-slim
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+# Tesseract otherwise starts several threads, which slow each other down on a fraction of a CPU.
+ENV OMP_THREAD_LIMIT=1
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng \

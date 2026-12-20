@@ -323,3 +323,6 @@ Left as they are: every save still re-syncs all of the chosen country's applicat
 - Light is now the default theme, whatever the device is set to (owner's request).
 - Renamed to Ascendence with the owner's logo: icons, browser title, install name, sign-in and sidebar logo, Copilot prompt, calendar export.
 - Icons regenerated from `assets/logo.png` (the source to use from now on). `api/pyrefly.toml` added for the editor's import errors; not yet confirmed in the editor.
+- Hosted OCR is slow on the free CPU share. `OMP_THREAD_LIMIT=1` added to the API image; the gain is not yet measured.
+- `run-worker.cmd` runs the worker on the owner's computer against the hosted database (`scripts/hosted_worker.py`, values from `.env.production`).
+- Fixed a circular import that stopped `python -m app.worker` from starting (the API was unaffected); test added. `run-worker --check` still fails until `.env.production` has a valid `DATABASE_URL`.

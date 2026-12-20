@@ -11,8 +11,8 @@ from psycopg.types.json import Jsonb
 
 from .. import clock
 from ..db import Conn
+from . import profile  # a module import: profile loads this file in turn
 from .activity import log
-from .profile import insert_row, update_row
 
 
 def _expense(conn: Conn, user_id: UUID, application_id: UUID) -> dict | None:
@@ -47,7 +47,7 @@ def push(conn: Conn, user_id: UUID, application_id: UUID, fx) -> None:
     if expense is None:
         if (a["automations"] or {}).get("fee"):
             return  # made once; deleting it by hand is respected
-        row = insert_row(conn, "expense", {
+        row = profile.insert_row(conn, "expense", {
             "user_id": user_id, "title": f"Application fee: {a['university']}", "category": "application_fee",
             "stage": "application", "status": "paid" if paid else "planned",
             "expense_date": (a["fee_paid_on"] if paid and a["fee_paid_on"] else None) or a["deadline"] or clock.today(),
@@ -71,7 +71,7 @@ def push(conn: Conn, user_id: UUID, application_id: UUID, fx) -> None:
     elif paid and a["fee_paid_on"] and expense["expense_date"] != a["fee_paid_on"]:
         values["expense_date"] = a["fee_paid_on"]
     if values:
-        update_row(conn, "expense", expense["id"], user_id, values)
+        profile.update_row(conn, "expense", expense["id"], user_id, values)
         row = conn.execute("select * from app.expense where id = %s", [expense["id"]]).fetchone()
         if row["status"] == "paid":
             finance.lock_rates(conn, user_id, fx, row)
@@ -102,7 +102,7 @@ def pull(conn: Conn, user_id: UUID, expense: dict) -> None:
         values["fee_status"] = "unpaid"
         values["fee_paid_on"] = None
     if values:
-        update_row(conn, "application", a["id"], user_id, values)
+        profile.update_row(conn, "application", a["id"], user_id, values)
 
 
 def _mark(conn: Conn, user_id: UUID, application_id: UUID, key: str) -> None:
