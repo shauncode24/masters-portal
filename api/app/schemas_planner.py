@@ -299,6 +299,8 @@ class FitLine(BaseModel):
     # Where to fix it: a path inside the app.
     to: str | None = None
     tab: str | None = None
+    # The section inside that tab, when it is not the first one.
+    sub: str | None = None
 
 
 class ProfileFit(BaseModel):
@@ -358,8 +360,9 @@ class ProgrammeRow(BaseModel):
 
 class NextAction(BaseModel):
     label: str
-    # The programme tab where it is done.
+    # The programme tab where it is done, and the section inside it.
     tab: str
+    sub: str | None = None
     group: Literal["not_started", "in_progress", "ready", "waiting"] = "not_started"
 
 

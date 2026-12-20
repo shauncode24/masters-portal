@@ -1,46 +1,14 @@
-// What this programme needs and what you already have, plus the two actions that change the
-// programme as a whole: answering an offer (asked first) and moving it to the other country.
-import { CircleAlert, CircleCheck } from 'lucide-react'
+// The programme's warnings, plus the two actions that change the programme as a whole: answering an offer (asked first) and moving it to the other country.
+import { CircleAlert } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { Button, Notice } from '../../../components/ui'
 import { api, call } from '../../../lib/api'
 import { countryName } from '../../../lib/countries'
-import { useProgrammeChange, useRefresh, useAction, type Fit, type ProgrammeRow } from '../../../lib/planner'
+import { useProgrammeChange, useRefresh, useAction, type ProgrammeRow } from '../../../lib/planner'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Block, type Detail } from './shared'
+import type { Detail } from './shared'
 import type { TabKey } from '../tabs'
-
-const href = (id: string, line: { to?: string | null; tab?: string | null }) =>
-  line.to ?? `/universities/${id}${line.tab ? `?tab=${line.tab}` : ''}`
-
-/** What is missing, as one card each with the way to fix it, documents apart from the rest. */
-function Needs({ id, lines }: { id: string; lines: Fit['need'] }) {
-  const groups = [
-    { title: 'Grades and tests', rows: lines.filter((l) => !l.key.startsWith('adm:doc:')) },
-    { title: 'Documents', rows: lines.filter((l) => l.key.startsWith('adm:doc:')) },
-  ].filter((g) => g.rows.length)
-  return (
-    <>
-      {groups.map((g) => (
-        <div key={g.title} className="space-y-2">
-          <h3 className="text-xs font-medium text-text-muted">{g.title} to add · {g.rows.length}</h3>
-          <ul className="grid gap-2 lg:grid-cols-2">
-            {g.rows.map((l) => (
-              <li key={l.key} className="flex items-center gap-3 rounded-lg border border-border border-l-4 border-l-warning px-3 py-2 text-compact">
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{l.label}</span>
-                  <span className="line-clamp-2 text-xs text-text-muted" title={l.message}>{l.message}</span>
-                </span>
-                <Link to={href(id, l)} aria-label={`Fix ${l.label}`} className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-border-strong px-3 text-xs font-medium text-accent">Fix</Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </>
-  )
-}
 
 export function Warnings({ p, go }: { p: Pick<ProgrammeRow, 'warnings'> & { id: string }; go?: (tab: TabKey) => void }) {
   if (!p.warnings.length) return null
@@ -54,59 +22,6 @@ export function Warnings({ p, go }: { p: Pick<ProgrammeRow, 'warnings'> & { id: 
         </li>
       ))}
     </ul>
-  )
-}
-
-export function ReadinessBlock({ p, go }: { p: Detail; go: (tab: TabKey) => void }) {
-  const e = p.eligibility
-  const done = !p.fit.need.length && (p.fit.have.length > 0 || e.total > 0)
-  const total = p.fit.have.length + p.fit.need.length
-  const facts = [
-    e.total > 0 && e.met === e.total && `Programme requirements ${e.met}/${e.total} met`,
-    e.total > 0 && !e.not_met && !e.verify && !e.unspecified && 'All academic requirements satisfied',
-    !p.checks.length && p.requirements.some((r) => r.kind !== 'other') && 'Required profile documents available',
-    p.documents_done < p.documents_total && 'Programme-specific submission documents may still need to be finalised',
-  ].filter(Boolean) as string[]
-  return (
-    <Block
-      title="You have / You need"
-      intro="Worked out from your profile. Having a file in your profile is not the same as being ready to submit."
-      aside={p.field_match === false ? 'Your field of study is not in this programme’s name' : undefined}
-    >
-      <Warnings p={p} go={go} />
-      {done ? (
-        <div className="space-y-2 rounded-lg bg-success/12 p-3 text-compact">
-          <p className="flex items-center gap-2 font-medium">
-            <CircleCheck aria-hidden className="size-4 shrink-0 text-success" />
-            Your profile currently satisfies all listed admission requirements
-          </p>
-          <ul className="list-disc pl-6 text-text-muted">{facts.map((f) => <li key={f}>{f}</li>)}</ul>
-        </div>
-      ) : total > 0 ? (
-        <p className="text-sm font-medium">
-          {[`${p.fit.need.length} to add`, e.verify > 0 && `${e.verify} to verify`, `${p.fit.have.length} in place`].filter(Boolean).join(' · ')}
-        </p>
-      ) : (
-        <p className="text-compact text-text-muted">
-          Nothing is listed to check yet.{' '}
-          <button type="button" onClick={() => go('admission')} className="font-medium text-accent">Add the requirements</button>
-        </p>
-      )}
-      <Needs id={p.id} lines={p.fit.need} />
-      {p.fit.have.length > 0 && (
-        <details className="space-y-2">
-          <summary className="flex min-h-9 cursor-pointer items-center text-xs font-medium text-text-muted">You have · {p.fit.have.length}</summary>
-          <ul className="flex flex-wrap gap-2">
-            {p.fit.have.map((l) => (
-              <li key={l.key} title={l.message} className="inline-flex items-center gap-2 rounded-full bg-success/12 px-3 py-1 text-xs font-medium">
-                <CircleCheck aria-hidden className="size-4 shrink-0 text-success" />
-                {l.label}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </Block>
   )
 }
 

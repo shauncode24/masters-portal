@@ -13,6 +13,7 @@ interface Todo {
   key: string
   text: string
   tab?: TabKey
+  sub?: string
   edit?: boolean
   group?: keyof typeof GROUPS
 }
@@ -25,15 +26,15 @@ function todos(p: Detail): Todo[] {
   const out: Todo[] = []
   const settled = SETTLED.includes(p.status)
   if (!p.deadline) out.push({ key: 'deadline', text: 'Add the application deadline.', edit: true })
-  if (p.recheck) out.push({ key: 'recheck', text: 'You flagged the requirements for a recheck.', tab: 'admission' })
-  if (!p.requirements.length && !p.admission_checks.length) out.push({ key: 'req', text: 'Enter the admission requirements to see whether you qualify.', tab: 'admission' })
-  if (p.eligibility.not_met) out.push({ key: 'notmet', text: `${p.eligibility.not_met} requirement${p.eligibility.not_met === 1 ? ' is' : 's are'} not met by your profile.`, tab: 'admission' })
-  if (p.checks.length) out.push({ key: 'checks', text: `${p.checks.length} document or test result${p.checks.length === 1 ? ' is' : 's are'} missing from your profile.`, tab: 'admission' })
+  if (p.recheck) out.push({ key: 'recheck', text: 'You flagged the requirements for a recheck.', tab: 'admission', sub: 'yours' })
+  if (!p.requirements.length && !p.admission_checks.length) out.push({ key: 'req', text: 'Enter the admission requirements to see whether you qualify.', tab: 'admission', sub: 'yours' })
+  if (p.eligibility.not_met) out.push({ key: 'notmet', text: `${p.eligibility.not_met} requirement${p.eligibility.not_met === 1 ? ' is' : 's are'} not met by your profile.`, tab: 'admission', sub: p.admission_checks.some((c) => c.verdict === 'not_met') ? 'rules' : 'yours' })
+  if (p.checks.length) out.push({ key: 'checks', text: `${p.checks.length} document or test result${p.checks.length === 1 ? ' is' : 's are'} missing from your profile.`, tab: 'admission', sub: 'yours' })
   if (!settled) {
     if (!p.documents.length) out.push({ key: 'nodocs', text: 'Make the document checklist.', tab: 'apply' })
     else if (p.documents_done < p.documents_total) out.push({ key: 'docs', text: `${p.documents_total - p.documents_done} document${p.documents_total - p.documents_done === 1 ? '' : 's'} not final yet.`, tab: 'apply' })
-    if (p.recommenders_done < p.recommenders_total) out.push({ key: 'lor', text: `${p.recommenders_total - p.recommenders_done} recommendation letter${p.recommenders_total - p.recommenders_done === 1 ? '' : 's'} still to arrive.`, tab: 'apply' })
-    if (p.fee_amount && p.fee_status === 'unpaid') out.push({ key: 'fee', text: 'The application fee is not paid.', tab: 'apply' })
+    if (p.recommenders_done < p.recommenders_total) out.push({ key: 'lor', text: `${p.recommenders_total - p.recommenders_done} recommendation letter${p.recommenders_total - p.recommenders_done === 1 ? '' : 's'} still to arrive.`, tab: 'apply', sub: 'letters' })
+    if (p.fee_amount && p.fee_status === 'unpaid') out.push({ key: 'fee', text: 'The application fee is not paid.', tab: 'apply', sub: 'portal' })
   }
   if (p.cost?.missing.length) out.push({ key: 'cost', text: `Costs are incomplete: ${p.cost.missing.join(', ')}.`, tab: 'money' })
   if (p.cost?.within_budget === false) out.push({ key: 'budget', text: 'The estimated cost is over your budget.', tab: 'money' })
@@ -160,7 +161,7 @@ function Readiness({ p, go }: { p: Detail; go: Go }) {
   const total = need.length + e.verify + have
   const share = (n: number) => `${total ? (n / total) * 100 : 0}%`
   const done = !need.length && (have > 0 || e.total > 0)
-  const href = (l: (typeof need)[number]) => l.to ?? `/universities/${p.id}${l.tab ? `?tab=${l.tab}` : ''}`
+  const href = (l: (typeof need)[number]) => l.to ?? `/universities/${p.id}${l.tab ? `?tab=${l.tab}${l.sub ? `&sub=${l.sub}` : ''}` : ''}`
   return (
     <section id="readiness" className="scroll-mt-20 space-y-4">
       <h2 className="font-serif text-2xl font-medium">Your readiness</h2>
@@ -190,7 +191,7 @@ function Readiness({ p, go }: { p: Detail; go: Go }) {
       ) : (
         <p className="text-compact text-text-muted">
           Nothing is listed to check yet.{' '}
-          <button type="button" onClick={() => go('admission')} className="font-medium text-accent">Add the requirements</button>
+          <button type="button" onClick={() => go('admission', 'yours')} className="font-medium text-accent">Add the requirements</button>
         </p>
       )}
       {need.length > 0 && (
@@ -221,7 +222,7 @@ function Readiness({ p, go }: { p: Detail; go: Go }) {
 }
 
 export function OverviewTab({ p, go }: { p: Detail; go: Go }) {
-  const steps = p.next_actions.map((a, i) => ({ key: `step-${i}`, text: a.label, tab: a.tab as TabKey, edit: false, group: a.group }))
+  const steps = p.next_actions.map((a, i) => ({ key: `step-${i}`, text: a.label, tab: a.tab as TabKey, sub: a.sub ?? undefined, edit: false, group: a.group }))
   const items: Todo[] = steps.length ? [...steps, ...todos(p).filter((t) => ['recheck', 'cost', 'budget'].includes(t.key))] : todos(p)
   const groups = steps.length
     ? (Object.keys(GROUPS) as (keyof typeof GROUPS)[])
@@ -258,7 +259,7 @@ export function OverviewTab({ p, go }: { p: Detail; go: Go }) {
                         {t.edit || (t.tab === 'overview' && !p.deadline) ? (
                           <Link to={`/universities/${p.id}/edit`} className={row}>{inside}</Link>
                         ) : t.tab && t.tab !== 'overview' ? (
-                          <button type="button" onClick={() => go(t.tab!)} className={row}>{inside}</button>
+                          <button type="button" onClick={() => go(t.tab!, t.sub)} className={row}>{inside}</button>
                         ) : (
                           <p className={row}>{inside}</p>
                         )}

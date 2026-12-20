@@ -204,6 +204,13 @@ function Content({ p }: { p: Programme }) {
                 {p.outcome && <StatusPill status={p.status} outcome={p.outcome} />}
               </h1>
               {status && <p className="text-compact text-text-muted">{status}</p>}
+              {(p.official_url || p.university.website) && (
+                <p className="flex flex-wrap gap-x-4 text-compact">
+                  {p.official_url && <a href={p.official_url} target="_blank" rel="noreferrer" className="text-accent">Official programme page ↗</a>}
+                  {p.university.website && <a href={p.university.website} target="_blank" rel="noreferrer" className="text-accent">University website ↗</a>}
+                </p>
+              )}
+              {p.field_match === false && <p className="text-compact text-warning">Your field of study is not in this programme’s name.</p>}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">

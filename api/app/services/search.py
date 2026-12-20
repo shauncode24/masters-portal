@@ -44,7 +44,7 @@ def search(conn: Conn, user_id: UUID, text: str, country: str) -> list[SearchGro
             [like] * 7)
     ])
     group("Requirements and rules", [
-        SearchHit(key=str(r["id"]), text=r["label"], detail=f"{r['university']} · {r['programme']}", to=f"/universities/{r['programme_id']}?tab=admission")
+        SearchHit(key=str(r["id"]), text=r["label"], detail=f"{r['university']} · {r['programme']}", to=f"/universities/{r['programme_id']}?tab=admission&sub=yours")
         for r in q(
             "select r.id, r.label, r.programme_id, p.name as programme, u.name as university "
             "from app.programme_requirement r join app.programme p on p.id = r.programme_id "
@@ -60,7 +60,7 @@ def search(conn: Conn, user_id: UUID, text: str, country: str) -> list[SearchGro
              "from app.application_document d join app.application a on a.id = d.application_id "
              "join app.programme p on p.id = a.programme_id join app.university u on u.id = p.university_id "
              "where d.user_id = %s and u.country = %s and (d.label ilike %s or d.note ilike %s) limit 10"),
-            ("lor", "Recommender", "apply",
+            ("lor", "Recommender", "apply&sub=letters",
              "select r.id, f.name as text, p.id as programme_id, p.name as programme, u.name as university "
              "from app.recommender r join app.referee f on f.id = r.referee_id "
              "join app.application a on a.id = r.application_id join app.programme p on p.id = a.programme_id "
@@ -74,12 +74,12 @@ def search(conn: Conn, user_id: UUID, text: str, country: str) -> list[SearchGro
              "select i.id, i.name as text, p.id as programme_id, p.name as programme, u.name as university "
              "from app.fit_item i join app.programme p on p.id = i.programme_id join app.university u on u.id = p.university_id "
              "where i.user_id = %s and u.country = %s and (i.name ilike %s or i.detail ilike %s) limit 10"),
-            ("offer", "Decision", "progress",
+            ("offer", "Decision", "decision",
              "select o.id, coalesce(o.scholarship, o.conditions, o.decision) as text, p.id as programme_id, p.name as programme, "
              "u.name as university from app.offer o join app.application a on a.id = o.application_id "
              "join app.programme p on p.id = a.programme_id join app.university u on u.id = p.university_id "
              "where o.user_id = %s and u.country = %s and (o.conditions ilike %s or o.scholarship ilike %s) limit 10"),
-            ("app", "Notes", "apply",
+            ("app", "Notes", "apply&sub=portal",
              "select a.id, coalesce(a.notes, a.reference, a.portal_name) as text, p.id as programme_id, p.name as programme, "
              "u.name as university from app.application a join app.programme p on p.id = a.programme_id "
              "join app.university u on u.id = p.university_id where a.user_id = %s and u.country = %s "

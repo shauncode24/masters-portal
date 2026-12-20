@@ -85,20 +85,6 @@ export const courseHelp = (
   </>
 )
 
-export const matchHelp = (
-  <>
-    <p>Your courses are measured against what this programme asks for in each subject.</p>
-    <Terms rows={[
-      ['Looks sufficient', 'Every subject area is met.'],
-      ['Sufficient if you pass', 'Met once your running courses are passed.'],
-      ['Cannot tell yet', 'You are short, but some courses have no confirmed topic.'],
-      ['Short, may be conditional', 'Short, but the university may admit you and ask you to make it up.'],
-      ['Short / beyond the limit', 'Not enough for this programme as its rules stand.'],
-    ]} />
-    <p>Extra ECTS in one subject never fill a gap in another. This is an estimate, not an admission decision.</p>
-  </>
-)
-
 export const rulesHelp = (
   <>
     <p>This is <b>what this university requires</b>, for example “24 ECTS in mathematics”. The app cannot know it, so you copy it from the programme’s examination or admission regulations on the university website.</p>

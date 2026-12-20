@@ -36,7 +36,7 @@ def evaluate(
         verdict, message = eligibility.evaluate(q, facts, today, r["recheck"], deadline)
         lines.append((FitLine(
             key=f"req:{q['id']}", label=q["label"], message=message,
-            to=REQUIREMENT_PATH.get(q["kind"]), tab="admission",
+            to=REQUIREMENT_PATH.get(q["kind"]), tab="admission", sub="yours",
         ), verdict))
     checks = eligibility.admission_checks(r, facts, items, requirements)
     for c in checks:
@@ -59,11 +59,11 @@ def next_actions(
     if not r.get("deadline"):
         out.append(NextAction(label="Add the application deadline", tab="overview"))
     if not requirements:
-        out.append(NextAction(label="Enter the admission requirements from the official page", tab="admission"))
+        out.append(NextAction(label="Enter the admission requirements from the official page", tab="admission", sub="yours"))
     lines, _ = evaluate(r, requirements, items, facts, today)
     for line, verdict in lines:
         if verdict in ("not_met", "verify") and line.tab == "admission":
-            out.append(NextAction(label=f"{line.label}: {line.message}", tab="admission"))
+            out.append(NextAction(label=f"{line.label}: {line.message}", tab="admission", sub=line.sub))
     if not items:
         out.append(NextAction(label="Add the documents to the checklist", tab="apply"))
     for item in items:
@@ -74,14 +74,14 @@ def next_actions(
             out.append(NextAction(label=f"Finish: {item['label']}", tab="apply", group="in_progress"))
     for person in recommenders:
         if person["status"] == "to_ask":
-            out.append(NextAction(label=f"Ask {person['name']} for a letter", tab="apply"))
+            out.append(NextAction(label=f"Ask {person['name']} for a letter", tab="apply", sub="letters"))
         elif person["status"] == "requested":
-            out.append(NextAction(label=f"Wait for the letter from {person['name']}", tab="apply", group="waiting"))
+            out.append(NextAction(label=f"Wait for the letter from {person['name']}", tab="apply", sub="letters", group="waiting"))
     if r.get("fee_status") == "unpaid" and r.get("fee_amount"):
-        out.append(NextAction(label="Pay the application fee", tab="apply"))
+        out.append(NextAction(label="Pay the application fee", tab="apply", sub="portal"))
     if not out:
         out.append(NextAction(
-            label="Everything is in. Submit the application and set the stage to Applied", tab="apply", group="ready",
+            label="Everything is in. Submit the application and set the stage to Applied", tab="apply", sub="portal", group="ready",
         ))
     # Rows with the same name read as one thing to do.
     return list({a.label: a for a in out}.values())
@@ -152,7 +152,8 @@ def gaps(rows: list[tuple[UUID, str, ProfileFit]]) -> list[tuple[str, str, str |
             # One line per kind of thing, not per requirement id.
             key = line.key.split(":", 1)[1] if line.key.startswith("adm:") else line.label.lower()
             # Where there is no profile page for it, the first programme that needs it is the place to go.
-            where = line.to or f"/universities/{programme_id}?tab={line.tab or 'apply'}"
+            section = f"&sub={line.sub}" if line.sub else ""
+            where = line.to or f"/universities/{programme_id}?tab={line.tab or 'apply'}{section}"
             label, to, names = found.setdefault(key, (line.label, where, []))
             if name not in names:
                 names.append(name)

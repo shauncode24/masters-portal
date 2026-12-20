@@ -263,3 +263,12 @@ def test_exams_on_the_form_keep_the_typed_overall_and_each_part(client, alice):
     untouched = ok(client.patch(f"/api/programmes/{programme['id']}", headers=alice.headers, json={"city": "Boston"}))
     assert len(untouched["requirements"]) == 2
     assert save([])["requirements"] == []
+
+
+def test_next_actions_and_search_name_the_section(client, alice):
+    programme = add_programme(client, alice, university_name="MIT", fee_amount="90")
+    assert [a["sub"] for a in programme["next_actions"] if a["label"] == "Pay the application fee"] == ["portal"]
+    ok(client.post(f"/api/programmes/{programme['id']}/requirements", headers=alice.headers,
+                   json={"kind": "test", "label": "Zebra score", "test_name": "IELTS", "min_value": "7"}), 201)
+    found = ok(client.get("/api/search", headers=alice.headers, params={"q": "Zebra"}))
+    assert "Zebra" in str(found) and "tab=admission&sub=yours" in str(found)

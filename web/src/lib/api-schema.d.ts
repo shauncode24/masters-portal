@@ -3520,6 +3520,8 @@ export interface components {
             to?: string | null;
             /** Tab */
             tab?: string | null;
+            /** Sub */
+            sub?: string | null;
         };
         /**
          * Formula
@@ -3982,6 +3984,8 @@ export interface components {
             label: string;
             /** Tab */
             tab: string;
+            /** Sub */
+            sub?: string | null;
             /**
              * Group
              * @default not_started

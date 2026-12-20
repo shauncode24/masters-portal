@@ -12092,6 +12092,17 @@
               }
             ],
             "title": "Tab"
+          },
+          "sub": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub"
           }
         },
         "type": "object",
@@ -13541,6 +13552,17 @@
           "tab": {
             "type": "string",
             "title": "Tab"
+          },
+          "sub": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub"
           },
           "group": {
             "type": "string",
