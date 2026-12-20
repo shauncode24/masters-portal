@@ -11,16 +11,10 @@ const theme = readTheme()
 function themeColorMeta(): Plugin {
   return {
     name: 'theme-color-meta',
-    transformIndexHtml: () =>
-      (['light', 'dark'] as const).map((scheme) => ({
-        tag: 'meta',
-        attrs: {
-          name: 'theme-color',
-          content: theme[scheme].background,
-          media: `(prefers-color-scheme: ${scheme})`,
-        },
-        injectTo: 'head',
-      })),
+    transformIndexHtml: () => [
+      // Light is the default; lib/theme.ts changes it when the user picks otherwise.
+      { tag: 'meta', attrs: { name: 'theme-color', content: theme.light.background }, injectTo: 'head' },
+    ],
   }
 }
 

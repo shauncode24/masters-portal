@@ -4,8 +4,8 @@
   try {
     choice = localStorage.getItem('theme')
   } catch (error) {
-    // Storage is blocked: follow the device.
+    // Storage is blocked: stay light.
   }
-  var dark = choice ? choice === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+  var dark = choice === 'dark' || (choice === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
 })()

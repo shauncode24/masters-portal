@@ -32,7 +32,7 @@ Places that cannot read CSS variables (the PWA manifest, the `theme-color` meta 
 
 - Font: Inter with system fallback; tabular numerals for marks and money.
 - Type scale, the same on every page: page title `text-2xl` serif; section heading `text-lg` serif; item title `text-sm` medium (`text-base` serif for a university in the list); body `text-compact`; labels and notes `text-xs`; large figures `text-xl` serif. Nothing larger.
-- Scale: 12, 14, 16, 20, 24, 32 px. Spacing in steps of 4 px. Radius 8 px. Light and dark follow the device until the user picks one (top bar or Settings); the choice is kept on that device. Cards have 16 px corners.
+- Scale: 12, 14, 16, 20, 24, 32 px. Spacing in steps of 4 px. Radius 8 px. Light is the default; the user can pick dark (top bar or Settings) or "Same as device" (Settings), kept on that device. Cards have 16 px corners.
 - One extra type step, `text-compact` (13 px), for dense rows and notes; nothing else off the scale (the print sheet excepted). 2 px nudges (`mt-0.5`) are allowed only to line an icon up with text.
 - After any save, delete or upload a short "Saved / Deleted / Uploaded" message appears (raised by the API client, so no screen can forget it).
 - Every empty list uses `EmptyState` (`compact` inside a panel). Icon-only buttons have a label and a tooltip. Required fields show a star.

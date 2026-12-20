@@ -1,4 +1,4 @@
-// Light or dark. The choice is per device; without one the device setting is followed.
+// Light or dark. The choice is per device; without one the app is light.
 import { useSyncExternalStore } from 'react'
 
 export type ThemeChoice = 'light' | 'dark' | 'system'
@@ -9,7 +9,7 @@ const device = () => window.matchMedia?.('(prefers-color-scheme: dark)')
 
 export function themeChoice(): ThemeChoice {
   const stored = localStorage.getItem(KEY)
-  return stored === 'light' || stored === 'dark' ? stored : 'system'
+  return stored === 'dark' || stored === 'system' ? stored : 'light'
 }
 
 export function currentTheme(): 'light' | 'dark' {
@@ -30,12 +30,13 @@ function apply() {
 }
 
 export function setTheme(choice: ThemeChoice) {
-  if (choice === 'system') localStorage.removeItem(KEY)
-  else localStorage.setItem(KEY, choice)
+  localStorage.setItem(KEY, choice)
   apply()
 }
 
 device()?.addEventListener('change', apply)
+// The browser bar starts light, so correct it for a saved dark choice.
+apply()
 
 function subscribe(listener: () => void) {
   listeners.add(listener)

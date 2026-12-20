@@ -319,3 +319,5 @@ Left as they are: every save still re-syncs all of the chosen country's applicat
 - Sign-up is always shown (`VITE_SIGNUP_ENABLED` is gone). Changing the sign-in email takes effect at once. In-app reminders and the captcha stay.
 - Admin is still set only by a database query; only an admin can switch AI for an account (no change needed; tests added).
 - A forgotten password is set by a database query ([deployment.md](deployment.md), step 2).
+- Deployment guide: `db push` needs `--remote`, as this CLI version targets the local database by default.
+- Light is now the default theme, whatever the device is set to (owner's request).

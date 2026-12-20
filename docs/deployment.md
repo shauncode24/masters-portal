@@ -10,7 +10,7 @@ First-time setup of the live app, then backups. Passwords and keys go in your pa
    ```
    npx supabase@3.6.0 login
    npx supabase@3.6.0 link --project-ref <ref>
-   npx supabase@3.6.0 db push
+   npx supabase@3.6.0 db push --remote
    ```
 
    Do **not** run `config push`: `supabase/config.jsonc` holds local settings such as `localhost` addresses.
