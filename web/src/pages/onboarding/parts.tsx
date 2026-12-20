@@ -404,7 +404,14 @@ export function Dropdown({
   }, [open])
 
   function press(event: KeyboardEvent) {
-    if (event.key === 'Escape') return setOpen(false)
+    if (event.key === 'Escape') {
+      // Only the list closes, not a dialog around it.
+      if (open) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+      return setOpen(false)
+    }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       if (!open) {

@@ -102,14 +102,14 @@ export function OtherFilesSection({ profile }: { profile: Profile }) {
   )
 }
 
-/** One tab each for statements of purpose and recommendation letters. */
+/** One tab each for statements of purpose and letters of recommendation. */
 export function LettersSection({ profile, kind }: { profile: Profile; kind: 'sop' | 'lor' }) {
   const sop = kind === 'sop'
   return (
     <Panel
       tone="accent"
       icon={<ScanText aria-hidden className="mt-1 size-5 shrink-0 text-accent" />}
-      title={sop ? 'Statements of purpose' : 'Recommendation letters'}
+      title={sop ? 'Statements of Purpose' : 'Letters of Recommendation'}
       note={`${
         sop
           ? 'Write your statements elsewhere and keep the files here.'
@@ -119,7 +119,7 @@ export function LettersSection({ profile, kind }: { profile: Profile; kind: 'sop
       <Documents
         profile={profile}
         slot={kind}
-        title={sop ? 'Statements of purpose' : 'Recommendation letters'}
+        title={sop ? 'Statements of Purpose' : 'Letters of Recommendation'}
         bare
       />
     </Panel>

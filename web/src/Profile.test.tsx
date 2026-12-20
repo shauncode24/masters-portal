@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
@@ -84,6 +84,7 @@ const empty = {
   sections: [
     { key: 'school10', label: '10th standard', status: 'partial' },
     { key: 'sop', label: 'Other', status: 'empty' },
+    { key: 'tests', label: 'Tests', status: 'empty' },
   ],
   uploads: [{ slot: 'school10', label: '10th marksheet', uploaded: false }],
 }
@@ -162,5 +163,59 @@ describe('profile', () => {
     const upload = sent.find((r) => r.path === '/api/documents')!
     expect(upload.type).toContain('multipart/form-data')
     expect(upload.body).toContain('school10')
+  })
+
+  it('adds a test only once it is filled in', async () => {
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true
+    }
+    open('/profile/tests')
+    fireEvent.click(await screen.findByRole('button', { name: 'Add test' }))
+    const dialog = await screen.findByRole('dialog', { name: 'New test' })
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Test / }))
+    fireEvent.click(within(dialog).getByRole('option', { name: 'IELTS' }))
+    for (const [part, value] of [['Listening', '8'], ['Reading', '7.5'], ['Writing', '7'], ['Speaking', '7.5']]) {
+      fireEvent.change(within(dialog).getByLabelText(part!), { target: { value } })
+    }
+    expect(sent.some((r) => r.method === 'POST')).toBe(false)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add test' }))
+
+    await waitFor(() => expect(sent.some((r) => r.method === 'POST')).toBe(true))
+    const added = sent.find((r) => r.method === 'POST')!
+    expect(added.path).toBe('/api/profile/tests')
+    expect(JSON.parse(added.body)).toMatchObject({ name: 'IELTS', score: '7.5' })
+    expect(JSON.parse(added.body).sections).toHaveLength(4)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('edits an attempt in a dialog', async () => {
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true
+    }
+    const attempt = {
+      id: '00000000-0000-4000-8000-000000000005',
+      name: 'IELTS',
+      score: '7.5',
+      sections: [{ name: 'Listening', score: '8' }],
+      use_score: false,
+      expired: false,
+    }
+    const answer = fetch
+    vi.stubGlobal('fetch', async (request: Request) => {
+      const response = await answer(request)
+      return new URL(request.url).pathname === '/api/profile'
+        ? Response.json({ ...empty, tests: [attempt] })
+        : response
+    })
+    open('/profile/tests')
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit IELTS attempt' }))
+    const dialog = await screen.findByRole('dialog', { name: 'IELTS attempt' })
+    fireEvent.change(within(dialog).getByLabelText('Listening'), { target: { value: '8.5' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(sent.some((r) => r.method === 'PUT')).toBe(true))
+    const saved = sent.find((r) => r.method === 'PUT')!
+    expect(saved.path).toBe(`/api/profile/tests/${attempt.id}`)
+    expect(JSON.parse(saved.body).sections).toEqual([{ name: 'Listening', score: '8.5' }])
   })
 })

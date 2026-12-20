@@ -1,4 +1,4 @@
-// Work experience and projects, which share a shape: a list, with an editor under each entry.
+// Work experience and projects, which share a shape: a card for each entry, with its editor in it.
 import { ExternalLink, GitBranch } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Documents } from '../../components/profile/Documents'
@@ -237,63 +237,55 @@ export function ExperienceSection({ profile, kind }: { profile: Profile; kind: K
   const project = kind === 'project'
 
   return (
-    <Panel
-      title={project ? 'Projects' : 'Experience'}
-      note={
-        project ? 'Things you built, researched or led.' : 'Jobs, internships and teaching roles.'
-      }
-    >
-      <div className="space-y-3 py-1">
-        {!items.length && editing !== 'new' && (
-          <EmptyState compact>
-            {project ? 'No projects added yet. Add the ones you want on applications.' : 'No experience added yet. Add jobs and internships.'}
-          </EmptyState>
-        )}
-        <ul className={items.length ? 'border-t border-border' : ''}>
-          {items.map((item) => (
-            <li key={item.id} className="border-b border-border py-3">
-              <div className="grid gap-1 sm:grid-cols-[12rem_minmax(0,1fr)_auto] sm:gap-6">
-                <p className="text-compact text-text-muted">{period(item)}</p>
-                <div className="min-w-0 space-y-1">
-                  <h2 className="text-base font-medium">
-                    {item.title}{' '}
-                    {(item.organisation || item.role || item.employment_type) && (
-                      <span className="text-compact font-normal text-text-muted">
-                        {[typeName(item.employment_type), item.organisation, item.role]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </span>
-                    )}
-                  </h2>
-                  {item.description && <p className="text-compact">{item.description}</p>}
-                  {item.outcomes && <p className="text-compact text-text-muted">{item.outcomes}</p>}
-                  <Links links={item.links} />
-                </div>
-                <button
-                  type="button"
-                  aria-expanded={editing === item.id}
-                  aria-label={`Edit ${item.title}`}
-                  onClick={() => setEditing(editing === item.id ? null : item.id)}
-                  className="inline-flex min-h-9 items-center self-start rounded-md px-2 text-compact font-medium text-text-muted hover:text-text"
-                >
-                  {editing === item.id ? 'Close' : 'Edit'}
-                </button>
-              </div>
-              {/* Stays mounted, so typing survives closing it. */}
-              <div hidden={editing !== item.id} className="pt-3">
-                <Editor profile={profile} kind={kind} item={item} />
-              </div>
-            </li>
-          ))}
-        </ul>
-        {editing === 'new' ? (
+    <div className="space-y-5">
+      {!items.length && editing !== 'new' && (
+        <EmptyState compact>
+          {project ? 'No projects added yet. Add the ones you want on applications.' : 'No experience added yet. Add jobs and internships.'}
+        </EmptyState>
+      )}
+      {/* One card for each role or project. */}
+      {items.map((item) => (
+        <Panel
+          key={item.id}
+          title={item.title}
+          note={[period(item), typeName(item.employment_type), item.organisation, item.role]
+            .filter(Boolean)
+            .join(' · ')}
+          action={
+            <button
+              type="button"
+              aria-expanded={editing === item.id}
+              aria-label={`Edit ${item.title}`}
+              onClick={() => setEditing(editing === item.id ? null : item.id)}
+              className="inline-flex min-h-9 items-center rounded-md px-2 text-compact font-medium text-text-muted hover:text-text"
+            >
+              {editing === item.id ? 'Close' : 'Edit'}
+            </button>
+          }
+        >
+          <div className="space-y-1 py-2">
+            {item.description && <p className="text-compact">{item.description}</p>}
+            {item.outcomes && <p className="text-compact text-text-muted">{item.outcomes}</p>}
+            <Links links={item.links} />
+            {!item.description && !item.outcomes && !item.links.length && editing !== item.id && (
+              <p className="text-compact text-text-muted">No details yet.</p>
+            )}
+          </div>
+          {/* Stays mounted, so typing survives closing it. */}
+          <div hidden={editing !== item.id} className="pt-3">
+            <Editor profile={profile} kind={kind} item={item} />
+          </div>
+        </Panel>
+      ))}
+      {editing === 'new' ? (
+        <Panel title={project ? 'New project' : 'New role'}>
           <Editor profile={profile} kind={kind} onDone={() => setEditing(null)} />
-        ) : (
-          <AddButton onClick={() => setEditing('new')}>
-            {project ? 'Add project' : 'Add role'}
-          </AddButton>
-        )}
-      </div>
-    </Panel>
+        </Panel>
+      ) : (
+        <AddButton onClick={() => setEditing('new')}>
+          {project ? 'Add project' : 'Add role'}
+        </AddButton>
+      )}
+    </div>
   )
 }

@@ -236,6 +236,7 @@ Share of applications managed here; less re-entry; extraction accuracy and corre
 
 ## Changes agreed on 20 December 2026
 
+- A test attempt is filled in (values and score report) in a dialog before it is added.
 - No file keeps older versions: replacing one moves the old file to the bin.
 - CGPA can be switched between credit weighted (default) and the plain average of the semester GPAs; the choice applies everywhere the CGPA is used.
 - Semester marksheets follow the same rule as 10th and 12th below; a course listed by both the old and new file keeps its syllabus link and ECTS details.
