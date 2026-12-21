@@ -4,6 +4,8 @@ Update this after any task that changes something.
 
 ## Current state (15 December 2026)
 
+**CI failure fixed (21 December 2026, not committed).** On GitHub the only failing test (1 of 535) was `test_a_ruled_table_is_found_and_read`: the runner's Tesseract read the code "CS101" as "Cs101". The test now compares the code column ignoring letter case (the table, cells and rows still must match exactly); no application code changed. Checked: `tests/test_grid.py` (6 passed) locally. Not rerun on GitHub.
+
 **Settings file tidied (21 December 2026, not committed, owner's request).** `.env.example` is shorter and grouped: the optional settings that only repeat code defaults (`RATE_LIMIT_PER_MINUTE`, `BACKUP_KEEP` and others) are listed in one closing comment, and `BACKUP_PASSWORD` is now in the file. The two empty lines CI fills (`SUPABASE_SECRET_KEY=`, `FIELD_ENCRYPTION_KEY=`) are unchanged. In the owner's `.env` only the unused `VITE_SIGNUP_ENABLED` was removed. `.env.production` was not touched.
 
 **README rewritten (21 December 2026, not committed, owner's request).** `README.md` now covers what the app does, stack, layout, local run, development without Docker, `.env` settings, tests, free-host deployment, the manual hosted worker (`.\run-worker`, with the `RUN_WORKER` switch on Render), backups and restore, admin and AI setup, demo accounts, conventions, a documentation index and troubleshooting. Written from the repository's docs and scripts; nothing was run. The owner confirmed the app is deployed (README status updated).
