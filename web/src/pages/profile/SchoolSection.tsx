@@ -10,6 +10,7 @@ import { api, call } from '../../lib/api'
 import {
   asInput,
   text,
+  threePlaces,
   twoPlaces,
   useProfileChange,
   type Level,
@@ -180,7 +181,7 @@ export function SchoolSection({ profile, level }: { profile: Profile; level: Lev
           <div className="grid gap-3 py-2 sm:grid-cols-3">
             <StatTile
               label="Computed"
-              value={computed ? `${twoPlaces(computed)}%` : '—'}
+              value={computed ? `${threePlaces(computed)}%` : '—'}
               note={computed ? undefined : 'Not available yet'}
             >
               {computed && <Progress value={Math.min(100, Number(computed))} />}

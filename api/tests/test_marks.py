@@ -39,7 +39,7 @@ def test_all_subjects_includes_unticked_ones():
 
 
 def test_marked_subjects_only():
-    assert percentage(BOARD, "marked").value == D("88.33")
+    assert percentage(BOARD, "marked").value == D("88.333")
 
 
 def test_best_of_picks_the_highest_among_marked_subjects():
@@ -59,9 +59,9 @@ def test_different_maximums_are_summed():
 
 
 def test_halves_round_up():
-    # 185 / 200 is exact; 2 / 3 and 0.125 cases must round half up, not to even.
-    rows = subjects(("A", "0.125", "100", True))
-    assert percentage(rows, "all").value == D("0.13")
+    # Three places, and a half must round up, not to even: 0.0625 gives 0.063, not 0.062.
+    rows = subjects(("A", "0.0625", "100", True))
+    assert percentage(rows, "all").value == D("0.063")
 
 
 def test_best_of_without_enough_subjects_gives_no_value():
@@ -99,7 +99,7 @@ def test_impossible_marks_block_the_result(marks, maximum):
 def test_printed_percentage_is_compared(printed, flagged):
     result = percentage(BOARD, "marked", printed=D(printed))
     assert ("percentage_mismatch" in codes(result)) is flagged
-    assert result.value == D("88.33")
+    assert result.value == D("88.333")
 
 
 def test_no_subjects_is_not_an_error():
@@ -127,7 +127,7 @@ def semester(number, *courses, printed=None):
 
 def test_gpa_is_credit_weighted():
     result = semester_gpa(semester(1, course("A", "O", "4"), course("B", "B", "2")), SCALE)
-    assert result.value == D("8.67")
+    assert result.value == D("8.667")
     assert result.credits == D("6")
 
 
@@ -176,7 +176,7 @@ def test_cgpa_weights_every_course_by_credits():
     result = cgpa(
         [semester(1, course("A", "O", "4")), semester(2, course("B", "B", "2"))], SCALE
     )
-    assert result.value == D("8.67")
+    assert result.value == D("8.667")
     assert result.credits == D("6")
     assert result.flags == []
 
@@ -185,7 +185,7 @@ def test_cgpa_is_not_the_average_of_the_semester_gpas():
     result = cgpa(
         [semester(1, course("A", "O", "20")), semester(2, course("B", "B", "4"))], SCALE
     )
-    assert result.value == D("9.33")
+    assert result.value == D("9.333")
 
 
 def test_a_gap_in_the_semesters_is_flagged():

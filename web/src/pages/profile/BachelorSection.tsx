@@ -25,7 +25,9 @@ import { api, call } from '../../lib/api'
 import {
   asInput,
   text,
+  threePlaces,
   twoPlaces,
+  workedOut,
   useProfileChange,
   type Profile,
   type Semester,
@@ -267,7 +269,7 @@ function SemesterDialog({
   })
   const doc = shown && profile.documents.find((d) => d.id === shown.documentId)
   const status = statusOf(semester)
-  const average = twoPlaces(semester?.gpa.value ?? semester?.printed_gpa)
+  const average = workedOut(semester?.gpa.value, semester?.printed_gpa)
 
   const body = (
     <div className="space-y-4">
@@ -507,7 +509,7 @@ export function BachelorSection({ profile }: { profile: Profile }) {
   const numbers = Array.from({ length: count }, (_, i) => i + 1)
   const method = useAccount().preferences.cgpa_method ?? 'credits'
   const update = useUpdateMe()
-  const cgpa = twoPlaces(profile.cgpa.value)
+  const cgpa = threePlaces(profile.cgpa.value)
   const printed = twoPlaces(record?.printed_cgpa)
 
   return (
@@ -644,7 +646,7 @@ export function BachelorSection({ profile }: { profile: Profile }) {
                     </Col>
                     <Col label={label} right>
                       <span className="tabular-nums">
-                        {twoPlaces(semester?.gpa.value ?? semester?.printed_gpa) ?? '—'}
+                        {workedOut(semester?.gpa.value, semester?.printed_gpa) ?? '—'}
                       </span>
                     </Col>
                     <Col label="Status">

@@ -22,6 +22,7 @@ Never write passwords or keys in this file. Keep them in a password manager.
 
 ## Now
 
+- [ ] Test certificates are not filling in for you: tell Claude which test (IELTS, GRE, dMAT, TOEFL, PTE...) and the line shown under the file after upload (for example "This document was not recognised"). Put your own certificate of each test in `samples/` (never committed) so a template can be written from it. Only IELTS, GRE and dMAT have templates; the others are typed by hand
 - [ ] In `.env.production`, replace `DATABASE_URL` with the exact value from Render (it has stray characters), then run `.\run-worker --check`
 - [ ] For a big upload session: set `RUN_WORKER=false` in Render, run `.\run-worker`, upload, then stop it and set `RUN_WORKER=true` again ([deployment.md](deployment.md), section 3)
 - [ ] Stop `.\run` (Ctrl+C) and start it again so the API, worker and web app drop two-factor and email (the database migration is already applied locally), then try "Create an account"

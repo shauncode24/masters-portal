@@ -394,7 +394,7 @@ def _converted_grade(p: dict, facts: Facts) -> tuple[Decimal | None, str]:
     top = Decimal(scale) if scale else None
     if top is None:
         return None, ""
-    return (facts.cgpa / facts.cgpa_top * top).quantize(Decimal("0.01")), (
+    return (facts.cgpa / facts.cgpa_top * top).quantize(Decimal("0.001")), (
         f"{facts.cgpa:g} of {facts.cgpa_top:g}, scaled in proportion to {top:g}."
     )
 

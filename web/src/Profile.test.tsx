@@ -127,7 +127,7 @@ describe('profile', () => {
   it('shows computed and printed figures and the mismatch', async () => {
     open('/profile/school10')
     expect(await screen.findByText('Printed and computed differ.')).toBeTruthy()
-    expect(screen.getByText('80.00%')).toBeTruthy()
+    expect(screen.getByText('80.000%')).toBeTruthy()
     expect(screen.getByText('90.00%')).toBeTruthy()
   })
 

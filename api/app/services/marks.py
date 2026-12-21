@@ -10,7 +10,8 @@ from decimal import ROUND_HALF_UP, Decimal
 
 # Printed figures are rounded or cut to two places, so this much difference is expected.
 TOLERANCE = Decimal("0.01")
-_CENT = Decimal("0.01")
+# Percentages, semester GPAs and CGPAs are given to three decimal places, rounded half up.
+_PLACES = Decimal("0.001")
 
 
 @dataclass(frozen=True)
@@ -58,7 +59,7 @@ class Result:
 
 
 def _round(value: Decimal) -> Decimal:
-    return value.quantize(_CENT, rounding=ROUND_HALF_UP)
+    return value.quantize(_PLACES, rounding=ROUND_HALF_UP)
 
 
 def _names(items: Sequence) -> str:

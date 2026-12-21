@@ -181,7 +181,7 @@ def test_semesters_give_sgpa_and_cgpa(client, alice):
 
     course = profile["semesters"][1]["courses"][0]
     profile = put(client, alice, "semesters/2", {"courses": [{**course, "credits": 2}]})
-    assert profile["cgpa"]["value"] == "8.67"
+    assert profile["cgpa"]["value"] == "8.667"
     assert level(profile, "bachelor")["gpa_label"] == "SGPI"
     assert [u["slot"] for u in profile["uploads"] if u["slot"].startswith("semester")] == [
         "semester:1", "semester:2",
@@ -368,7 +368,7 @@ def test_a_text_pdf_fills_the_marks(client, worker, alice):
     assert [(s["code"], s["name"], s["marks"]) for s in record["subjects"]] == [
         ("101", "English", "80"), ("102", "Mathematics", "95"), ("103", "Science", "90"),
     ]
-    assert record["percentage"]["value"] == "88.33"
+    assert record["percentage"]["value"] == "88.333"
     assert record["percentage"]["flags"] == []
 
     source = origin(profile, record["subjects"][0]["id"], "marks")

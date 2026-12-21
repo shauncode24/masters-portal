@@ -45,9 +45,17 @@ export const asInput = (draft: unknown) => draft as never
 export const text = (value: string | number | null | undefined) =>
   value === null || value === undefined ? '' : String(value)
 
-/** Percentages and grade averages are read with two decimals. */
+/** Figures printed on a marksheet are kept to two decimals, as printed. */
 export const twoPlaces = (value: string | null | undefined) =>
   value ? Number(value).toFixed(2) : null
+
+/** Percentages, semester GPAs and CGPAs the app works out are given to three decimals. */
+export const threePlaces = (value: string | null | undefined) =>
+  value ? Number(value).toFixed(3) : null
+
+/** A worked-out figure to three decimals; a printed one, where there is none, to two. */
+export const workedOut = (calc: string | null | undefined, printed: string | null | undefined) =>
+  calc ? threePlaces(calc) : twoPlaces(printed)
 
 const MAX_BYTES = 20 * 1024 * 1024
 
