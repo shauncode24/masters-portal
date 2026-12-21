@@ -168,6 +168,9 @@ function useEditable(has: boolean) {
     boxed,
     control,
     edit: () => setEditing(true),
+    // A box that has the focus stays a box, so typing the first character into an empty
+    // field does not fold it into text and take the cursor away.
+    focused: () => setEditing(true),
     // Leaving a filled field folds it back to text.
     done: () => setEditing(false),
   }
@@ -212,6 +215,7 @@ export function RowField({
   label,
   hint,
   onBlur,
+  onFocus,
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & {
   label: string
@@ -229,6 +233,10 @@ export function RowField({
           ref={field.control as React.RefObject<HTMLInputElement>}
           aria-describedby={hint ? `${id}-hint` : undefined}
           className={rowControl}
+          onFocus={(event) => {
+            onFocus?.(event)
+            field.focused()
+          }}
           onBlur={(event) => {
             onBlur?.(event)
             field.done()
@@ -246,6 +254,7 @@ export function RowText({
   label,
   hint,
   onBlur,
+  onFocus,
   ...props
 }: TextareaHTMLAttributes<HTMLTextAreaElement> & {
   label: string
@@ -261,6 +270,10 @@ export function RowText({
           ref={field.control as React.RefObject<HTMLTextAreaElement>}
           rows={3}
           className={`${rowControl} py-2`}
+          onFocus={(event) => {
+            onFocus?.(event)
+            field.focused()
+          }}
           onBlur={(event) => {
             onBlur?.(event)
             field.done()
@@ -336,6 +349,7 @@ export function RowSelect({
   hint,
   children,
   onBlur,
+  onFocus,
   ...props
 }: SelectHTMLAttributes<HTMLSelectElement> & {
   label: string
@@ -361,6 +375,10 @@ export function RowSelect({
           ref={field.control as React.RefObject<HTMLSelectElement>}
           aria-describedby={hint ? `${id}-hint` : undefined}
           className={rowControl}
+          onFocus={(event) => {
+            onFocus?.(event)
+            field.focused()
+          }}
           onBlur={(event) => {
             onBlur?.(event)
             field.done()
@@ -497,6 +515,7 @@ export function QuietCell({
         autoFocus={editing}
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        onFocus={() => setEditing(true)}
         onBlur={() => setEditing(false)}
         className={`${cellControl} placeholder:text-text-muted/60 ${align ? 'text-right' : ''}`}
         {...props}

@@ -4,6 +4,8 @@ Update this after any task that changes something.
 
 ## Current state (15 December 2026)
 
+**Typing lost focus after one character (21 December 2026, not committed, owner's report).** In `components/rows.tsx` an empty field is shown as a box and a filled one as text unless it is being edited, but typing the first character did not count as editing, so the field turned into text and the cursor was lost. `RowField`, `RowText`, `RowSelect` and `QuietCell` now count as being edited from the moment the box has focus, and fold to text only when it is left. New `components/rows.test.tsx` (3 tests). Checked: typecheck, colour check, all 43 web tests. Not looked at in a browser.
+
 **CI failure fixed (21 December 2026, not committed).** On GitHub the only failing test (1 of 535) was `test_a_ruled_table_is_found_and_read`: the runner's Tesseract read the code "CS101" as "Cs101". The test now compares the code column ignoring letter case (the table, cells and rows still must match exactly); no application code changed. Checked: `tests/test_grid.py` (6 passed) locally. Not rerun on GitHub.
 
 **Settings file tidied (21 December 2026, not committed, owner's request).** `.env.example` is shorter and grouped: the optional settings that only repeat code defaults (`RATE_LIMIT_PER_MINUTE`, `BACKUP_KEEP` and others) are listed in one closing comment, and `BACKUP_PASSWORD` is now in the file. The two empty lines CI fills (`SUPABASE_SECRET_KEY=`, `FIELD_ENCRYPTION_KEY=`) are unchanged. In the owner's `.env` only the unused `VITE_SIGNUP_ENABLED` was removed. `.env.production` was not touched.
