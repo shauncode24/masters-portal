@@ -4,6 +4,10 @@ Update this after any task that changes something.
 
 ## Current state (15 December 2026)
 
+**Settings file tidied (21 December 2026, not committed, owner's request).** `.env.example` is shorter and grouped: the optional settings that only repeat code defaults (`RATE_LIMIT_PER_MINUTE`, `BACKUP_KEEP` and others) are listed in one closing comment, and `BACKUP_PASSWORD` is now in the file. The two empty lines CI fills (`SUPABASE_SECRET_KEY=`, `FIELD_ENCRYPTION_KEY=`) are unchanged. In the owner's `.env` only the unused `VITE_SIGNUP_ENABLED` was removed. `.env.production` was not touched.
+
+**README rewritten (21 December 2026, not committed, owner's request).** `README.md` now covers what the app does, stack, layout, local run, development without Docker, `.env` settings, tests, free-host deployment, the manual hosted worker (`.\run-worker`, with the `RUN_WORKER` switch on Render), backups and restore, admin and AI setup, demo accounts, conventions, a documentation index and troubleshooting. Written from the repository's docs and scripts; nothing was run. The owner confirmed the app is deployed (README status updated).
+
 **Subtle animations (20 December 2026, not committed, owner's request).** All pages, from `styles/index.css`: page blocks, tab contents, folds and dialogs rise or fade in (150 to 200 ms); controls ease on hover and press. Off with reduced motion. Checked: typecheck, web tests, colour check, build. Not looked at in a browser.
 
 **Universities list redesign (20 December 2026, not committed, from the owner's screenshot).** Below the summary and deadline chart: stage tabs (only stages that hold something), a full-width search with Filters and Sort (new default "Needs you first"), filter chips, then one line per programme that opens to show requirements, credits, documents and letters. Lines for programmes being applied to start open. The Expanded/List switch is gone; Compare appears once a programme is ticked. Checked: typecheck, web tests, colour check, build. Not looked at in a browser.
